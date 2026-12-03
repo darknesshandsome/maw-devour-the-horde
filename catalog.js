@@ -54,6 +54,7 @@ const Catalog = (() => {
     spitter: [20,30,9,8,10,'#ff83b3'], husk: [60,22,20,12,14,'#ff9a59'],
     leech: [30,45,12,8,9,'#c8ec79'], mirror: [26,40,10,8,10,'#c5f7ff'],
     charger: [45,40,15,14,12,'#ff776a'], wraith: [35,60,14,10,10,'#c8b5ff'],
+    courier: [230,76,35,8,17,'#7cf5d6'],
     knight: [900,45,150,20,29,'#ff885c'], dwarf: [2600,35,500,25,36,'#ddfaff']
   };
   const waves = [
@@ -66,7 +67,8 @@ const Catalog = (() => {
     { asteroid: 10, drifter: 13, swarmer: 18, splitter: 9, spitter: 8, husk: 10, leech: 7, charger: 9, mirror: 8, wraith: 8 },
     { asteroid: 8, drifter: 12, swarmer: 18, splitter: 10, spitter: 8, husk: 12, leech: 7, charger: 10, mirror: 7, wraith: 8 }
   ];
-  const rates = [40,70,100,130,160,190,220,250,280,300];
-  return { modes, cores, weapons, passives, emergency, archive, enemies, waves, rates };
+  const rates = [40,70,100,150,205,265,325,395,460,520];
+  const nearbyTargets = [0,0,0,18,30,44,66,90,116,144];
+  return { modes, cores, weapons, passives, emergency, archive, enemies, waves, rates, nearbyTargets };
 })();
 if (typeof module !== 'undefined') module.exports = Catalog;

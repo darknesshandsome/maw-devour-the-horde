@@ -72,6 +72,7 @@
     if (id==='impact') { tone(160,33,.44,.32); tone(420,88,.22,.09,'triangle'); }
     if (id==='warp') { tone(160,820,.11,.11,'sine'); tone(850,180,.16,.11,'sine',.08); }
     if (id==='warning') { tone(361,361,.11,.13,'triangle'); tone(454,454,.14,.13,'triangle',.17); }
+    if (id==='beacon') { tone(660,740,.13,.10); tone(880,940,.2,.09,'sine',.16); }
     if (id==='hurt') tone(95,32,.19,.17,'sawtooth');
     if (id==='boss') { tone(93,60,.85,.16,'triangle'); tone(107,67,.8,.12,'triangle',.07); }
     if (id==='level' || id==='win' || id==='bossDown') {
@@ -217,13 +218,19 @@
     banner.hidden=!alert || run.time>=alert.until;
     if (!banner.hidden) {
       banner.classList.toggle('dwarf',alert.boss==='dwarf');
-      if (banner.lastElementChild.textContent!==alert.title) {
-        banner.firstElementChild.textContent=alert.sub; banner.lastElementChild.textContent=alert.title;
-      }
+      if (banner.firstElementChild.textContent!==alert.sub) banner.firstElementChild.textContent=alert.sub;
+      if (banner.lastElementChild.textContent!==alert.title) banner.lastElementChild.textContent=alert.title;
     }
-    el('guide').textContent=run.collapse ? '引 力 坍 缩' : run.time<8 ? (touch ? '拖动屏幕移动' : 'WASD 或方向键移动')+' · 靠近金色碎岩' :
-      run.time<14 && !run.collapses ? '连续吞噬 6 个目标可清除附近敌弹' : '';
-    el('guide').classList.toggle('surge',Boolean(run.collapse));
+    const guide=el('guide'), bounty=run.breach;
+    guide.classList.toggle('bounty',Boolean(bounty));
+    guide.classList.toggle('surge',!bounty && Boolean(run.collapse));
+    if (bounty) {
+      const seconds=Math.max(0,Math.ceil(bounty.until-run.time));
+      guide.textContent=(bounty.target ? '击破标记运输舰' : '飞入青色信标接悬赏')+' · '+bounty.bounty+' DM · '+seconds+' 秒';
+    } else {
+      guide.textContent=run.collapse ? '引 力 坍 缩' : run.time<8 ? (touch ? '拖动屏幕移动' : 'WASD 或方向键移动')+' · 靠近金色碎岩' :
+        run.time<14 && !run.collapses ? '连续吞噬 6 个目标可清除附近敌弹' : '';
+    }
     equipment(); hum(run.phase==='running',run.mass);
   }
   function draft() {
@@ -260,7 +267,7 @@
       record.bestLevel=Math.max(record.bestLevel,run.level); banked=true; persist();
     }
     const cells=[['生存时间',timeText(run.time)],['吞噬质量',Math.floor(run.consumed)],['击破数量',run.kills],['最终等级','LV.'+run.level],
-      ['引力坍缩',run.collapses],['击破首领',run.bossKills+' / 2']];
+      ['引力坍缩',run.collapses],['击破首领',run.bossKills+' / 2'],['最高瞬灭',run.bestVolley],['悬赏收入',run.bountyDM+' DM']];
     const title=run.phase==='won' ? '穿越终末星潮' : run.phase==='retired' ? '航行已结束' : '核心已坍缩';
     dialogShow('result','<div class="dialog-pad">'+heading(run.phase==='won' ? 'Event horizon / Victory' : 'Run report',title,run.core.name+' · '+run.mode.name)+
       '<div class="results">'+cells.map(([k,v]) => '<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+

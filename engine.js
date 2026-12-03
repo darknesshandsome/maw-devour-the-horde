@@ -6,6 +6,8 @@ const MAW = ((catalog, disk) => {
   const DASH = { knight:{ speed:400, duration:.62, warning:.8 }, charger:{ speed:265, duration:.62, warning:.7 } };
   const NOVA = { warning:1.25, gap:.49, speed:190, width:7, reach:355, damage:14 };
   const SLAM_RADIUS=310;
+  const BEACON_RADIUS=36;
+  const FLEET={ warning:1.4, speed:430, reach:615, width:13, damage:19 };
   const inNovaGap=(angle,opening) => Math.abs(Math.sin(angle-opening))<=Math.sin(NOVA.gap);
 
   class Run {
@@ -24,6 +26,8 @@ const MAW = ((catalog, disk) => {
       this.facingX=1; this.facingY=0; this.blinkReady=0; this.recoilReady=0;
       this.spawnCredit=0; this.nextElite=300; this.nextPulse=225;
       this.surgeEnd=0; this.surgeFactor=1; this.meteorsLeft=0; this.nextMeteor=360;
+      this.nextFleet=0; this.fronts=[]; this.breach=null; this.bountyDM=0; this.salvageUntil=0;
+      this.bestVolley=0; this.volleyUntil=0; this.intakeMass=0; this.intakeUntil=0;
       this.shake=0; this.banner=null;
       this.core.starters.forEach((id,i) => this.addWeapon(id,i*3));
       // A nearby feeding trail lets a new player see the first orbit from spawn.
@@ -81,7 +85,7 @@ const MAW = ((catalog, disk) => {
 
     spawn(type,x,y,elite=false) {
       const boss=type === 'knight' || type === 'dwarf';
-      if (!boss && this.enemies.length >= 400) return;
+      if (!boss && type!=='courier' && this.enemies.length >= 400) return;
       const [hp,speed,mass,damage,r,color]=catalog.enemies[type];
       const a=this.random()*TAU;
       const b=this.bounds();
@@ -109,6 +113,99 @@ const MAW = ((catalog, disk) => {
       for (let i=1; i<count; i++) this.spawn(type,first.x+(this.random()-.5)*spread,first.y+(this.random()-.5)*spread);
     }
 
+    entry(heading,distance,margin,other) {
+      const b=this.bounds();
+      let best=-Infinity, point;
+      for (let i=0;i<24;i++) {
+        const a=heading+i*TAU/24, x=this.x+Math.cos(a)*distance, y=this.y+Math.sin(a)*distance;
+        if (x<b.left+margin || x>b.right-margin || y<b.top+margin || y>b.bottom-margin) continue;
+        const crowding=other ? Math.max(0,210-Math.hypot(x-other.x,y-other.y))/24 : 0;
+        const score=Math.cos(a-heading)-crowding;
+        if (score>best) { best=score; point={x,y,a}; }
+      }
+      return point;
+    }
+
+    launchFleet(front,count,assault) {
+      const dx=Math.cos(front.a), dy=Math.sin(front.a), columns=assault ? 7 : 10;
+      const armed=this.waveTime>=300;
+      for (let i=0;i<count;i++) {
+        const row=Math.floor(i/columns), width=Math.min(columns,count-row*columns);
+        const side=(i%columns-(width-1)/2)*18, depth=row*21+(assault ? Math.abs(side)*.60 : -side*side*.002);
+        const x=front.x+dx*depth-dy*side, y=front.y+dy*depth+dx*side;
+        const head=assault && i%columns===3;
+        let type=i%4===1 ? 'drifter' : 'swarmer';
+        if (head) type=row%2 ? 'husk' : 'charger';
+        else if (armed && i%11===7) type=row%2 ? 'spitter' : 'husk';
+        else if (armed && i%13===4) type='wraith';
+        const e=this.spawn(type,x,y);
+        if (!e) break;
+        e.speed*=1.16;
+        if (type==='swarmer' || type==='drifter') e.mass=1;
+      }
+    }
+
+    pincer(count) {
+      if (this.fronts.length) return;
+      const a=Math.atan2(this.facingY,this.facingX)+(this.random()-.5);
+      const left=this.entry(a-1.16,322,85), right=this.entry(a+1.16,322,85,left);
+      for (const entry of [left,right]) this.fronts.push({...entry,count,at:this.time+FLEET.warning,launched:false,hit:false});
+    }
+
+    fleets(minute,dt) {
+      for (const f of this.fronts) {
+        const age=this.time-f.at;
+        if (age<0) continue;
+        if (!f.launched) { this.launchFleet(f,f.count,true); f.launched=true; }
+        const dx=f.x-this.x, dy=f.y-this.y, cos=Math.cos(f.a), sin=Math.sin(f.a);
+        const along=dx*cos+dy*sin, side=Math.abs(dy*cos-dx*sin), core=this.stats().core;
+        const distance=age*FLEET.speed;
+        if (!f.hit && along>=distance-FLEET.speed*dt-core && along<=Math.min(distance,FLEET.reach)+core && side<=FLEET.width+core) {
+          f.hit=true; this.hurt(FLEET.damage);
+        }
+      }
+      if (this.fronts.length) this.fronts=this.fronts.filter(f=>(this.time-f.at)*FLEET.speed<FLEET.reach);
+      if (minute<3 || this.time<this.nextFleet) return;
+      this.nextFleet=this.time+(minute>=6 ? .7 : .85);
+      let nearby=0, crowdX=0, crowdY=0;
+      for (const e of this.enemies) {
+        const dx=e.x-this.x, dy=e.y-this.y;
+        if (!e.dead && e.type!=='asteroid' && dx*dx+dy*dy<425**2) { nearby++; crowdX+=dx; crowdY+=dy; }
+      }
+      const target=catalog.nearbyTargets[minute]+(this.waveTime>=570 ? 20 : 0);
+      const count=Math.min(12+minute*2+(minute>=7 ? 8 : 0),target-nearby);
+      if (count<=0) return;
+      const angle=Math.hypot(crowdX,crowdY)>nearby*125 ? Math.atan2(-crowdY,-crowdX)+(this.random()-.5) : this.random()*TAU;
+      const first=this.entry(angle,323+this.random()*38,90);
+      const flank=count>=18 ? Math.floor(count*.42) : 0;
+      this.launchFleet(first,count-flank,false);
+      if (flank) this.launchFleet(this.entry(first.a+2.3,338,90,first),flank,false);
+    }
+
+    updateBreach() {
+      const b=this.breach;
+      if (!b) return;
+      if (this.time>=b.until) {
+        if (b.target) {
+          b.target.dead=true;
+          this.fx('ring',b.target.x,b.target.y,{radius:45,color:'#7cf5d6',life:.45});
+          this.announce('运输舰已跃迁','悬赏结束');
+        }
+        this.breach=null;
+      } else if (!b.target && Math.hypot(this.x-b.x,this.y-b.y)<=BEACON_RADIUS) {
+        const front=this.entry(Math.atan2(this.facingY,this.facingX),184,38);
+        const e=this.spawn('courier',front.x,front.y);
+        const bounds=this.bounds();
+        e.exitX=e.x<WIDTH/2 ? bounds.right-50 : bounds.left+50;
+        e.exitY=e.y<HEIGHT/2 ? bounds.bottom-50 : bounds.top+50;
+        e.hp=e.maxHp=Math.round(e.maxHp*(b.bounty===14 ? 1.6 : 1)*(this.modeId==='rift' ? .82 : 1));
+        b.target=e; b.until=this.time+(this.modeId==='rift' ? 16 : 20);
+        this.pincer(b.bounty===14 ? 24 : 16);
+        this.announce('护航舰队入场','追击青色标记的运输舰');
+        this.signal('warning');
+      }
+    }
+
     director(dt, before) {
       const now=this.waveTime, previous=before*DURATION/this.mode.duration;
       const minute=Math.min(9,Math.floor(now/60));
@@ -117,9 +214,17 @@ const MAW = ((catalog, disk) => {
         this.surgeEnd=now+15; this.surgeFactor=1.5; this.announce('蜂群涌动','敌群正在集结');
       }
       if (now >= this.nextPulse) {
-        this.nextPulse+=45; this.surgeEnd=now+10; this.surgeFactor=2;
-        this.announce('超新星脉冲','敌群密度加倍');
+        this.nextPulse+=minute>=8 ? (this.modeId==='rift' ? 34 : 23) : minute>=6 ? 36 : 45;
+        this.surgeEnd=now+10; this.surgeFactor=2;
+        this.pincer(11+minute*2);
+        this.announce('两翼夹击','离开两条红色炮线');
       }
+      if (crossed(210) || crossed(420)) {
+        const point=this.entry(Math.atan2(this.facingY,this.facingX)+(this.random()-.5)*1.7,155,45);
+        this.breach={x:point.x,y:point.y,bounty:now>=420 ? 14 : 8,until:this.time+(this.modeId==='rift' ? 10 : 16),target:null};
+        this.signal('beacon');
+      }
+      this.updateBreach();
       if (crossed(360)) this.announce('外环已解锁','升级时可获得外环武器');
       if (crossed(540)) this.announce('星域坍缩','边界开始向内收拢');
       if (crossed(270) || crossed(510)) {
@@ -153,6 +258,7 @@ const MAW = ((catalog, disk) => {
         this.spawnGroup(type,count);
         this.spawnCredit-=count;
       }
+      this.fleets(minute,dt);
     }
 
     feed(value) {
@@ -204,6 +310,12 @@ const MAW = ((catalog, disk) => {
     kill(e, swallowed) {
       if (e.dead) return;
       e.dead=true; this.kills++;
+      if (e===this.breach?.target) {
+        this.bountyDM+=this.breach.bounty; this.salvageUntil=this.time+4;
+        this.announce('悬赏 +'+this.breach.bounty+' DM','回收场启动 · 吸附周围微粒');
+        this.fx('pulse',e.x,e.y,{radius:125,color:e.color,life:.65});
+        this.signal('bossDown'); this.breach=null;
+      }
       this.fx('burst',e.x,e.y,{ color:swallowed ? '#ffc56c' : e.color,life:.45,seed:e.seed });
       if (e.boss) {
         this.bossKills++;
@@ -214,7 +326,8 @@ const MAW = ((catalog, disk) => {
         this.feed(e.mass);
         this.chainSwallow();
         this.fx('infall',e.x,e.y,{ color:e.color, seed:e.seed, angle:Math.atan2(e.y-this.y,e.x-this.x), life:.42 });
-        this.fx('label',this.x,this.y-18,{ text:'+'+e.mass,color:'#ffd38c',life:.68 });
+        if (this.time>=this.intakeUntil) { this.intakeMass=0; this.intakeUntil=this.time+.26; }
+        this.intakeMass+=e.mass;
         this.shake=Math.max(this.shake,.1); this.signal('eat');
       } else this.drop(e.x,e.y,e.mass*.5);
       if (e.elite) this.drop(e.x,e.y,10);
@@ -226,7 +339,7 @@ const MAW = ((catalog, disk) => {
       e.hp-=amount;
       if (!shred) {
         e.flash=.12;
-        if (amount>=3 && this.time>=(e.nextLabel||0)) {
+        if (amount>=3 && e.hp>0 && this.time>=(e.nextLabel||0)) {
           this.fx('label',e.x,e.y-e.r,{ text:String(Math.round(amount)),color:'#e0eafd',life:.38 });
           e.nextLabel=this.time+.3;
         }
@@ -294,6 +407,10 @@ const MAW = ((catalog, disk) => {
       e.phased=e.type === 'wraith' && (e.age+e.seed)%4 < 1.5;
       if (e.boss) this.bossAction(e,dt,dx,dy,d);
       if (e.type === 'asteroid') { vx=Math.cos(e.drift)*e.speed; vy=Math.sin(e.drift)*e.speed; }
+      if (e.type === 'courier') {
+        const tx=e.exitX-e.x, ty=e.exitY-e.y, length=Math.max(1,Math.hypot(tx,ty));
+        vx=tx/length*e.speed; vy=ty/length*e.speed;
+      }
       if (e.type === 'swarmer') { const side=22*Math.sin(e.age*4+e.seed); vx-=dy*side; vy+=dx*side; }
       if (e.type === 'spitter') {
         const direction=clamp((d-195)/32,-1,1); vx*=direction; vy*=direction;
@@ -330,7 +447,7 @@ const MAW = ((catalog, disk) => {
       }
       if (e.slow > 0) { vx*=.6; vy*=.6; }
       if (!e.phased && d < s.pull) {
-        const depth=1-d/s.pull, resistance=e.boss ? .05 : (e.type === 'husk' ? .2 : 1);
+        const depth=1-d/s.pull, resistance=e.boss ? .05 : (e.type === 'husk' || e.type==='courier' ? .2 : 1);
         const inward=(34+105*depth)*s.grip*resistance, orbit=(76+145*depth)*resistance;
         vx+=dx*inward-dy*orbit; vy+=dy*inward+dx*orbit;
         this.hit(e,s.shred*dt,true);
@@ -345,7 +462,7 @@ const MAW = ((catalog, disk) => {
       e.angle=e.windup > 0 || e.dash > 0 ? e.locked : Math.atan2(vy,vx);
       if (!e.phased && Math.hypot(e.x-this.x,e.y-this.y) < s.core+e.r*.55) {
         this.hurt(e.damage,e.dash > 0 ? (e.boss ? 200 : 120) : 0,Math.atan2(ey,ex),e);
-        if (!e.boss && e.type !== 'husk') this.kill(e,true);
+        if (!e.boss && e.type !== 'husk' && e.type!=='courier') this.kill(e,true);
         else { e.x=this.x-dx*(s.core+e.r+2); e.y=this.y-dy*(s.core+e.r+2); }
       }
     }
@@ -360,8 +477,8 @@ const MAW = ((catalog, disk) => {
         if (d < (stolen ? dwarf.r : s.core+5)) {
           if (!stolen) this.feed(m.value);
           m.taken=true;
-        } else if (stolen || d < s.magnet) {
-          const speed=140+90*(1-Math.min(d/s.magnet,1));
+        } else if (stolen || d < s.magnet || (this.time<this.salvageUntil && d<480)) {
+          const speed=!stolen && this.time<this.salvageUntil ? 390 : 140+90*(1-Math.min(d/s.magnet,1));
           m.x+=dx/d*speed*dt; m.y+=dy/d*speed*dt;
         } else {
           m.x+=m.vx*dt; m.y+=m.vy*dt;
@@ -418,7 +535,7 @@ const MAW = ((catalog, disk) => {
 
     step(dt,mx=0,my=0) {
       if (this.phase !== 'running') return;
-      const before=this.time;
+      const before=this.time, killsBefore=this.kills;
       this.time=Math.min(this.mode.duration,this.time+dt);
       const s=this.stats(), b=this.bounds(), n=Math.max(1,Math.hypot(mx,my));
       if (mx || my) { this.facingX=mx/n; this.facingY=my/n; }
@@ -441,7 +558,14 @@ const MAW = ((catalog, disk) => {
       this.x=clamp(this.x,b.left+s.core,b.right-s.core); this.y=clamp(this.y,b.top+s.core,b.bottom-s.core);
       this.hostile=this.hostile.filter(p => p.life > 0);
       this.pickups(dt,s);
-      this.enemies=this.enemies.filter(e => !e.dead);
+      this.enemies=this.enemies.filter(e => !e.dead && (e.boss || e.elite || e.type==='courier' || e.age<12 ||
+        (e.x-this.x)**2+(e.y-this.y)**2<820**2));
+      const volley=this.kills-killsBefore;
+      this.bestVolley=Math.max(this.bestVolley,volley);
+      if (volley>=6 && this.time>=this.volleyUntil) {
+        this.fx('volley',this.x,this.y-s.core-20,{text:'瞬灭 ×'+volley,color:'#ffe0a0',life:.82});
+        this.volleyUntil=this.time+.85;
+      }
       for (const f of this.effects) f.age+=dt;
       this.effects=this.effects.filter(f => f.age < f.life);
       if (this.hp <= 0) this.phase='lost';
@@ -449,9 +573,9 @@ const MAW = ((catalog, disk) => {
       else this.checkDraft();
     }
 
-    reward() { return Math.floor(this.consumed/100)+5*this.bossKills+2*Math.floor(this.time/60); }
+    reward() { return this.bountyDM+Math.floor(this.consumed/100)+5*this.bossKills+2*Math.floor(this.time/60); }
   }
-  return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, xpNeeded, clamp };
+  return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, BEACON_RADIUS, FLEET, xpNeeded, clamp };
 })(typeof module === 'undefined' ? Catalog : require('./catalog.js'),
    typeof module === 'undefined' ? Disk : require('./disk.js'));
 if (typeof module !== 'undefined') module.exports=MAW;

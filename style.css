@@ -109,6 +109,7 @@ body[data-view="game"] #menu-shell { display:none }
 #banner.dwarf { text-align:left; min-width:min(21rem,78vw); background:linear-gradient(90deg,#0a0b16 12%,#080a14a6 58%,transparent),url("./assets/white-dwarf.webp") right center/cover; border:1px solid #a9caff65; border-radius:3px }
 .guide { position:absolute; bottom:17%; width:100%; text-align:center; color:#ead9c3; font-size:.88rem; text-shadow:0 1px 5px #000 }
 .guide.surge { color:var(--gold); font-weight:750; font-size:1.05rem; text-shadow:0 0 16px #bd7c46 }
+.guide.bounty { left:50%; transform:translateX(-50%); width:max-content; max-width:92%; padding:.34rem .72rem; background:#071c20e8; border:1px solid #76e7c878; border-radius:3px; color:#a2ffe5; font-variant-numeric:tabular-nums }
 #blink-action { position:absolute; right:var(--inset); bottom:calc(var(--inset) + 4.1rem); pointer-events:auto; padding:.55rem .85rem; min-height:2.75rem; border:1px solid #66f0dcb5; border-radius:5px; background:#0b222adc; color:#a4fff1; font-weight:600 }
 #blink-action:disabled { opacity:.6 }#blink-action kbd { margin-left:.4rem }
 .loadout,.passive-strip { position:absolute; bottom:var(--inset); max-width:44% }.loadout { left:var(--inset) }.passive-strip { right:var(--inset); text-align:right }
@@ -165,7 +166,7 @@ dialog[data-kind="pause"],dialog[data-kind="result"] { width:min(28rem,calc(100%
   #core-detail { min-height:2.7em; line-height:1.35 }.flight-options { margin-top:.65rem }
   .launch { margin-top:1.1rem; width:min(100%,27rem); justify-content:center }.launch kbd { display:none }
   .menu-footer { min-height:3.35rem; font-size:.77rem }.keyboard-hints { gap:.5rem }.keyboard-hints>span:nth-child(n+3) { display:none }
-  .vitals { width:8.4rem; padding:.52rem .6rem }.mass-row strong { font-size:1.36rem }.mass-row b,.stat-label b { font-size:.7rem }
+  .vitals { width:9rem; padding:.52rem .6rem }.stat-label { white-space:nowrap }.mass-row strong { font-size:1.36rem }.mass-row b,.stat-label b { font-size:.7rem }
   .clock b { font-size:1.52rem }.clock span { font-size:.7rem }.combat-buttons { gap:.24rem }.square { width:1.92rem; height:1.92rem }
   .slot { width:1.5rem; height:1.5rem }.loadout { max-width:54% }.passive-strip { max-width:37% }
   .draft-grid { grid-template-columns:1fr }.draft-card { display:grid; grid-template-columns:2.4rem 1fr; gap:0 .75rem; min-height:0; padding:.65rem .75rem }.card-top { grid-column:1; grid-row:1 / 5; align-self:center }.card-top canvas { width:2.3rem; height:2.3rem }.card-top kbd { display:none }

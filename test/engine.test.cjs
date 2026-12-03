@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Run,WIDTH,HEIGHT,CHAIN,NOVA,xpNeeded}=require('../engine.js');
+const {Run,WIDTH,HEIGHT,CHAIN,NOVA,FLEET,BEACON_RADIUS,xpNeeded}=require('../engine.js');
 const catalog=require('../catalog.js');
 const disk=require('../disk.js');
 
@@ -182,4 +182,114 @@ test('dense projectile buckets match a sparse volley at cell boundaries and inde
     return g.enemies.filter(e=>e.id<10000).map(e=>[e.type,e.hp,e.dead]);
   }
   assert.deepEqual(volley(true),volley(false));
+});
+
+test('late fleets refill the area around the player after a clear and respect local and global limits',() => {
+  const g=quietRun();
+  g.time=100; g.fleets(1,1/60); assert.equal(g.enemies.length,0);
+  g.time=550;
+  for (let i=0;i<90;i++) g.spawn('husk',100,100);
+  const distant=g.enemies.length;
+  for (let i=0;i<12;i++) { g.fleets(9,1/60); g.time++; }
+  const local=()=>g.enemies.filter(e=>(e.x-g.x)**2+(e.y-g.y)**2<425**2);
+  assert.ok(local().length>=catalog.nearbyTargets[9]); assert.ok(g.enemies.length>distant+100);
+  const full=g.enemies.length; g.fleets(9,1/60); assert.equal(g.enemies.length,full);
+  g.enemies.splice(distant); g.time++; g.fleets(9,1/60); assert.ok(local().length>=20);
+  while (g.enemies.length<400) g.spawn('drifter',100,100);
+  g.enemies.length=399; g.time++; g.fleets(9,1/60); assert.equal(g.enemies.length,400);
+});
+
+test('both final waves sustain visible enemies under repeated area damage',() => {
+  for (const mode of ['survival','rift']) {
+    let seed=29;
+    const g=new Run('singularity',{},()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),mode);
+    g.time=g.mode.duration*.84; g.mass=850;
+    for (const id of ['pulse','arc','nova','shard','comet']) g.addWeapon(id);
+    for (const w of g.weapons) w.level=w.id==='comet' ? 2 : 4;
+    // Hold the loadout and health constant to isolate the director from draft and survival outcomes.
+    g.checkDraft=()=>{};
+    const visible=[];
+    for (let frame=0;frame<1200;frame++) {
+      g.hp=g.maxHp; g.step(1/60,Math.cos(frame/85),Math.sin(frame/85));
+      if (frame>=300 && frame%60===59) visible.push(g.enemies.filter(e=>e.type!=='asteroid' &&
+        Math.abs(e.x-g.x)<498 && Math.abs(e.y-g.y)<280).length);
+    }
+    visible.sort((a,b)=>a-b);
+    assert.ok(visible[7]>=25,mode+' median visible foes: '+visible[7]);
+    assert.ok(g.kills>150);
+  }
+});
+
+test('pincer entrances stay separated at arena corners, warn before launching and leave a dodge route',() => {
+  for (const [x,y] of [[0,0],[WIDTH,0],[0,HEIGHT],[WIDTH,HEIGHT],[WIDTH/2,HEIGHT/2]]) {
+    const g=quietRun(); g.time=575;
+    const b=g.bounds(), core=g.stats().core;
+    g.x=Math.max(b.left+core,Math.min(x,b.right-core)); g.y=Math.max(b.top+core,Math.min(y,b.bottom-core));
+    g.pincer(21);
+    const [left,right]=g.fronts; assert.ok(Math.hypot(left.x-right.x,left.y-right.y)>165);
+    for (const f of g.fronts) {
+      g.launchFleet(f,f.count,true);
+      for (const e of g.enemies) {
+        assert.ok(Math.hypot(e.x-g.x,e.y-g.y)>245);
+        assert.ok(e.x>=b.left+e.r && e.x<=b.right-e.r && e.y>=b.top+e.r && e.y<=b.bottom-e.r);
+      }
+    }
+  }
+  for (const dodge of [false,true]) {
+    const g=quietRun(); g.pincer(7);
+    const [front]=g.fronts; g.fronts=[front];
+    if (dodge) { g.x-=Math.sin(front.a)*72; g.y+=Math.cos(front.a)*72; }
+    const tick=()=>{g.time+=1/60;g.fleets(0,1/60);};
+    while (g.time+1/60<FLEET.warning) tick();
+    assert.equal(g.enemies.length,0); assert.equal(g.hp,g.maxHp);
+    while (g.fronts.length) tick();
+    assert.equal(g.enemies.length,7); assert.equal(g.hp,g.maxHp-(dodge ? 0 : FLEET.damage));
+  }
+});
+
+test('bounties use each mode’s clock, a marked moving target and a single payout with a four-second pickup field',() => {
+  for (const mode of ['survival','rift']) {
+    const g=new Run('singularity',{},()=>.25,mode);
+    for (const [wave,bounty] of [[210,8],[420,14]]) {
+      g.time=wave*g.mode.duration/600; g.director(.02,g.time-.01);
+      const b=g.breach; assert.equal(b.bounty,bounty); assert.ok(!b.target);
+      assert.ok(Math.hypot(g.x-b.x,g.y-b.y)>BEACON_RADIUS);
+      g.x=b.x; g.y=b.y; g.updateBreach();
+      const e=b.target; assert.equal(e.type,'courier'); assert.ok(Math.hypot(g.x-e.x,g.y-e.y)>150);
+      assert.equal(b.until-g.time,mode==='rift' ? 16 : 20);
+      const origin=[e.x,e.y]; g.updateEnemy(e,.1,g.stats()); assert.notDeepEqual([e.x,e.y],origin);
+      g.phase='paused'; step(g,180); assert.equal(b.until-g.time,mode==='rift' ? 16 : 20); g.phase='running';
+      const reward=g.reward(); g.hit(e,1000); g.hit(e,1000);
+      assert.equal(g.reward(),reward+bounty); assert.equal(g.breach,null); assert.equal(g.salvageUntil,g.time+4);
+      g.motes=[{x:g.x+160,y:g.y,vx:0,vy:0,value:5,age:0}];
+      for (let i=0;i<60;i++) g.pickups(1/60,g.stats());
+      assert.equal(g.motes.length,0);
+      g.time=g.salvageUntil+.01; g.motes=[{x:g.x+160,y:g.y,vx:0,vy:0,value:5,age:0}];
+      g.pickups(.1,g.stats()); assert.equal(g.motes[0].x,g.x+160);
+    }
+    assert.equal(g.bountyDM,22);
+  }
+});
+
+test('ignoring a beacon or letting the transport escape gives no kills, currency or pickup field',() => {
+  for (const accept of [false,true]) {
+    const g=quietRun(); g.time=210; g.director(.02,209.99);
+    const b=g.breach;
+    if (accept) { g.x=b.x; g.y=b.y; g.updateBreach(); }
+    g.time=b.until; g.updateBreach();
+    assert.equal(g.breach,null); assert.equal(g.bountyDM,0); assert.equal(g.kills,0); assert.equal(g.salvageUntil,0);
+    if (accept) { assert.ok(b.target.dead); g.kill(b.target,false); assert.equal(g.bountyDM,0); }
+    else assert.ok(!g.enemies.some(e=>e.type==='courier'));
+  }
+});
+
+test('a single pulse clears a wing, shows one volley count and records the run’s peak',() => {
+  const g=quietRun(); g.addWeapon('pulse'); g.weapons[0].cooldown=0;
+  for (let i=0;i<12;i++) g.spawn('swarmer',g.x+70+i,g.y);
+  step(g,1); assert.equal(g.bestVolley,12); assert.equal(g.kills,12);
+  assert.equal(g.effects.filter(f=>f.kind==='volley').length,1);
+  step(g,30); assert.equal(g.bestVolley,12);
+  for (let i=0;i<4;i++) g.kill(g.spawn('asteroid',g.x,g.y),true);
+  assert.equal(g.intakeMass,48); assert.ok(g.effects.every(f=>f.text!=='+12'));
+  g.time+=.3; g.kill(g.spawn('drifter',g.x,g.y),true); assert.equal(g.intakeMass,6);
 });
