@@ -24,7 +24,12 @@ body[data-view="game"] #menu-shell { display:none }
   padding:0 clamp(1.5rem,5.3vw,6.25rem); overflow:hidden; background:#090a13;
 }
 #menu-shell::before, #menu-shell::after { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none }
-#menu-shell::before { background:url("./assets/event-horizon.webp") 60% center / cover no-repeat }
+#menu-shell::before { z-index:-3; background:url("./assets/event-horizon.webp") 60% center / cover no-repeat }
+#menu-shell[data-preview="true"]::before { background-image:url("./assets/fractured-moon.webp") }
+#core-stage { display:none; position:absolute; z-index:-2; inset:10% 2% 10% 43%; align-items:center; justify-content:center; flex-direction:column; pointer-events:none }
+#menu-shell[data-preview="true"] #core-stage { display:flex }
+#stage-star { width:min(40vw,57vh,38rem); aspect-ratio:1; background:url("./assets/stellar-cores.webp") 0 0/400% 200% no-repeat; filter:drop-shadow(0 0 1.2rem color-mix(in srgb,var(--accent) 18%,transparent)) }
+#stage-name { color:var(--accent); font:600 clamp(.78rem,1vw,1.04rem) var(--mono); text-transform:uppercase; letter-spacing:.35em; margin-top:.35rem }
 #menu-shell::after {
   background:linear-gradient(90deg,rgba(5,6,13,.85),rgba(5,6,13,.56) 24%,transparent 61%),
              linear-gradient(0deg,rgba(5,6,13,.88),transparent 25%,transparent 84%,rgba(5,6,13,.35));
@@ -44,20 +49,25 @@ body[data-view="game"] #menu-shell { display:none }
 .archive-icon::after { content:""; position:absolute; width:36%; border-top:1px solid; top:30%; left:32% }
 .audio-icon { display:inline-block; width:1rem; height:1rem; color:inherit; background:linear-gradient(currentColor,currentColor) 0 50%/2px 32%,linear-gradient(currentColor,currentColor) 33% 50%/2px 74%,linear-gradient(currentColor,currentColor) 66% 50%/2px 100%,linear-gradient(currentColor,currentColor) 100% 50%/2px 49%; background-repeat:no-repeat }
 .is-muted .audio-icon { opacity:.65; transform:scaleY(.32) }
-#menu { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:clamp(2rem,5.1vh,4rem) 0; width:min(33rem,100%) }
+#menu { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:clamp(1.2rem,3.3vh,3rem) 0; width:min(34rem,100%) }
 .intro h1 { display:inline-block; margin-left:-.055em; color:#f8f5ed; font:1000 clamp(6.4rem,min(13vw,18vh),12.2rem)/.82 var(--display); letter-spacing:-.087em; transform:skewX(-6deg) scaleX(1.06); transform-origin:left bottom }
 .subtitle { margin:.95rem 0 0 .12rem; font:600 clamp(.8rem,1.25vw,1.14rem)/1.2 var(--mono); letter-spacing:.38em; text-transform:uppercase; color:var(--gold) }
 .premise { margin-top:clamp(1.1rem,3.3vh,2.3rem); color:#d6d6dd; font-size:clamp(1rem,1.22vw,1.17rem); line-height:1.75; letter-spacing:.035em }
-.core-select { width:min(100%,27.8rem); margin-top:clamp(1.35rem,3.8vh,3.3rem) }
+.core-select { width:100%; margin-top:clamp(1rem,2.6vh,2.2rem) }
 .core-select h2,.eyebrow,.loadout-label { font:600 .81rem/1.5 var(--sans); color:#c6c5cb; letter-spacing:.12em }
-.core-options { gap:.52rem; margin-top:.65rem }
-.core-option { flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:.43rem; background:#0c0d16ca; border:1px solid #d5cbcf40; border-radius:4px; min-height:3.15rem; padding:.4rem .55rem; font-size:.96rem; white-space:nowrap }
+.core-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.36rem; margin-top:.45rem }
+.core-option { min-width:0; display:flex; align-items:center; gap:.38rem; text-align:left; background:#0a0d18d9; border:1px solid #d5cbcf42; border-radius:4px; min-height:3.15rem; padding:.26rem .38rem; font-size:.93rem; white-space:nowrap }
 .core-option:hover { border-color:#b5a9a3 }
-.core-option[aria-pressed="true"] { border-color:var(--accent); background:linear-gradient(110deg,#372b24eb,#15131aee); color:var(--accent) }
-.core-option canvas { width:1.9rem; height:1.9rem; flex-shrink:0 }
-#core-detail { color:#bbb9c1; font-size:.86rem; margin-top:.65rem; min-height:1.35rem }
+.core-option[aria-pressed="true"] { border-color:var(--accent); background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 16%,#10101b),#15131af5); color:var(--accent) }
+.core-art { width:2.4rem; height:2.4rem; display:block; background-image:url("./assets/stellar-cores.webp"); background-size:400% 200%; background-repeat:no-repeat }
+.core-option strong,.core-option small { display:block; line-height:1.36 }.core-option small { font-size:.74rem; color:#abaebc }
+#core-detail { color:#dbdae0; font-size:.87rem; margin-top:.55rem; min-height:1.35rem }
+#starting-kit { color:#afadb8; font-size:.79rem; margin-top:.12rem }
+.flight-options { display:flex; gap:.2rem; padding:.2rem; margin-top:clamp(.7rem,1.8vh,1.3rem); border:1px solid var(--line); border-radius:4px; background:#0b0c17dd }
+.flight-options button { display:flex; align-items:center; gap:.55rem; border:1px solid transparent; border-radius:2px; padding:.37rem .61rem; background:transparent; font-size:.85rem; color:#c5c5cc }
+.flight-options b { font:.78rem var(--mono); opacity:.86 }.flight-options [aria-pressed="true"] { background:#3a2f25; border-color:#bd905b80; color:#ffda9d }
 .launch,.gold-button { border:1px solid #ffce8a; background:#ffbd67; color:#22180e; border-radius:3px; font-weight:750; transition:background .15s }
-.launch { width:min(19.2rem,100%); margin-top:clamp(1.15rem,3.1vh,2.4rem); gap:.8rem; font-size:1.04rem; padding:.83rem 1.12rem; min-height:3.15rem }
+.launch { width:min(19.2rem,100%); margin-top:.85rem; gap:.8rem; font-size:1.04rem; padding:.83rem 1.12rem; min-height:3.15rem }
 .launch:hover,.gold-button:hover { background:#ffd095 }
 .launch kbd { color:#3a2817; border-color:#744f2d61; margin-left:auto }
 .play-icon { width:0; height:0; border-top:5px solid transparent; border-bottom:5px solid transparent; border-left:8px solid currentColor }
@@ -78,6 +88,12 @@ body[data-view="game"] #menu-shell { display:none }
 .mass-row strong { font:700 1.65rem/1.1 var(--mono); color:var(--gold) }
 .mass-row b { margin-left:auto; color:#abdef4 }
 .xp { height:2px; margin-top:.5rem }.xp i { background:#78d9ff }
+.chain { display:flex; align-items:center; gap:.45rem; margin-top:.55rem; font-size:.73rem; color:#cbcbd4 }
+.charge-slots { flex:1 1 auto; height:5px; background:linear-gradient(90deg,var(--core-color) var(--charge),#ffffff22 var(--charge)); mask:repeating-linear-gradient(90deg,#000 0 calc(16.666% - 2px),transparent calc(16.666% - 2px) 16.666%) }
+.chain b { font:600 .72rem var(--mono); min-width:2em; text-align:right }.chain.active { color:var(--gold) }
+.flight-track { position:relative; height:2px; margin:.35rem auto 0; width:88%; background:#ffffff2e }
+.flight-track i { display:block; width:100%; height:100%; background:var(--core-color); transform-origin:left }
+.flight-track::before,.flight-track::after { content:""; position:absolute; top:-1px; left:45%; background:#e6b68f; width:4px; height:4px; transform:rotate(45deg) }.flight-track::after { left:85% }
 .clock { position:absolute; top:var(--inset); left:50%; transform:translateX(-50%); text-align:center; text-shadow:0 2px 8px #000 }
 .clock b { display:block; font:600 clamp(1.65rem,3vw,2.75rem)/1 var(--mono); letter-spacing:.04em }
 .clock span,.kills,.loadout-label { display:block; margin-top:.35rem; color:#c1c3d1; font-size:.78rem }
@@ -87,10 +103,14 @@ body[data-view="game"] #menu-shell { display:none }
 .kills b { margin-left:.3rem }
 #boss { width:clamp(6rem,15vw,13rem); color:#ffaba3; margin-top:.6rem; font-size:.85rem }
 .boss-meter i { background:linear-gradient(90deg,#df655c,#ffc57c) }
+#boss-intent { display:block; color:#ffe3bf; font-size:.77rem; line-height:1.4; margin-top:.3rem; text-shadow:0 1px 4px #000 }
 #banner { position:absolute; top:clamp(5rem,13.5vh,8rem); left:50%; transform:translateX(-50%); text-align:center; padding:.6rem 1.1rem; border-top:1px solid #f7ce8955; border-bottom:1px solid #f7ce8933; background:linear-gradient(90deg,transparent,#15121ee0 20%,#15121ee0 80%,transparent); min-width:13rem }
 #banner small,#banner strong { display:block }#banner small { color:#f2bd83; font: .78rem var(--sans); letter-spacing:.13em }#banner strong { margin-top:.12rem; font-size:1.22rem; letter-spacing:.12em }
 #banner.dwarf { text-align:left; min-width:min(21rem,78vw); background:linear-gradient(90deg,#0a0b16 12%,#080a14a6 58%,transparent),url("./assets/white-dwarf.webp") right center/cover; border:1px solid #a9caff65; border-radius:3px }
 .guide { position:absolute; bottom:17%; width:100%; text-align:center; color:#ead9c3; font-size:.88rem; text-shadow:0 1px 5px #000 }
+.guide.surge { color:var(--gold); font-weight:750; font-size:1.05rem; text-shadow:0 0 16px #bd7c46 }
+#blink-action { position:absolute; right:var(--inset); bottom:calc(var(--inset) + 4.1rem); pointer-events:auto; padding:.55rem .85rem; min-height:2.75rem; border:1px solid #66f0dcb5; border-radius:5px; background:#0b222adc; color:#a4fff1; font-weight:600 }
+#blink-action:disabled { opacity:.6 }#blink-action kbd { margin-left:.4rem }
 .loadout,.passive-strip { position:absolute; bottom:var(--inset); max-width:44% }.loadout { left:var(--inset) }.passive-strip { right:var(--inset); text-align:right }
 .loadout-label { margin:0 0 .35rem; letter-spacing:.08em; text-shadow:0 1px 4px #000 }
 .slot-row { display:flex; flex-wrap:wrap; gap:3px; margin-top:3px }.passive-strip .slot-row { justify-content:flex-end }
@@ -115,6 +135,7 @@ dialog[data-kind="pause"],dialog[data-kind="result"] { width:min(28rem,calc(100%
 .draft-card { text-align:left; padding:1rem; display:flex; flex-direction:column; align-items:flex-start; min-height:13.5rem; background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 12%,#131520),#10111b 62%); border:1px solid color-mix(in srgb,var(--accent) 42%,#242733); border-radius:4px }
 .draft-card:hover,.draft-card:focus-visible { border-color:var(--accent); transform:translateY(-2px) }
 .card-top { width:100%; display:flex; align-items:flex-start; justify-content:space-between; gap:.5rem }.card-top canvas { width:2.6rem; height:2.6rem }
+.card-top:has(.weapon-sketch)>[data-glyph] { display:none }.card-top canvas.weapon-sketch { width:calc(100% - 1.6rem); height:3.45rem; object-fit:contain; object-position:left center }
 .card-type { color:var(--accent); font-size:.78rem; margin:.85rem 0 .25rem }
 .draft-card strong { font-size:1.13rem }.draft-card p { color:#c0bfc7; font-size:.86rem; margin:.42rem 0 .75rem; line-height:1.5 }
 .card-stat { color:var(--accent); font:600 .8rem/1.45 var(--sans); margin-top:auto }
@@ -134,11 +155,14 @@ dialog[data-kind="pause"],dialog[data-kind="result"] { width:min(28rem,calc(100%
   #menu-shell { padding:0 1.25rem } .menu-bar { min-height:3.8rem }.menu-bar nav { gap:.9rem }
   .identity { gap:.55rem }.identity span { display:none }
   #menu-shell::before { bottom:auto; height:57vh; height:57svh; background-position:73% 42% }
+  #core-stage { inset:2.75rem 0 auto; height:clamp(8rem,30svh,17rem) }
+  #stage-star { width:clamp(7rem,25svh,14rem) }#stage-name { display:none }
   #menu-shell::after { background:linear-gradient(0deg,#090a13 41%,#090a13e3 51%,transparent 83%),linear-gradient(90deg,#080a1350,transparent 70%) }
-  #menu { width:100%; justify-content:flex-end; padding:clamp(7rem,22vh,14rem) 0 1.7rem }
+  #menu { width:100%; justify-content:flex-end; padding:clamp(3rem,13vh,8rem) 0 1.25rem }
   .intro h1 { font-size:clamp(5.1rem,18vw,7.5rem) }.subtitle { margin-top:.63rem; font-size:.78rem; letter-spacing:.31em }
   .premise { margin-top:.85rem; font-size:.97rem; line-height:1.55 }.premise br { display:none }
-  .core-select { margin-top:1.2rem; max-width:27rem }.core-options { gap:.4rem; margin-top:.45rem }.core-option { min-height:2.85rem; font-size:.88rem; padding:.3rem; gap:.18rem }.core-option canvas { width:1.65rem; height:1.65rem }
+  .core-select { margin-top:1rem; max-width:32rem }.core-options { gap:.26rem; margin-top:.35rem }.core-option { min-height:2.9rem; font-size:.83rem; padding:.2rem; gap:.12rem }.core-art { width:1.85rem; height:1.85rem }.core-option small { font-size:.7rem }
+  #core-detail { min-height:2.7em; line-height:1.35 }.flight-options { margin-top:.65rem }
   .launch { margin-top:1.1rem; width:min(100%,27rem); justify-content:center }.launch kbd { display:none }
   .menu-footer { min-height:3.35rem; font-size:.77rem }.keyboard-hints { gap:.5rem }.keyboard-hints>span:nth-child(n+3) { display:none }
   .vitals { width:8.4rem; padding:.52rem .6rem }.mass-row strong { font-size:1.36rem }.mass-row b,.stat-label b { font-size:.7rem }
@@ -147,7 +171,16 @@ dialog[data-kind="pause"],dialog[data-kind="result"] { width:min(28rem,calc(100%
   .draft-grid { grid-template-columns:1fr }.draft-card { display:grid; grid-template-columns:2.4rem 1fr; gap:0 .75rem; min-height:0; padding:.65rem .75rem }.card-top { grid-column:1; grid-row:1 / 5; align-self:center }.card-top canvas { width:2.3rem; height:2.3rem }.card-top kbd { display:none }
   .card-type,.draft-card strong,.draft-card p,.card-stat { grid-column:2 }.card-type { margin:0 }.draft-card p { margin:.14rem 0 }.draft-card strong { font-size:1rem }
   .dialog-head { margin-bottom:.8rem }.guide { bottom:16% }
+  .card-top:has(.weapon-sketch)>[data-glyph] { display:block }.card-top canvas.weapon-sketch { display:none }
 }
+@media (max-width:480px) {
+  .vitals { top:3.6rem }.clock { top:.9rem }#banner { top:10.4rem }.chain { gap:.3rem }
+  .core-options { letter-spacing:0 }.core-option strong { font-weight:600 }
+}
+@media (max-width:355px) {
+  .core-option { flex-direction:column; justify-content:center }.core-option small { display:none }.core-art { height:1.5rem; width:1.5rem }
+}
+@media (pointer:coarse) { #blink-action kbd { display:none } }
 @media (max-height:520px) and (min-width:600px) {
   .menu-bar,.menu-footer { min-height:2.8rem }#menu { padding:1rem 0 }.intro h1 { font-size:4.6rem }
   .subtitle { margin-top:.45rem }.premise { margin-top:.6rem; line-height:1.35 }.premise br { display:none }

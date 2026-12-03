@@ -1,9 +1,18 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
+  const modes = {
+    survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
+    rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 }
+  };
   const cores = {
-    singularity: { name: '奇点', en: 'Singularity', color: '#ffbf66', mass: 100, speed: 1, pull: 1, rotation: 1, evaporation: 1, detail: '初始质量 100 · 均衡的引力与移速' },
-    pulsar: { name: '脉冲星', en: 'Pulsar', color: '#78dfff', mass: 80, speed: 1.25, pull: 0.8, rotation: 1.3, evaporation: 1, detail: '移速 +25% · 盘速 +30% · 引力半径 −20%' },
-    quasar: { name: '类星体', en: 'Quasar', color: '#d5a1ff', mass: 150, speed: 0.75, pull: 1.4, rotation: 1, evaporation: 1.1, detail: '初始质量 150 · 引力半径 +40% · 移速 −25%' }
+    singularity: { name:'奇点', en:'Singularity', role:'均衡', color:'#ffbf66', mass:100, speed:1, pull:1, rotation:1, evaporation:1, starters:['spark'], detail:'初始质量 100，兼顾移速、引力与续航。' },
+    pulsar: { name:'脉冲星', en:'Pulsar', role:'机动', color:'#78dfff', mass:80, speed:1.25, pull:.8, rotation:1.3, evaporation:1, starters:['spark'], detail:'移速提高 25%，盘速提高 30%，引力半径缩小 20%。' },
+    quasar: { name:'类星体', en:'Quasar', role:'吞噬', color:'#d5a1ff', mass:150, speed:.75, pull:1.4, rotation:1, evaporation:1.1, starters:['spark'], detail:'带着 150 质量出发，引力半径扩大 40%，移速降低 25%。' },
+    wormhole: { name:'虫洞', en:'Wormhole', role:'折跃', color:'#66f0dc', mass:90, speed:1.05, pull:.85, rotation:1, evaporation:1, starters:['shard'], detail:'沿移动方向短距跃迁，冷却 3 秒。按空格或轻触折跃键发动。' },
+    magnetar: { name:'磁星', en:'Magnetar', role:'磁吸', color:'#98fca7', mass:95, speed:1, pull:1, rotation:1, evaporation:1, starters:['arc'], magnet:1.8, detail:'微粒拾取半径扩大 80%，用连锁闪电击破敌群，再从远处收取质量。' },
+    binary: { name:'双子星', en:'Binary', role:'双持', color:'#ffa885', mass:70, speed:1.06, pull:.94, rotation:1, evaporation:1.2, starters:['spark','shard'], detail:'两门武器在吸积盘两侧开火。初始质量 70，蒸发速率提高 20%。' },
+    whitehole: { name:'白洞', en:'White Hole', role:'修复', color:'#fff1c9', mass:100, speed:1, pull:1, rotation:1, evaporation:1, starters:['pulse'], detail:'每次引力坍缩恢复 12 点完整度。连续进食可维持防线。' },
+    neutron: { name:'中子星', en:'Neutron Star', role:'反震', color:'#ff8679', mass:120, speed:.9, pull:.95, rotation:1, evaporation:1, starters:['lance'], hull:25, detail:'额外获得 25 点完整度。受击反震对附近敌人造成 16 伤害，冷却 1.6 秒。' }
   };
 
   // Each array ends with the evolved form, after five inner or three outer levels.
@@ -58,6 +67,6 @@ const Catalog = (() => {
     { asteroid: 8, drifter: 12, swarmer: 18, splitter: 10, spitter: 8, husk: 12, leech: 7, charger: 10, mirror: 7, wraith: 8 }
   ];
   const rates = [40,70,100,130,160,190,220,250,280,300];
-  return { cores, weapons, passives, emergency, archive, enemies, waves, rates };
+  return { modes, cores, weapons, passives, emergency, archive, enemies, waves, rates };
 })();
 if (typeof module !== 'undefined') module.exports = Catalog;

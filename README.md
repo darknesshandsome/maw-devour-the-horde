@@ -1,6 +1,6 @@
 # MAW · Devour the Horde
 
-你是一颗新生黑洞。靠近碎岩和敌群，让引力把它们卷进事件视界。吞噬能让黑洞变大，也会让移动变慢。撑过十分钟，便能穿过最后一轮星潮。
+选择一种星核，用引力把碎岩和敌群卷进轨道。吞噬能让核心变大，也会让移动变慢。可以挑战十分钟的标准生存，或在三分钟的裂隙速攻里迎战两位首领。
 
 **[在线试玩](https://darknesshandsome.github.io/maw-devour-the-horde/)**
 
@@ -8,28 +8,50 @@
 
 ## 开始游玩
 
-选择奇点、脉冲星或类星体，点击「开始吞噬」。金色虚线是引力范围。靠近碎岩可以安全进食，敌人接触核心会损伤完整度。吸积盘自动开火，武器击破的敌人留下半额质量微粒。质量持续蒸发，已经获得的升级经验会保留。
+选择星核和航程，点击「开始吞噬」。环形虚线标出引力范围。碎岩可以安全进食，敌人接触核心会损伤完整度。吸积盘自动开火，武器击破的敌人留下半额质量微粒。
+
+**连续吞噬六个目标会触发引力坍缩。** 相邻两次吞噬最多相隔 3.2 秒。坍缩先拉近敌群，随后造成范围伤害并清除附近的普通敌弹。左上角的六格指示器显示连吞进度。开局前三秒获得的经验会保留到第一次选卡。
 
 | 操作 | 键盘 | 触屏 |
 | --- | --- | --- |
 | 移动 | WASD 或方向键 | 在战场任意位置按住并拖动 |
+| 虫洞折跃 | 空格 | 拖动时用另一根手指轻触「折跃」 |
 | 三选一升级 | 1 / 2 / 3，或点击卡片 | 轻触卡片 |
 | 暂停 | P 或 Esc | 右上角暂停键 |
 | 静音 | M | 右上角声音键 |
 
-![实机画面：第四分半，吸积盘向逼近的脉冲骑士开火，蜂群开始被引力井捕获](./assets/gameplay.webp)
+![实机首领战，星核运用吸积盘武器和走位穿过星潮](./assets/gameplay.webp)
 
-## 十分钟航程
+## 八种可选星核
 
-| 时间 | 星域事件 |
-| --- | --- |
-| 01:30 | 第一波蜂群涌动 |
-| 03:45 | 超新星脉冲加快敌人生成 |
-| 04:30 | 脉冲骑士登场，准备避开冲锋和环形弹幕 |
-| 06:00 | 开放外环武器选项，陨石开始落下 |
-| 08:30 | 白矮星进入星域，用引力夺取微粒并牵引玩家 |
-| 09:00 | 竞技场边界开始收缩 |
-| 10:00 | 生存胜利 |
+所有角色首次进入即可选择。立绘依次对应表内八种星核。
+
+<img src="./assets/stellar-cores.webp" alt="两行星核立绘，从奇点到中子星" width="600">
+
+| 星核 | 起始武器 | 独特玩法 |
+| --- | --- | --- |
+| 奇点 | 火花喷流 | 初始质量 100，移速与引力均衡 |
+| 脉冲星 | 火花喷流 | 移速提高 25%，盘速提高 30% |
+| 类星体 | 火花喷流 | 初始质量 150，引力半径扩大 40% |
+| 虫洞 | 碎晶风暴 | 沿最后的移动方向折跃 120 个场景单位，每 3 秒恢复 |
+| 磁星 | 等离子电弧 | 微粒拾取半径扩大 80%，可隔着敌群收取质量 |
+| 双子星 | 火花喷流、碎晶风暴 | 两门武器从相对槽位开火，初始质量 70 |
+| 白洞 | 引力脉冲 | 每次引力坍缩修复 12 点完整度 |
+| 中子星 | 光子长矛 | 额外获得 25 点完整度，受击会向近敌反震 16 伤害 |
+
+## 两种航程
+
+| 标准生存 | 裂隙速攻 | 星域事件 |
+| --- | --- | --- |
+| 01:30 | 00:27 | 第一波蜂群涌动 |
+| 03:45 | 01:07.5 | 超新星脉冲加快敌人生成 |
+| 04:30 | 01:21 | 脉冲骑士登场，横向移出冲锋轨迹 |
+| 06:00 | 01:48 | 外环解锁，陨石开始落下 |
+| 08:30 | 02:33 | 白矮星登场，从青色缺口穿过新星冲击波 |
+| 09:00 | 02:42 | 竞技场边界收缩 |
+| 10:00 | 03:00 | 生存胜利 |
+
+裂隙速攻提供双倍经验，首领拥有标准模式 55% 的生命值。两种航程分别记录成绩，共享暗物质和永久升级。
 
 六种内环武器、三种外环武器各有独立攻击方式，满级后再次选取即可在原槽位进化。升级池还包括八种被动和两种应急补给。结算获得的暗物质可在「奇点档案」中提高初始质量、完整度和引力半径。战绩和永久升级保存在当前浏览器。
 
@@ -52,7 +74,7 @@ node --test test/engine.test.cjs
 <details>
 <summary>ImageGen 美术与生成提示词</summary>
 
-主菜单使用[事件视界封面](./assets/event-horizon.webp)。[白矮星原画](./assets/white-dwarf.webp)用于档案页、首领登场提示和战场中的恒星核心。两张图均由内置 ImageGen 生成，游戏内其余星场、敌人轮廓、弹道和粒子由 Canvas 绘制。
+内置 ImageGen 生成了[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
 
 **事件视界**
 
@@ -61,5 +83,17 @@ node --test test/engine.test.cjs
 **白矮星**
 
 > Stylized-concept boss encounter key art for the same dark cosmic survival game. Wide cinematic portrait of the White Dwarf, a compact blinding ivory-white stellar core with a cracked, dark metallic corona, ragged magnetic field lines and streams of pale cyan and violet plasma. The star is on the right third, the left third falls into quiet near-black indigo space for a game alert. Tangible debris, hard-edged rim light, fine astrophotographic grain, ominous and immense. Wide landscape, no lettering, no logo, no interface, no humans.
+
+**舰队图集**
+
+> Stylized-concept production sprite atlas for MAW, a premium dark space game. True transparent RGBA background, nine separate isolated objects, exactly three rows and three columns on a square image. Equal tile sizes, each object centered in its own cell, at least 15% transparent padding on each side, nothing touches adjacent tiles. Orthographic top-down, all spacecraft point directly RIGHT. Strong readable angular silhouettes, beveled metallic hull plates, luminous cores, subtle rim light, elegant detailed hard-surface voxel-free sci-fi game art that reads when small. Row 1 left to right: rough faceted warm-grey asteroid with amber mineral seams; cobalt and cyan triangular interceptor; emerald green curved-wing insect swarm drone. Row 2: lavender crystalline splitter with two interlocked diamonds; magenta spherical spitter gunship with a clear right-facing barrel; burnt orange hexagonal armored bulwark with heavy segmented plates. Row 3: crimson swept spearhead charger; pale violet spectral wraith with a wispy short tail; regal large golden-copper Pulsar Knight boss, six black armored radial blades around a bright red solar reactor and a pale bronze gyro ring. Consistent three-quarter lighting from upper left, crisp separate assets, transparent between all objects, no background plane, no captions, no lettering, no grid lines, no drop shadows.
+
+**碎月战场**
+
+> Stylized-concept landscape background plate for active gameplay in a premium cosmic survival game, broad 16:10 composition. Seen from orbit: a fragmented dark-indigo moon with a narrow warm copper crescent breaking apart along the far upper-right edge, a few distant small rocky fragments, a thin sweeping filament of muted violet, cobalt and teal nebular dust below and left. Fine, painterly astronomical detail, subtle stars, layered depth and quiet vastness. Leave the central fifty percent spacious and very dark navy so small luminous game pieces stay legible there. The moon occupies about a fifth of the width, with a visible textured shadow hemisphere, asymmetrical composition. Black-violet and cool navy dominate, very restrained copper highlights. No central black hole, no ships, no bright explosions, no typography, no interface.
+
+**八星核立绘**
+
+> Stylized-concept roster atlas for MAW, a cosmic survival game. Genuine transparent RGBA background. Exactly EIGHT distinct selectable stellar entities in a uniform FOUR column by TWO row landscape grid, each centered well inside its cell with empty transparent margins. Individual jewel-like astrophotographic game portraits, dynamic accretion light, deep colored shadow cores, hard luminous edges and a highly distinctive silhouette readable at icon size. Top row left to right: 1 amber-black singularity with a wide thin horizontal gold accretion disk, 2 brilliant cyan pulsar with two vertical blue jets, 3 violet quasar with a tilted lavender disk and purple jet, 4 turquoise wormhole portal, hollow dark ring with a twisted teal Einstein ring. Bottom row left to right: 5 emerald magnetar with sweeping paired magnetic loops, 6 binary system of two equally prominent small stars, copper and cool blue orbiting each other with luminous intertwined trails, 7 white hole exploding outward as warm ivory plasma from a brilliant white center, 8 dense red-orange neutron star with a dark iron crust, incandescent fault lines and a bright red rim. All objects are stellar phenomena, not spaceships or characters with faces. No stars outside the objects, no fixed frames, no text or symbols, no UI or labels, no backdrop, no floor. Consistent cinematic lighting, nuanced material detail, space around every portrait for a clean sprite extraction.
 
 </details>

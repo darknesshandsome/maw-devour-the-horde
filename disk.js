@@ -40,7 +40,7 @@ const Disk = ((catalog) => {
         const count = w.evolved ? 2 : [1,1,2,2,3][i];
         for (let n = 0; n < count; n++) {
           projectile(run, x, y, angle+(n-(count-1)/2)*.15, 420, 220, damage, {
-            color, pierce: w.evolved ? 2 : 0, twist: w.evolved ? (n ? 1 : -1) : 0
+            kind:'spark', color, pierce: w.evolved ? 2 : 0, twist: w.evolved ? (n ? 1 : -1) : 0
           });
         }
         break;
@@ -53,13 +53,13 @@ const Disk = ((catalog) => {
         for (let n = 0; n < count; n++) {
           const spread = shard && !w.evolved ? (n/(count-1)-.5)*Math.PI/3 : n*tau/count;
           projectile(run, x, y, angle+spread, shard ? 315 : 245, shard ? 200 : 180, damage,
-            { color, target, splash: !shard && w.evolved });
+            { kind:w.id, color, target, splash: !shard && w.evolved });
         }
         break;
       }
       case 'lance': {
         const dx = -Math.sin(angle), dy = Math.cos(angle), length = 300;
-        run.fx('line',x,y,{ x2: x+dx*length, y2: y+dy*length, color, life: .22 });
+        run.fx('lance',x,y,{ x2: x+dx*length, y2: y+dy*length, color, life: .26 });
         for (const e of run.enemies) if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage);
         if (w.evolved) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: 3, tick: .25 });
         break;
@@ -72,7 +72,7 @@ const Disk = ((catalog) => {
         for (let n = 0; n < count; n++) {
           const e = nearest(run,sx,sy,tether ? 260 : (n ? 120 : 180),used,tether);
           if (!e) break;
-          run.fx(tether ? 'line' : 'bolt',sx,sy,{ x2:e.x, y2:e.y, color, life: tether ? .25 : .16 });
+          run.fx(tether ? 'tether' : 'bolt',sx,sy,{ x2:e.x, y2:e.y, color, life: tether ? .25 : .19 });
           used.add(e.id);
           if (tether) e.slow = Math.max(e.slow,.4);
           else { sx=e.x; sy=e.y; }
@@ -83,7 +83,7 @@ const Disk = ((catalog) => {
       }
       case 'pulse': {
         const reach = [160,160,190,190,220,300][i];
-        run.fx('ring',run.x,run.y,{ radius: reach, color, life: .46 });
+        run.fx('pulse',run.x,run.y,{ radius: reach, color, life: .46 });
         for (const e of run.enemies) {
           if (!viable(e)) continue;
           const dx = run.x-e.x, dy = run.y-e.y, d = Math.hypot(dx,dy);
@@ -115,11 +115,34 @@ const Disk = ((catalog) => {
         break;
       }
     }
-    run.signal('fire');
+    run.signal(w.id);
     return 1/(def.rate[i]*stats.rotation);
   }
 
+  // Each circle occupies every 64px cell it touches. A shot checks one ordered bucket.
+  const cellKey=(x,y) => (x<<16)^(y&65535);
+  function indexEnemy(grid,e) {
+    if (!viable(e)) return;
+    const r=e.r+3;
+    for (let y=Math.floor((e.y-r)/64);y<=Math.floor((e.y+r)/64);y++) {
+      for (let x=Math.floor((e.x-r)/64);x<=Math.floor((e.x+r)/64);x++) {
+        const key=cellKey(x,y);
+        let bucket=grid.cells.get(key);
+        if (!bucket) { bucket=[]; grid.cells.set(key,bucket); }
+        if (!bucket.length) grid.used.push(bucket);
+        bucket.push(e);
+      }
+    }
+  }
+
   function moveShots(run, dt) {
+    let grid=null, indexed=run.enemies.length;
+    if (indexed*run.shots.length>=2400) {
+      grid=run.shotGrid ??= { cells:new Map(), used:[] };
+      for (const bucket of grid.used) bucket.length=0;
+      grid.used.length=0;
+      for (const e of run.enemies) indexEnemy(grid,e);
+    }
     for (const p of run.shots) {
       if (p.target && viable(p.target)) {
         const desired = Math.atan2(p.target.y-p.y,p.target.x-p.x);
@@ -129,7 +152,9 @@ const Disk = ((catalog) => {
       if (p.twist) p.angle += p.twist*Math.sin(p.life*25)*dt*4;
       p.life -= dt;
       p.x += Math.cos(p.angle)*p.speed*dt; p.y += Math.sin(p.angle)*p.speed*dt;
-      for (const e of run.enemies) {
+      const candidates=grid ? grid.cells.get(cellKey(Math.floor(p.x/64),Math.floor(p.y/64))) : run.enemies;
+      if (!candidates) continue;
+      for (const e of candidates) {
         if (!viable(e) || p.hit?.has(e.id) || (p.x-e.x)**2+(p.y-e.y)**2 > (e.r+3)**2) continue;
         if (e.type === 'mirror' && run.random() < .3) {
           run.hostileOrb(e.x,e.y,Math.atan2(run.y-e.y,run.x-e.x),160,8);
@@ -137,6 +162,8 @@ const Disk = ((catalog) => {
         }
         run.hit(e,p.damage);
         if (p.splash) blast(run,p.x,p.y,40,12,p.color);
+        // A splitter can add new targets during this very volley.
+        if (grid) while (indexed<run.enemies.length) indexEnemy(grid,run.enemies[indexed++]);
         if (p.pierce-- <= 0) { p.life=0; break; }
         (p.hit ??= new Set()).add(e.id);
       }

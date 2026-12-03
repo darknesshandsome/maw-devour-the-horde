@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Run,WIDTH,HEIGHT,xpNeeded}=require('../engine.js');
+const {Run,WIDTH,HEIGHT,CHAIN,NOVA,xpNeeded}=require('../engine.js');
 const catalog=require('../catalog.js');
 const disk=require('../disk.js');
 
@@ -41,7 +41,7 @@ test('weapon kills drop half value, which becomes XP only on pickup',() => {
 });
 
 test('drafts freeze simulation, offer unique choices and carry excess XP',() => {
-  const g=quietRun(); g.feed(42); step(g,1);
+  const g=quietRun(); g.time=3; g.feed(42); step(g,1);
   assert.equal(g.phase,'draft'); assert.equal(g.level,2); assert.equal(g.xp,42-xpNeeded(1));
   assert.equal(new Set(g.choices.map(c=>c.kind+c.id)).size,3);
   const time=g.time, mass=g.mass; step(g,120,1,0);
@@ -85,4 +85,101 @@ test('a lost run stops and dark matter derives from banked gameplay totals',() =
   const g=quietRun(); g.time=124; g.bossKills=1; g.consumed=248;
   assert.equal(g.reward(),11); g.hp=1; g.hostileOrb(g.x,g.y,0,0,8); step(g,1); assert.equal(g.phase,'lost');
   const time=g.time; step(g,120,1,0); assert.equal(g.time,time); assert.equal(g.hp,0);
+});
+
+test('all eight selectable cores start with their advertised loadout; binary upgrades fill free mounts',() => {
+  assert.equal(Object.keys(catalog.cores).length,8);
+  for (const [id,core] of Object.entries(catalog.cores)) {
+    const g=new Run(id);
+    assert.equal(g.mass,core.mass);
+    assert.deepEqual(g.weapons.map(w=>w.id),core.starters);
+  }
+  const twin=new Run('binary');
+  assert.deepEqual(twin.weapons.map(w=>w.slot),[0,3]);
+  for (const id of ['arc','lance','pulse','nova']) twin.addWeapon(id);
+  assert.deepEqual(twin.weapons.map(w=>w.slot).sort(),[0,1,2,3,4,5]);
+});
+
+test('wormhole blinks along the last input, respects the wall, cooldown and paused time',() => {
+  const g=quietRun('wormhole'); step(g,1,0,-1); const y=g.y;
+  assert.equal(g.blink(),true); assert.equal(y-g.y,120); assert.equal(g.blink(),false);
+  g.phase='paused'; step(g,240); assert.equal(g.blink(),false);
+  g.phase='running'; step(g,181); g.x=WIDTH-40;
+  assert.equal(g.blink(1,0),true); assert.equal(g.x,WIDTH-g.stats().core);
+  assert.equal(quietRun().blink(),false);
+});
+
+test('magnetar reaches distant motes, neutron retaliates on its own cooldown',() => {
+  for (const id of ['singularity','magnetar']) {
+    const g=quietRun(id); g.motes=[{x:g.x+105,y:g.y,vx:0,vy:0,value:5,age:0}];
+    step(g,75); assert.equal(g.consumed,id==='magnetar' ? 5 : 0);
+  }
+  const g=quietRun('neutron'), e=g.spawn('husk',g.x+62,g.y);
+  assert.equal(g.maxHp,125);
+  g.hurt(5); assert.equal(e.hp,44);
+  g.time=.7; g.invulnerable=0; g.hurt(5); assert.equal(e.hp,44);
+  g.time=1.7; g.invulnerable=0; g.hurt(5); assert.equal(e.hp,28);
+});
+
+test('six consecutive swallows collapse once, clear nearby orbs and repair a white hole',() => {
+  const g=quietRun('whitehole'); g.hp=58; g.time=1;
+  g.hit(g.spawn('drifter',g.x+230,g.y),100); g.feed(5); assert.equal(g.chain,0);
+  const swallow=()=>g.kill(g.spawn('asteroid',g.x,g.y),true);
+  swallow(); g.time+=CHAIN.window+.01; g.updateCollapse(.01,g.stats()); assert.equal(g.chain,0);
+  for (let i=0;i<CHAIN.goal;i++) { swallow(); g.time+=.1; }
+  assert.equal(g.collapses,1); swallow(); assert.equal(g.chain,0);
+  const near=g.spawn('husk',g.x+110,g.y), far=g.spawn('husk',g.x+230,g.y);
+  g.hostileOrb(g.x+70,g.y,0,0,8); g.hostileOrb(g.x+220,g.y,0,0,8);
+  g.phase='paused'; step(g,100); assert.equal(g.collapse.age,0); g.phase='running';
+  for (let i=0;i<60;i++) g.updateCollapse(1/60,g.stats());
+  assert.equal(g.hp,70); assert.equal(g.collapse,null); assert.ok(near.hp<near.maxHp && near.x<g.x+110);
+  assert.equal(far.hp,far.maxHp); assert.equal(g.hostile[0].life,0); assert.ok(g.hostile[1].life>0);
+});
+
+test('nova waves leave two opposed safe gaps and cannot damage a player twice',() => {
+  for (const [angle,safe] of [[0,true],[Math.PI,true],[NOVA.gap-.01,true],[NOVA.gap+.01,false],[Math.PI/2,false]]) {
+    const g=quietRun(), x=g.x,y=g.y;
+    g.x+=Math.cos(angle)*110; g.y+=Math.sin(angle)*110;
+    g.bossWaves=[{x,y,radius:90,opening:0,hit:false}];
+    g.updateBossWaves(.1,g.stats().core);
+    assert.equal(g.hp,safe ? 100 : 100-NOVA.damage);
+    g.invulnerable=0; g.updateBossWaves(.01,g.stats().core); assert.equal(g.hp,safe ? 100 : 100-NOVA.damage);
+  }
+});
+
+test('rift uses real elapsed time, two boss encounters, a separate unlock and a 180s victory',() => {
+  const g=new Run('singularity',{},Math.random,'rift'); g.weapons=[]; g.enemies=[];
+  const cross=t=>{g.time=t-.01;g.step(.02)};
+  g.feed(9); assert.equal(g.consumed,9); assert.equal(g.xp,18); g.xp=0;
+  cross(81); assert.equal(g.enemies.find(e=>e.type==='knight').maxHp,900*.55);
+  assert.equal(g.outerUnlocked,false); cross(108); assert.equal(g.outerUnlocked,true);
+  assert.ok(g.zones.some(z=>z.kind==='meteor')); cross(153); assert.ok(g.enemies.some(e=>e.type==='dwarf'));
+  cross(171); assert.ok(g.bounds().left>0); cross(180); assert.equal(g.phase,'won'); assert.equal(g.time,180);
+  assert.equal(g.reward(),6);
+});
+
+test('an opening rift swallow gives full XP and leaves three seconds to move before the first draft',() => {
+  const g=new Run('wormhole',{},Math.random,'rift');
+  g.enemies=[]; g.weapons=[]; g.spawnCredit=-1000; g.feed(12);
+  step(g,175,0,-1); assert.equal(g.phase,'running'); assert.equal(g.xp,24); assert.ok(g.y<900);
+  assert.equal(g.blink(),true); step(g,7);
+  assert.equal(g.phase,'draft'); assert.equal(g.xp,8);
+});
+
+test('dense projectile buckets match a sparse volley at cell boundaries and index same-frame splitter children',() => {
+  function volley(dense) {
+    const g=quietRun(); const x=640, y=640;
+    const rock=g.spawn('asteroid',x-1,y+6), splitter=g.spawn('splitter',x+2,y+1);
+    rock.hp=1; splitter.hp=1;
+    const bolt={x:x+2,y:y+2,angle:0,speed:0,life:2,damage:40,pierce:0};
+    g.shots=[{...bolt},{...bolt},{...bolt,x:x+4,pierce:2}];
+    if (dense) {
+      for (let i=0;i<70;i++) g.enemies.push({...rock,x:50,y:50,id:10000+i});
+      for (let i=0;i<40;i++) g.shots.push({...bolt,x:1100,y:100});
+    }
+    disk.step(g,1/60,g.stats());
+    if (dense) assert.ok(g.shotGrid);
+    return g.enemies.filter(e=>e.id<10000).map(e=>[e.type,e.hp,e.dead]);
+  }
+  assert.deepEqual(volley(true),volley(false));
 });

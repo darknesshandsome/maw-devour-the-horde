@@ -4,20 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080910">
-  <meta name="description" content="在十分钟的星群围攻中操纵一颗新生黑洞，吞噬质量，进化你的吸积盘。">
+  <meta name="description" content="选择八种星核之一，在三分钟裂隙或十分钟星潮中吞噬敌群、引爆引力坍缩、挑战两位首领。">
   <title>MAW — Devour the Horde | 引力生存</title>
   <link rel="icon" href="data:,">
   <link rel="preload" as="image" href="./assets/event-horizon.webp">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./catalog.js"></script>
-  <script defer src="./disk.js"></script>
-  <script defer src="./engine.js"></script>
-  <script defer src="./scene.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="preload" as="image" href="./assets/stellar-cores.webp">
+  <link rel="stylesheet" href="./style.css?v=rift2">
+  <script defer src="./catalog.js?v=rift2"></script>
+  <script defer src="./disk.js?v=rift2"></script>
+  <script defer src="./engine.js?v=rift2"></script>
+  <script defer src="./scene.js?v=rift2"></script>
+  <script defer src="./app.js?v=rift2"></script>
 </head>
 <body data-view="menu">
   <canvas id="field" aria-label="黑洞生存游戏战场">请使用支持 Canvas 的浏览器游玩。</canvas>
   <div id="menu-shell">
+    <div id="core-stage" aria-hidden="true"><i id="stage-star"></i><span id="stage-name"></span></div>
     <header class="menu-bar">
       <div class="identity"><i class="orbit-mark" aria-hidden="true"></i><b>MAW</b><span>引力生存</span></div>
       <nav aria-label="游戏选项">
@@ -29,13 +31,15 @@
       <div class="intro">
         <h1>MAW</h1>
         <p class="subtitle" lang="en">Devour the Horde</p>
-        <p class="premise">你是一颗新生黑洞。将敌群卷入视界，<br>吞噬质量，在星海中生存十分钟。</p>
+        <p class="premise">靠近敌群，把它们卷入视界。<br>连续吞噬六个目标，引发坍缩并清除附近敌弹。</p>
       </div>
       <section class="core-select" aria-labelledby="core-heading">
-        <h2 id="core-heading">选择起始核心</h2>
-        <div id="core-options" class="core-options"></div>
+        <h2 id="core-heading">选择星核</h2>
+        <div id="core-options" class="core-options" role="group" aria-labelledby="core-heading"></div>
         <p id="core-detail" aria-live="polite"></p>
+        <p id="starting-kit"></p>
       </section>
+      <div id="flight-options" class="flight-options" role="group" aria-label="选择航程"></div>
       <button class="launch" id="start" type="button"><span class="play-icon" aria-hidden="true"></span>开始吞噬<kbd>Enter</kbd></button>
     </main>
     <footer class="menu-footer">
@@ -51,17 +55,19 @@
       <div class="meter hp"><i id="hp-bar"></i></div>
       <div class="mass-row"><span>质量</span><strong id="mass-value"></strong><b id="level-value"></b></div>
       <div class="meter xp"><i id="xp-bar"></i></div>
+      <div id="chain" class="chain" aria-label="连吞进度"><span>连吞</span><i class="charge-slots" aria-hidden="true"></i><b id="chain-count">0/6</b></div>
     </section>
-    <section class="clock"><b id="run-time">00:00</b><span id="wave"></span></section>
+    <section class="clock"><b id="run-time">00:00</b><span id="wave"></span><div class="flight-track" aria-hidden="true"><i id="flight-bar"></i></div></section>
     <div class="combat-tools">
       <div class="combat-buttons"><button type="button" class="square sound-toggle" aria-label="切换声音"><i class="audio-icon" aria-hidden="true"></i></button><button type="button" class="square" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button></div>
       <span class="kills">击破 <b id="kills-value"></b></span>
-      <div id="boss" hidden><span id="boss-name"></span><div class="meter boss-meter"><i id="boss-bar"></i></div></div>
+      <div id="boss" hidden><span id="boss-name"></span><div class="meter boss-meter"><i id="boss-bar"></i></div><small id="boss-intent"></small></div>
     </div>
     <div id="banner" role="status" hidden><small></small><strong></strong></div>
     <div id="guide" class="guide"></div>
     <section id="loadout" class="loadout" aria-label="吸积盘装备"></section>
     <section id="passives" class="passive-strip" aria-label="被动升级"></section>
+    <button type="button" id="blink-action" hidden>折跃 <kbd>Space</kbd></button>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
   <noscript>此游戏需要启用 JavaScript。</noscript>
