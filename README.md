@@ -2,7 +2,9 @@
 
 选择一种星核，用引力把碎岩和敌群卷进轨道。吞噬能让核心变大，也会让移动变慢。可以挑战十分钟的标准生存，或在三分钟的裂隙速攻里迎战两位首领。
 
-**[在线试玩](https://darknesshandsome.github.io/maw-devour-the-horde/)**
+游戏已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
+
+**[在 itch.io 试玩](https://darknesshandsome.itch.io/maw-devour-the-horde)** · [GitHub Pages 备用入口](https://darknesshandsome.github.io/maw-devour-the-horde/)
 
 ![金色吸积盘环绕着新生黑洞](./assets/event-horizon.webp)
 
