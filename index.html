@@ -3,73 +3,289 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080910">
+  <meta name="theme-color" content="#06070d">
   <meta name="description" content="选择八种星核之一，在三分钟裂隙或十分钟星潮中吞噬敌群、引爆引力坍缩、挑战两位首领。">
-  <title>MAW — Devour the Horde | 引力生存</title>
-  <link rel="icon" href="data:,">
+  <title>MAW · 引力生存</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2307080f'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.2' fill='none' stroke='%23f4b563' stroke-width='1.8' transform='rotate(-22 16 16)'/%3E%3Ccircle cx='16' cy='16' r='5.8' fill='%2307080f' stroke='%23ffe3b0' stroke-width='1.5'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/event-horizon.webp">
   <link rel="preload" as="image" href="./assets/stellar-cores.webp">
-  <link rel="stylesheet" href="./style.css?v=tide3">
-  <script defer src="./catalog.js?v=tide3"></script>
-  <script defer src="./disk.js?v=tide3"></script>
-  <script defer src="./engine.js?v=tide3"></script>
-  <script defer src="./scene.js?v=tide3"></script>
-  <script defer src="./app.js?v=tide3"></script>
+  <link rel="stylesheet" href="./style.css?v=depth17">
+  <script defer src="./catalog.js?v=depth17"></script>
+  <script defer src="./disk.js?v=depth17"></script>
+  <script defer src="./engine.js?v=depth17"></script>
+  <script defer src="./music.js?v=depth17"></script>
+  <script defer src="./scene.js?v=depth17"></script>
+  <script defer src="./app.js?v=depth17"></script>
 </head>
 <body data-view="menu">
   <canvas id="field" aria-label="黑洞生存游戏战场">请使用支持 Canvas 的浏览器游玩。</canvas>
-  <div id="menu-shell">
-    <div id="core-stage" aria-hidden="true"><i id="stage-star"></i><span id="stage-name"></span></div>
-    <header class="menu-bar">
-      <div class="identity"><i class="orbit-mark" aria-hidden="true"></i><b>MAW</b><span>引力生存</span></div>
-      <nav aria-label="游戏选项">
-        <button type="button" class="nav-button" id="archive-open"><i class="archive-icon" aria-hidden="true"></i>奇点档案</button>
-        <button type="button" class="nav-button sound-toggle" aria-pressed="false"><i class="audio-icon" aria-hidden="true"></i><span>声音</span></button>
-      </nav>
-    </header>
-    <main id="menu">
-      <div class="intro">
-        <h1>MAW</h1>
-        <p class="subtitle" lang="en">Devour the Horde</p>
-        <p class="premise">靠近敌群，把它们卷入视界。<br>连续吞噬六个目标，引发坍缩并清除附近敌弹。</p>
+
+  <div id="menu-shell" data-core="singularity">
+    <div class="menu-backdrop" aria-hidden="true">
+      <div class="bg-layer bg-horizon"></div>
+      <div class="bg-layer bg-space"></div>
+      <canvas id="menu-canvas"></canvas>
+      <div class="bg-scrim"></div>
+    </div>
+
+    <div id="core-stage" aria-hidden="true">
+      <div class="stage-reticle">
+        <i class="stage-halo"></i>
+        <svg class="astrolabe-svg outer-spin" viewBox="0 0 400 400" aria-hidden="true">
+          <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1" stroke-dasharray="3 9"/>
+          <circle cx="200" cy="200" r="176" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="1"/>
+          <path d="M200 10v16M200 374v16M10 200h16M374 200h16" stroke="currentColor" stroke-opacity=".62" stroke-width="1.3"/>
+          <path d="M64 64l9 9M327 327l9 9M336 64l-9 9M73 327l-9 9" stroke="currentColor" stroke-opacity=".34" stroke-width="1"/>
+          <polygon points="200,19 204,25 200,31 196,25" fill="currentColor" fill-opacity=".85"/>
+          <polygon points="200,369 204,375 200,381 196,375" fill="currentColor" fill-opacity=".55"/>
+        </svg>
+        <svg class="astrolabe-svg inner-spin" viewBox="0 0 400 400" aria-hidden="true">
+          <circle cx="200" cy="200" r="146" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1"/>
+          <path d="M 96 96 A 146 146 0 0 1 304 96" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="1.6"/>
+          <path d="M 304 304 A 146 146 0 0 1 96 304" fill="none" stroke="currentColor" stroke-opacity=".42" stroke-width="1.3"/>
+          <ellipse cx="200" cy="200" rx="164" ry="52" transform="rotate(-24 200 200)" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="1" stroke-dasharray="4 6"/>
+          <circle cx="304" cy="96" r="2.8" fill="currentColor" fill-opacity=".95"/>
+          <circle cx="96" cy="304" r="2.2" fill="currentColor" fill-opacity=".7"/>
+        </svg>
+        <div id="stage-star"></div>
       </div>
-      <section class="core-select" aria-labelledby="core-heading">
-        <h2 id="core-heading">选择星核</h2>
+      <div class="stage-caption">
+        <i class="cap-diamond"></i>
+        <span id="stage-name"></span>
+        <i class="cap-dot"></i>
+        <span id="stage-tag"></span>
+        <i class="cap-diamond"></i>
+      </div>
+    </div>
+
+    <div class="menu-corner-tools">
+      <button type="button" class="tool-btn" id="guide-open">
+        <svg class="ui-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M10 9.2v4.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/><circle cx="10" cy="6.4" r=".9" fill="currentColor"/></svg>
+        <span>玩法说明</span>
+        <i class="guide-dot" id="guide-dot" hidden aria-hidden="true"></i>
+      </button>
+      <button type="button" class="tool-btn" id="archive-open">
+        <svg class="ui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2l6.8 3.6v8.4L10 17.8l-6.8-3.6V5.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        <span>奇点档案</span>
+        <b class="tool-badge" id="archive-badge" hidden></b>
+      </button>
+      <button type="button" class="tool-btn icon-only-sm music-toggle" aria-pressed="true" aria-label="切换背景音乐">
+        <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+        <span>音乐</span>
+      </button>
+      <button type="button" class="tool-btn icon-only-sm sound-toggle" aria-pressed="true" aria-label="切换战斗音效">
+        <i class="audio-icon" aria-hidden="true"></i>
+        <span>音效</span>
+      </button>
+    </div>
+
+    <main id="menu">
+      <header class="title-block">
+        <h1 class="wordmark" aria-label="MAW">
+          <svg viewBox="0 0 412 126" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="maw-ink" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fffef9"/>
+                <stop offset="40%" stop-color="#f7eedb"/>
+                <stop offset="76%" stop-color="#d8c6a4"/>
+                <stop offset="100%" stop-color="#9e8968"/>
+              </linearGradient>
+              <linearGradient id="maw-rim" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity=".85"/>
+                <stop offset="48%" stop-color="#f5d49c" stop-opacity=".28"/>
+                <stop offset="100%" stop-color="#1a1208" stop-opacity=".5"/>
+              </linearGradient>
+              <linearGradient id="maw-arc" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#f4b563" stop-opacity="0"/>
+                <stop offset="18%" stop-color="#f4b563" stop-opacity=".85"/>
+                <stop offset="50%" stop-color="#fff8e6" stop-opacity="1"/>
+                <stop offset="82%" stop-color="#e58c42" stop-opacity=".8"/>
+                <stop offset="100%" stop-color="#e58c42" stop-opacity="0"/>
+              </linearGradient>
+              <filter id="maw-glow" x="-12%" y="-40%" width="124%" height="180%">
+                <feGaussianBlur stdDeviation="2.8" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- Delicate celestial photon ring behind crest -->
+            <circle cx="187" cy="63" r="52" fill="none" stroke="#f4b563" stroke-opacity=".22" stroke-width="1"/>
+            <circle cx="187" cy="63" r="44" fill="none" stroke="#ffe7bd" stroke-opacity=".14" stroke-width="1" stroke-dasharray="2 5"/>
+            <ellipse cx="187" cy="63" rx="194" ry="20" transform="rotate(-7.5 187 63)" fill="none" stroke="#f4b563" stroke-opacity=".22" stroke-width=".9"/>
+            <!-- Sculpted MAW letterforms -->
+            <path fill="url(#maw-ink)" stroke="url(#maw-rim)" stroke-width="1" stroke-linejoin="round" d="M18 104V22h22l28 48 28-48h22v82H96V56L73 95H63L40 56v48H18z"/>
+            <path fill="url(#maw-ink)" stroke="url(#maw-rim)" stroke-width="1" stroke-linejoin="round" d="M135 104l38-82h26l38 82h-24l-8-18h-38l-8 18h-24zm39-36h24l-12-27-12 27z"/>
+            <path fill="url(#maw-ink)" stroke="url(#maw-rim)" stroke-width="1" stroke-linejoin="round" d="M245 22h22l15 53 18-53h21l18 53 15-53h22l-26 82h-23l-17.5-50L292 104h-22L245 22z"/>
+            <!-- Luminous accretion horizon slash + starlight spark -->
+            <path d="M4 76 Q 198 54 408 38" fill="none" stroke="url(#maw-arc)" stroke-width="2.2" stroke-linecap="round" filter="url(#maw-glow)"/>
+            <polygon points="187,51 190.5,56.5 196,58 190.5,59.5 187,65 183.5,59.5 178,58 183.5,56.5" fill="#fffaf0" filter="url(#maw-glow)"/>
+          </svg>
+        </h1>
+        <div class="title-subline">
+          <i class="sub-dot" aria-hidden="true"></i>
+          <span>引力生存</span>
+          <i class="sub-sep" aria-hidden="true"></i>
+          <span class="sub-motto">吞噬敌群 · 引爆坍缩</span>
+        </div>
+      </header>
+
+      <section class="hangar-block" aria-labelledby="core-heading">
+        <div class="section-bar">
+          <h2 id="core-heading">星核编组</h2>
+          <span class="core-counter" id="core-index">01 / 08</span>
+        </div>
         <div id="core-options" class="core-options" role="group" aria-labelledby="core-heading"></div>
-        <p id="core-detail" aria-live="polite"></p>
-        <p id="starting-kit"></p>
+
+        <div class="core-dossier" aria-live="polite">
+          <div class="ornament-rule" aria-hidden="true"><i></i><span></span><i></i></div>
+          <div class="dossier-head">
+            <div class="dossier-identity">
+              <strong id="dossier-name"></strong>
+              <span class="dossier-role" id="dossier-role"></span>
+            </div>
+            <div class="dossier-kit" id="starting-kit"></div>
+          </div>
+          <p id="core-detail"></p>
+          <div class="dossier-active" id="core-active"></div>
+          <div class="dossier-metrics" id="core-metrics"></div>
+        </div>
       </section>
-      <div id="flight-options" class="flight-options" role="group" aria-label="选择航程"></div>
-      <button class="launch" id="start" type="button"><span class="play-icon" aria-hidden="true"></span>开始吞噬<kbd>Enter</kbd></button>
+
+      <div class="launch-row">
+        <div id="flight-options" class="flight-options" role="group" aria-label="选择航程"></div>
+        <button class="launch" id="start" type="button">
+          <span class="launch-fill" aria-hidden="true"></span>
+          <span class="launch-filigree" aria-hidden="true"></span>
+          <span class="launch-inner">
+            <i class="launch-star" aria-hidden="true"></i>
+            <span class="launch-label">开始吞噬</span>
+            <span class="launch-key">ENTER</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="control-whisper">
+        <div class="keyboard-hints">
+          <span><b>WASD / 方向键</b> 移动</span>
+          <span><b>空格</b> 主动技</span>
+          <span><b>1–3 / R</b> 强化 / 重骰</span>
+          <span><b>P</b> 暂停</span>
+          <span><b>M</b> 静音</span>
+        </div>
+        <span class="touch-hint">拖动屏幕移动 · 轻触卡片强化</span>
+      </div>
     </main>
-    <footer class="menu-footer">
-      <div class="keyboard-hints"><span><kbd>WASD</kbd><kbd>↑↓←→</kbd> 移动</span><span><kbd>1–3</kbd> 升级</span><span><kbd>P</kbd> 暂停</span><span><kbd>M</kbd> 声音</span></div>
-      <span class="touch-hint">拖动战场移动 · 轻触卡片升级</span>
-      <div class="best"><span>最佳生存</span><b id="best-time">--:--</b></div>
-    </footer>
   </div>
 
-  <main id="hud" aria-label="战斗状态" hidden>
-    <section class="vitals hud-panel">
-      <div class="stat-label"><span>核心完整度</span><b id="hp-value"></b></div>
-      <div class="meter hp"><i id="hp-bar"></i></div>
-      <div class="mass-row"><span>质量</span><strong id="mass-value"></strong><b id="level-value"></b></div>
-      <div class="meter xp"><i id="xp-bar"></i></div>
-      <div id="chain" class="chain" aria-label="连吞进度"><span>连吞</span><i class="charge-slots" aria-hidden="true"></i><b id="chain-count">0/6</b></div>
+  <div id="hud" role="region" aria-label="战斗状态" hidden>
+    <section class="vitals">
+      <div class="core-orb" aria-hidden="true">
+        <svg class="xp-ring-svg" viewBox="0 0 64 64">
+          <circle class="xp-ring-bg" cx="32" cy="32" r="28"/>
+          <circle class="xp-ring-fill" id="xp-ring" cx="32" cy="32" r="28" stroke-dasharray="175.93" stroke-dashoffset="175.93"/>
+        </svg>
+        <i class="orb-art" id="hud-core-art"></i>
+        <span class="orb-level" id="level-value">LV.1</span>
+      </div>
+
+      <div class="vitals-gauges">
+        <div class="vital-block hp-block" id="hp-block">
+          <div class="vital-head">
+            <span class="vital-label">核心完整度</span>
+            <b id="hp-value">100 / 100</b>
+          </div>
+          <div class="meter hp-meter">
+            <i id="hp-trail" class="meter-trail"></i>
+            <i id="hp-bar" class="meter-fill"></i>
+          </div>
+        </div>
+
+        <div class="mass-chain-row">
+          <div class="mass-figure">
+            <span class="vital-label">质量</span>
+            <strong id="mass-value">100</strong>
+          </div>
+          <div id="chain" class="chain-block" aria-label="连吞进度">
+            <div class="chain-head">
+              <span class="vital-label">连吞</span>
+              <b id="chain-count">0/6</b>
+            </div>
+            <div class="chain-cells" id="chain-cells" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="chain-decay"><i id="chain-timer"></i></div>
+          </div>
+        </div>
+      </div>
+      <div id="buff-strip" class="buff-strip" aria-live="polite"></div>
     </section>
-    <section class="clock"><b id="run-time">00:00</b><span id="wave"></span><div class="flight-track" aria-hidden="true"><i id="flight-bar"></i></div></section>
+
+    <section class="clock-cluster">
+      <div class="clock-time-row">
+        <i class="clock-wing" aria-hidden="true"></i>
+        <b id="run-time">00:00</b>
+        <i class="clock-wing" aria-hidden="true"></i>
+      </div>
+      <div class="clock-meta">
+        <span id="wave"></span>
+      </div>
+      <div class="flight-track" aria-hidden="true">
+        <i id="flight-bar"></i>
+        <span class="milestone m-knight" data-mark="45" title="脉冲骑士"></span>
+        <span class="milestone m-outer" data-mark="60" title="外环解锁"></span>
+        <span class="milestone m-dwarf" data-mark="85" title="白矮星"></span>
+      </div>
+
+      <div id="boss" class="boss-bar" hidden>
+        <div class="boss-head">
+          <span class="boss-tag">首领</span>
+          <strong id="boss-name"></strong>
+          <b id="boss-hp-pct"></b>
+        </div>
+        <div class="meter boss-meter">
+          <i id="boss-trail" class="meter-trail"></i>
+          <i id="boss-bar" class="meter-fill"></i>
+        </div>
+        <small id="boss-intent"></small>
+      </div>
+
+      <div id="banner" role="status" hidden>
+        <div class="banner-inner">
+          <small id="banner-sub"></small>
+          <strong id="banner-title"></strong>
+        </div>
+      </div>
+      <div id="buff-strip" class="buff-strip" aria-live="polite"></div>
+    </section>
+
     <div class="combat-tools">
-      <div class="combat-buttons"><button type="button" class="square sound-toggle" aria-label="切换声音"><i class="audio-icon" aria-hidden="true"></i></button><button type="button" class="square" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button></div>
-      <span class="kills">击破 <b id="kills-value"></b></span>
-      <div id="boss" hidden><span id="boss-name"></span><div class="meter boss-meter"><i id="boss-bar"></i></div><small id="boss-intent"></small></div>
+      <div class="combat-buttons">
+        <button type="button" class="orb-btn music-toggle" aria-pressed="true" aria-label="切换背景音乐">
+          <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+        </button>
+        <button type="button" class="orb-btn sound-toggle" aria-pressed="true" aria-label="切换战斗音效"><i class="audio-icon" aria-hidden="true"></i></button>
+        <button type="button" class="orb-btn" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button>
+      </div>
+      <div class="kills-readout">
+        <span>击破</span>
+        <b id="kills-value">0</b>
+      </div>
     </div>
-    <div id="banner" role="status" hidden><small></small><strong></strong></div>
+
     <div id="guide" class="guide"></div>
+
     <section id="loadout" class="loadout" aria-label="吸积盘装备"></section>
-    <section id="passives" class="passive-strip" aria-label="被动升级"></section>
-    <button type="button" id="blink-action" hidden>折跃 <kbd>Space</kbd></button>
-  </main>
-  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+    <section id="passives" class="passive-strip" aria-label="被动强化"></section>
+
+    <button type="button" id="blink-action" hidden>
+      <span class="blink-cd" id="blink-cd" aria-hidden="true"></span>
+      <span class="blink-text" id="blink-label">折跃</span>
+      <span class="blink-key">SPACE</span>
+    </button>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="dialog-title" tabindex="-1">
+    <div id="dialog-content"></div>
+  </dialog>
   <noscript>此游戏需要启用 JavaScript。</noscript>
 </body>
 </html>

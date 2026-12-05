@@ -16,7 +16,9 @@ const Disk = ((catalog) => {
 
   function blast(run, x, y, radius, damage, color) {
     run.fx('ring', x, y, { radius, color, life: .35 });
-    for (const e of run.enemies) {
+    const count = run.enemies.length;
+    for (let i = 0; i < count; i++) {
+      const e = run.enemies[i];
       if (viable(e) && (e.x-x)**2 + (e.y-y)**2 <= (radius+e.r)**2) run.hit(e, damage);
     }
   }
@@ -35,6 +37,8 @@ const Disk = ((catalog) => {
     const damage = def.damage[i], color = def.color;
     const radius = stats.core + (def.outer ? 37 : 12);
     const x = run.x+Math.cos(angle)*radius, y = run.y+Math.sin(angle)*radius;
+    const syn = id => Boolean(run.hasSynergy?.(id));
+    let cdMult = 1;
     switch (w.id) {
       case 'spark': {
         const count = w.evolved ? 2 : [1,1,2,2,3][i];
@@ -58,10 +62,11 @@ const Disk = ((catalog) => {
         break;
       }
       case 'lance': {
-        const dx = -Math.sin(angle), dy = Math.cos(angle), length = 300;
+        const dx = -Math.sin(angle), dy = Math.cos(angle), length = syn('scorchHorizon') ? 420 : 300;
         run.fx('lance',x,y,{ x2: x+dx*length, y2: y+dy*length, color, life: .26 });
-        for (const e of run.enemies) if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage);
-        if (w.evolved) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: 3, tick: .25 });
+        const count = run.enemies.length;
+        for (let i = 0; i < count; i++) { const e = run.enemies[i]; if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage); }
+        if (w.evolved || syn('scorchHorizon')) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: w.evolved ? 3 : 2.1, tick: .25 });
         break;
       }
       case 'arc':
@@ -84,7 +89,9 @@ const Disk = ((catalog) => {
       case 'pulse': {
         const reach = [160,160,190,190,220,300][i];
         run.fx('pulse',run.x,run.y,{ radius: reach, color, life: .46 });
-        for (const e of run.enemies) {
+        const count = run.enemies.length;
+        for (let i = 0; i < count; i++) {
+          const e = run.enemies[i];
           if (!viable(e)) continue;
           const dx = run.x-e.x, dy = run.y-e.y, d = Math.hypot(dx,dy);
           if (d > reach) continue;
@@ -95,6 +102,14 @@ const Disk = ((catalog) => {
           }
           run.hit(e,damage);
         }
+        // Synergy: Crystal Well fires 6 homing crystal shards on every pulse
+        if (syn('crystalWell')) {
+          const target = nearest(run,run.x,run.y,260);
+          for (let n = 0; n < 6; n++) {
+            projectile(run, run.x, run.y, angle + n*tau/6, 330, 220, Math.round(damage*.45),
+              { kind:'shard', color:'#8cecff', target });
+          }
+        }
         break;
       }
       case 'comet': {
@@ -103,20 +118,22 @@ const Disk = ((catalog) => {
           const e = nearest(run,run.x,run.y,400,used);
           if (!e) break;
           used.add(e.id);
-          run.zones.push({ kind:'comet', x:e.x, y:e.y, radius:[90,105,120,120][i], damage, color, life:.8 });
+          run.zones.push({ kind:'comet', x:e.x, y:e.y, radius:[90,105,120,120][i], damage, color, life:.8, matrix: syn('meteorMatrix') });
         }
         if (!used.size) return .2;
+        if (syn('meteorMatrix')) cdMult = .78;
         break;
       }
       case 'mine': {
         const mines = run.zones.filter(z => z.kind === 'mine' && z.life > 0);
         if (mines.length >= [6,8,10,10][i]) mines[0].life = 0;
-        run.zones.push({ kind:'mine', x, y, radius:70, damage, color, life:14, arm:.5, chain:w.evolved });
+        const rad = syn('gravityMine') ? 95 : 70;
+        run.zones.push({ kind:'mine', x, y, radius:rad, damage, color, life:14, arm:.5, chain:w.evolved, pull: syn('gravityMine') });
         break;
       }
     }
     run.signal(w.id);
-    return 1/(def.rate[i]*stats.rotation);
+    return cdMult/(def.rate[i]*stats.rotation);
   }
 
   // Each circle occupies every 64px cell it touches. A shot checks one ordered bucket.
@@ -143,6 +160,7 @@ const Disk = ((catalog) => {
       grid.used.length=0;
       for (const e of run.enemies) indexEnemy(grid,e);
     }
+    const ionStorm = Boolean(run.hasSynergy?.('ionStorm'));
     for (const p of run.shots) {
       if (p.target && viable(p.target)) {
         const desired = Math.atan2(p.target.y-p.y,p.target.x-p.x);
@@ -162,6 +180,14 @@ const Disk = ((catalog) => {
         }
         run.hit(e,p.damage);
         if (p.splash) blast(run,p.x,p.y,40,12,p.color);
+        // Synergy: Ion Storm arcs chain lightning from Spark Jet impacts
+        if (ionStorm && p.kind === 'spark' && run.random() < .35) {
+          const hop = nearest(run, e.x, e.y, 150, new Set([e.id]));
+          if (hop) {
+            run.fx('bolt', e.x, e.y, { x2: hop.x, y2: hop.y, color: '#79dbff', life: .18 });
+            run.hit(hop, Math.max(8, Math.round(p.damage * .65)));
+          }
+        }
         // A splitter can add new targets during this very volley.
         if (grid) while (indexed<run.enemies.length) indexEnemy(grid,run.enemies[indexed++]);
         if (p.pierce-- <= 0) { p.life=0; break; }
@@ -183,6 +209,13 @@ const Disk = ((catalog) => {
         }
       } else if (z.kind === 'mine') {
         z.arm -= dt;
+        if (z.arm <= 0 && z.pull) {
+          for (const e of run.enemies) {
+            if (!viable(e) || e.boss) continue;
+            const dx = z.x - e.x, dy = z.y - e.y, d = Math.hypot(dx, dy);
+            if (d > 10 && d < 125) { e.x += dx / d * 68 * dt; e.y += dy / d * 68 * dt; }
+          }
+        }
         if (z.arm <= 0 && nearest(run,z.x,z.y,40)) {
           z.life=0; blast(run,z.x,z.y,z.radius,z.damage,z.color);
           if (z.chain) for (const other of run.zones) {
@@ -195,7 +228,10 @@ const Disk = ((catalog) => {
         if (z.kind === 'meteor') {
           run.fx('ring',z.x,z.y,{ radius:z.radius, color:z.color, life:.45 });
           if (Math.hypot(z.x-run.x,z.y-run.y) < z.radius) run.hurt(15);
-        } else blast(run,z.x,z.y,z.radius,z.damage,z.color);
+        } else {
+          blast(run,z.x,z.y,z.radius,z.damage,z.color);
+          if (z.matrix) run.drop(z.x, z.y, 10);
+        }
       }
     }
     run.zones = run.zones.filter(z => z.life > 0);
