@@ -293,3 +293,13 @@ test('a single pulse clears a wing, shows one volley count and records the runâ€
   assert.equal(g.intakeMass,48); assert.ok(g.effects.every(f=>f.text!=='+12'));
   g.time+=.3; g.kill(g.spawn('drifter',g.x,g.y),true); assert.equal(g.intakeMass,6);
 });
+
+test('catalog.js, package.json and the index.html cache tags carry the same version', () => {
+  const fs=require('node:fs'), path=require('node:path');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const tags=[...html.matchAll(/\?v=([^"]+)"/g)].map(m => m[1]);
+  assert.match(catalog.version,/^\d+\.\d+\.\d+$/);
+  assert.equal(require('../package.json').version,catalog.version);
+  assert.ok(tags.length >= 8);
+  for (const tag of tags) assert.equal(tag,catalog.version);
+});
