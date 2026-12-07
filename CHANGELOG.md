@@ -1,6 +1,6 @@
 # 更新记录
 
-[English changelog](#english-changelog)
+[更早的版本](#更早的版本) · [English changelog](#english-changelog) · [Earlier builds](#earlier-versions)
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
@@ -27,9 +27,45 @@
 
 ## 更早的版本
 
-- **2026-12-07**：中英双语界面；主菜单、战斗 HUD 和各个弹窗重做。
-- **2026-12-05**：在 itch.io 上线。加入无尽深渊模式和音乐，优化战斗和界面；README 补充三种航程的事件时间线。
-- **2026-12-03**：首个可玩版本。随后加入八种可选星核和三分钟的裂隙速攻，强化后期舰队并加入悬赏。
+### 2026-12-07 · 中英双语与驾驶舱改版
+
+- 主菜单和暂停页加入了简体中文与英文切换。浏览器会记住上次选择的语言，星核介绍、升级卡、首领预警和结算统计也会随之切换。
+- 重新设计了星核选择界面、战斗 HUD、暂停页和结算页。「玩法说明」用图示讲解吞噬、吸积盘、引力坍缩和星域事件。
+
+[游戏改动](https://github.com/darknesshandsome/maw-devour-the-horde/commit/ffea056602d76349268bba79a738e80c2b3e6dc2)
+
+### 2026-12-05 · 无尽深渊、星轨共鸣与 itch.io 上线
+
+- 新增第三种航程「无尽深渊」。吞噬获得标准生存 1.35 倍的经验。10 分钟后，新出现的敌舰逐渐变强。从 11:00 起，每隔 2 分 30 秒就有一波首领来袭。
+- 八种星核都有了各自的主动技。六组装备搭配可以触发星轨共鸣，击败首领还可获得一次升级重骰。
+- 标准生存的第一波蜂群从 1:30 提前到 0:45，第一次两翼夹击从 3:45 提前到 2:45。配乐会随舰群逼近和首领登场改变节奏。
+- 试玩版在 itch.io 上线，README 补上了三种航程的事件时间线。
+
+[游戏改动](https://github.com/darknesshandsome/maw-devour-the-horde/commit/1dbfc1bd2aaa1e5460d8741e27b00545f644bd94) · [itch.io 上线记录](https://github.com/darknesshandsome/maw-devour-the-horde/commit/0216b397c6c0e3f9f5f7ccfae6ba6eefd428cd9a) · [航程时间线](https://github.com/darknesshandsome/maw-devour-the-horde/commit/6ae123442441a5da3d3cc2e01ac6858f8dd715f5)
+
+### 2026-12-03 · 后期舰队与运输舰悬赏
+
+- 清掉一片敌舰后，增援会根据玩家附近的敌人数从新的方向入场。两翼夹击先用红线预警 1.4 秒，再沿锁定的航线开火。
+- 加入可选悬赏。飞入青色信标后，可以追击价值 8 或 14 暗物质的运输舰。赶在跃迁前击破它，还能自动吸取周围的质量微粒 4 秒。
+- 一击同时清掉至少六架敌机会显示「瞬灭」，结算页会记下本局最高的一次。
+
+[游戏改动](https://github.com/darknesshandsome/maw-devour-the-horde/commit/7d2d599377c6ce0436402218d7a038a2137542cc)
+
+### 2026-12-03 · 八种可选星核与裂隙速攻
+
+- 可选星核从三种扩充到八种，加入虫洞、磁星、双子星、白洞和中子星。虫洞可以折跃，双子星开局就能用两件武器从吸积盘两侧开火。
+- 新增三分钟的「裂隙速攻」。吞噬经验翻倍，两位首领的生命值均为标准生存的 55%。两种航程分别记录成绩，共享暗物质和永久升级。
+- 加入引力坍缩。连续吞噬六个目标、每次间隔最多 3.2 秒，就能把周围敌群拉近、造成范围伤害并清除附近的普通敌弹。
+
+[游戏改动](https://github.com/darknesshandsome/maw-devour-the-horde/commit/da9b84f9dfd3ef591f4171881cf3dbfdb7140993)
+
+### 2026-12-03 · 首个可玩版本
+
+- 最初可以选择奇点、脉冲星或类星体，在十分钟航程中驾驶黑洞吞噬碎岩和敌舰。吸积盘自动开火，升级时从三张卡中选一张。支持键盘和触屏操作。
+- 脉冲骑士在 4:30 登场，6:00 解锁外环武器，8:30 迎战白矮星，9:00 起战场开始收缩。
+- 首版包含九种可进化的武器。每局获得的暗物质可在「奇点档案」用于永久强化，战绩和升级保存在当前浏览器。
+
+[游戏改动](https://github.com/darknesshandsome/maw-devour-the-horde/commit/1ae05da2aafacb0cb7b0a8dcea07a82cbca26f0e)
 
 ## English changelog
 
@@ -58,6 +94,42 @@ This release labels MAW as a demo and updates the in-game text and repository do
 
 ### Earlier versions
 
-- **December 7, 2026.** Added the English and Simplified Chinese interface and redesigned the main menu, combat HUD, and dialogs.
-- **December 5, 2026.** Published the game on itch.io. Added Endless mode and music, refined combat and the interface, and documented the event timelines for all three modes in the README.
-- **December 3, 2026.** Released the first playable build. Subsequent updates added eight selectable cores and the three-minute Rift Blitz, increased late-game fleet pressure, and introduced bounties.
+#### December 7, 2026 · Bilingual interface and redesigned flight deck
+
+- Players could switch between Simplified Chinese and English from the main menu or pause screen. The browser remembered the choice and applied it to core descriptions, upgrade cards, boss warnings, and run results.
+- Redesigned core selection, the combat HUD, the pause screen, and the results screen. The illustrated guide explained swallowing, the accretion disk, gravity collapses, and sector events.
+
+[Game changes](https://github.com/darknesshandsome/maw-devour-the-horde/commit/ffea056602d76349268bba79a738e80c2b3e6dc2)
+
+#### December 5, 2026 · Endless mode, resonances, and the itch.io launch
+
+- Added a third mode, Endless. Each swallow awarded 1.35 times the XP it did in Survival. New enemies grew stronger after ten minutes, and recurring boss waves began at 11:00 and arrived every two minutes and thirty seconds.
+- All eight cores now had their own active ability. Six equipment combinations unlocked resonances, and defeating a boss awarded a reroll for upgrade cards.
+- In Survival, the first swarm moved from 1:30 to 0:45 and the first pincer attack from 3:45 to 2:45. The music changed tempo as combat intensified and bosses arrived.
+- The demo launched on itch.io, and the README gained an event timeline for each of the three modes.
+
+[Game changes](https://github.com/darknesshandsome/maw-devour-the-horde/commit/1dbfc1bd2aaa1e5460d8741e27b00545f644bd94) · [itch.io launch](https://github.com/darknesshandsome/maw-devour-the-horde/commit/0216b397c6c0e3f9f5f7ccfae6ba6eefd428cd9a) · [mode timelines](https://github.com/darknesshandsome/maw-devour-the-horde/commit/6ae123442441a5da3d3cc2e01ac6858f8dd715f5)
+
+#### December 3, 2026 · Late-game fleets and convoy bounties
+
+- After a group was cleared, reinforcements arrived from new directions according to how many enemies remained nearby. Pincer attacks marked their firing lanes in red for 1.4 seconds before opening fire.
+- Added optional convoy bounties. Entering a cyan beacon started a chase for a courier worth 8 or 14 Dark Matter. Destroying it before it escaped also drew in nearby mass motes for four seconds.
+- Destroying at least six ships in one hit triggered a wipe. The results screen recorded the biggest wipe of the run.
+
+[Game changes](https://github.com/darknesshandsome/maw-devour-the-horde/commit/7d2d599377c6ce0436402218d7a038a2137542cc)
+
+#### December 3, 2026 · Eight playable cores and Rift Blitz
+
+- Expanded the roster from three to eight with Wormhole, Magnetar, Binary, White Hole, and Neutron Star. Wormhole could blink, and Binary started with two weapons firing from opposite sides of the disk.
+- Added the three-minute Rift Blitz. Swallows gave double XP, and both bosses had 55% of their Survival health. The two modes kept separate records and shared Dark Matter and permanent upgrades.
+- Introduced gravity collapses. Swallowing six targets with no more than 3.2 seconds between them pulled enemies in, dealt area damage, and cleared nearby ordinary enemy shots.
+
+[Game changes](https://github.com/darknesshandsome/maw-devour-the-horde/commit/da9b84f9dfd3ef591f4171881cf3dbfdb7140993)
+
+#### December 3, 2026 · First playable build
+
+- The first ten-minute run let players choose between Singularity, Pulsar, and Quasar. Players steered a black hole with a keyboard or touchscreen, swallowed rocks and ships, and picked one of three upgrades while the accretion disk fired automatically.
+- The Pulse Knight arrived at 4:30. Outer-ring weapons unlocked at 6:00, the White Dwarf entered the field at 8:30, and the arena began to shrink at 9:00.
+- The first build included nine weapons that could evolve. Dark Matter earned on a run paid for permanent upgrades in the Singularity Archive. Records and upgrades were saved in the current browser.
+
+[Game changes](https://github.com/darknesshandsome/maw-devour-the-horde/commit/1ae05da2aafacb0cb7b0a8dcea07a82cbca26f0e)
