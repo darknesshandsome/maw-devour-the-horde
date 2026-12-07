@@ -1,4 +1,5 @@
-const MAW = ((catalog, disk) => {
+const MAW = ((catalog, disk, i18n) => {
+  const tr = (key, vars) => i18n ? i18n.t(key, vars) : key;
   const WIDTH = 2400, HEIGHT = 1800, DURATION = 600, TAU = Math.PI*2;
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
   const xpNeeded = level => 10+5*level+level*level;
@@ -79,7 +80,8 @@ const MAW = ((catalog, disk) => {
         if (this.hasOwned(def.req[0]) && this.hasOwned(def.req[1])) {
           this.synergies.add(sid);
           if (!silent) {
-            this.announce('星轨共鸣 · '+def.name, def.description);
+            const synText = i18n ? i18n.synergy(sid) : def;
+            this.announce(tr('bannerSynergyTitle', { name: synText.name }), synText.description);
             this.signal('synergy');
           }
         }
@@ -88,12 +90,12 @@ const MAW = ((catalog, disk) => {
 
     activeBuff() {
       const buffs = [];
-      if (this.time<this.overdriveUntil) buffs.push({ id:'overdrive', name:'超频吸积', color:'#ffbd66', rem:this.overdriveUntil-this.time });
-      if (this.time<this.siphonUntil) buffs.push({ id:'siphon', name:'质量虹吸', color:'#7cf5d6', rem:this.siphonUntil-this.time });
-      if (this.time<this.frenzyUntil) buffs.push({ id:'frenzy', name:'奇点狂潮', color:'#e0a8ff', rem:this.frenzyUntil-this.time });
-      if (this.time<this.magnetBoostUntil && this.time>=this.siphonUntil) buffs.push({ id:'magnetBoost', name:'磁暴磁吸', color:'#98fca7', rem:this.magnetBoostUntil-this.time });
-      if (this.time<this.shredBoostUntil) buffs.push({ id:'shredBoost', name:'视界绞碎', color:'#ffbf66', rem:this.shredBoostUntil-this.time });
-      if (this.time<this.speedBoostUntil) buffs.push({ id:'speedBoost', name:'极轴加速', color:'#78dfff', rem:this.speedBoostUntil-this.time });
+      if (this.time<this.overdriveUntil) buffs.push({ id:'overdrive', name:tr('buffOverdrive'), color:'#e29d48', rem:this.overdriveUntil-this.time });
+      if (this.time<this.siphonUntil) buffs.push({ id:'siphon', name:tr('buffSiphon'), color:'#6cc9c0', rem:this.siphonUntil-this.time });
+      if (this.time<this.frenzyUntil) buffs.push({ id:'frenzy', name:tr('buffFrenzy'), color:'#c99ae6', rem:this.frenzyUntil-this.time });
+      if (this.time<this.magnetBoostUntil && this.time>=this.siphonUntil) buffs.push({ id:'magnetBoost', name:tr('buffMagnet'), color:'#82d98e', rem:this.magnetBoostUntil-this.time });
+      if (this.time<this.shredBoostUntil) buffs.push({ id:'shredBoost', name:tr('buffShred'), color:'#e29d48', rem:this.shredBoostUntil-this.time });
+      if (this.time<this.speedBoostUntil) buffs.push({ id:'speedBoost', name:tr('buffSpeed'), color:'#79c9dc', rem:this.speedBoostUntil-this.time });
       return buffs;
     }
 
@@ -128,7 +130,8 @@ const MAW = ((catalog, disk) => {
     activeStatus() {
       const cd = this.core.active?.cd || 3;
       const readyAt = this.coreId==='wormhole' ? this.blinkReady : this.activeReady;
-      return { name: this.core.active?.name || '折跃', remaining: Math.max(0, readyAt - this.time), max: cd };
+      const name = (i18n ? i18n.core(this.coreId)?.activeName : null) || this.core.active?.name || '折跃';
+      return { name, remaining: Math.max(0, readyAt - this.time), max: cd };
     }
 
     triggerActive(mx=this.facingX,my=this.facingY) {
@@ -376,7 +379,7 @@ const MAW = ((catalog, disk) => {
         if (b.target) {
           b.target.dead=true;
           this.fx('ring',b.target.x,b.target.y,{radius:45,color:'#7cf5d6',life:.45});
-          this.announce('运输舰已跃迁','悬赏结束');
+          this.announce(tr('bannerCourierEscapedTitle'), tr('bannerCourierEscapedSub'));
         }
         this.breach=null;
       } else if (!b.target && Math.hypot(this.x-b.x,this.y-b.y)<=BEACON_RADIUS) {
@@ -388,7 +391,7 @@ const MAW = ((catalog, disk) => {
         e.hp=e.maxHp=Math.round(e.maxHp*(b.bounty===14 ? 1.6 : 1)*(this.modeId==='rift' ? .82 : 1));
         b.target=e; b.until=this.time+(this.modeId==='rift' ? 16 : 20);
         this.pincer(b.bounty===14 ? 24 : 16);
-        this.announce('护航舰队入场','追击青色标记的运输舰');
+        this.announce(tr('bannerEscortTitle'), tr('bannerEscortSub'));
         this.signal('warning');
       }
     }
@@ -412,13 +415,13 @@ const MAW = ((catalog, disk) => {
         if (a.kind==='overdrive') {
           this.overdriveUntil=Math.max(this.overdriveUntil,this.time+9);
           for (const w of this.weapons) w.cooldown=Math.min(w.cooldown,.14);
-          this.announce('超频吸积 · 9 秒','全武器射速与吸积盘转速飙升至 2.4 倍');
+          this.announce(tr('bannerOverdriveTitle'), tr('bannerOverdriveSub'));
         } else if (a.kind==='siphon') {
           this.siphonUntil=Math.max(this.siphonUntil,this.time+9);
-          this.announce('质量虹吸 · 9 秒','全场微粒吸附 · 吞噬质量 +40%');
+          this.announce(tr('bannerSiphonTitle'), tr('bannerSiphonSub'));
         } else {
           this.frenzyUntil=Math.max(this.frenzyUntil,this.time+10);
-          this.announce('奇点狂潮 · 10 秒','仅需连吞 3 次即可引爆坍缩');
+          this.announce(tr('bannerFrenzyTitle'), tr('bannerFrenzySub'));
           if (this.chain >= 3) {
             if (this.time >= this.collapseReady) {
               this.chain=0; this.collapses++; this.collapseReady=this.time+CHAIN.cooldown;
@@ -440,13 +443,13 @@ const MAW = ((catalog, disk) => {
       const minute=Math.min(9,Math.floor(now/60));
       const crossed=t => previous<t && now>=t;
       if (crossed(45) || crossed(115)) {
-        this.surgeEnd=now+16; this.surgeFactor=1.7; this.announce('蜂群涌动','敌群正在集结');
+        this.surgeEnd=now+16; this.surgeFactor=1.7; this.announce(tr('bannerSwarmTitle'), tr('bannerSwarmSub'));
       }
       if (now >= this.nextPulse) {
         this.nextPulse+=minute>=8 ? (this.modeId==='rift' ? 30 : 21) : minute>=5 ? 32 : 42;
         this.surgeEnd=now+10; this.surgeFactor=2.1;
         this.pincer(13+minute*2);
-        this.announce('两翼夹击','离开两条红色炮线');
+        this.announce(tr('bannerPincerTitle'), tr('bannerPincerSub'));
       }
       if (crossed(210) || crossed(420)) {
         const point=this.entry(Math.atan2(this.facingY,this.facingX)+(this.random()-.5)*1.7,155,45);
@@ -465,13 +468,13 @@ const MAW = ((catalog, disk) => {
       }
       this.updateBreach();
       this.updateAnomaly(now);
-      if (crossed(360)) this.announce('外环已解锁','升级时可获得外环武器');
-      if (crossed(540)) this.announce('星域坍缩','边界开始向内收拢');
+      if (crossed(360)) this.announce(tr('bannerOuterTitle'), tr('bannerOuterSub'));
+      if (crossed(540)) this.announce(tr('bannerShrinkTitle'), tr('bannerShrinkSub'));
       if (crossed(270) || crossed(510)) {
         const final=crossed(510);
         this.spawn(final ? 'dwarf' : 'knight');
-        const dwarfSub = this.mode.endless ? '引力异常 · 深渊先驱' : '引力异常 · 最终首领';
-        this.announce(final ? '白矮星' : '脉冲骑士',final ? dwarfSub : '跃迁信号 · 首领接近',final ? 'dwarf' : 'knight');
+        const dwarfSub = this.mode.endless ? tr('bannerDwarfEndlessSub') : tr('bannerDwarfSub');
+        this.announce(final ? tr('bossDwarf') : tr('bossKnight'), final ? dwarfSub : tr('bannerKnightSub'), final ? 'dwarf' : 'knight');
         this.signal('boss');
       }
       if (this.mode.endless && now >= this.nextEndlessBoss) {
@@ -480,7 +483,7 @@ const MAW = ((catalog, disk) => {
         if (tier % 2 === 0) this.spawn('knight');
         else this.spawn('dwarf');
         if (tier >= 2) this.spawn('knight');
-        this.announce('深渊首领潮','无尽增压 · 强敌降临', tier % 2 ? 'dwarf' : 'knight');
+        this.announce(tr('bannerEndlessBossTitle'), tr('bannerEndlessBossSub'), tier % 2 ? 'dwarf' : 'knight');
         this.signal('boss');
       }
       if (now >= this.nextElite) {
@@ -576,7 +579,7 @@ const MAW = ((catalog, disk) => {
       e.dead=true; this.kills++;
       if (e===this.breach?.target) {
         this.bountyDM+=this.breach.bounty; this.salvageUntil=this.time+4;
-        this.announce('悬赏 +'+this.breach.bounty+' DM','回收场启动 · 吸附周围微粒');
+        this.announce(tr('bannerBountyWinTitle', { dm: this.breach.bounty }), tr('bannerBountyWinSub'));
         this.fx('pulse',e.x,e.y,{radius:125,color:e.color,life:.65});
         this.signal('bossDown'); this.breach=null;
       }
@@ -584,7 +587,7 @@ const MAW = ((catalog, disk) => {
       if (e.boss) {
         this.bossKills++; this.rerolls++;
         this.drop(e.x,e.y,e.mass+(e.type === 'knight' ? xpNeeded(this.level) : 0));
-        this.announce('首领已吞没 · 重骰 +1',e.type === 'knight' ? '脉冲骑士' : '白矮星');
+        this.announce(tr('bannerBossDownTitle'), e.type === 'knight' ? tr('bossKnight') : tr('bossDwarf'));
         this.shake=.45; this.signal('bossDown');
       } else if (swallowed) {
         this.feed(e.mass);
@@ -865,7 +868,7 @@ const MAW = ((catalog, disk) => {
       const volley=this.kills-killsBefore;
       this.bestVolley=Math.max(this.bestVolley,volley);
       if (volley>=6 && this.time>=this.volleyUntil) {
-        this.fx('volley',this.x,this.y-s.core-20,{text:'瞬灭 ×'+volley,color:'#ffe0a0',life:.82});
+        this.fx('volley',this.x,this.y-s.core-20,{text:tr('volleyText', { n: volley }),color:'#ffe0a0',life:.82});
         this.volleyUntil=this.time+.85;
       }
       for (const f of this.effects) f.age+=dt;
@@ -879,5 +882,6 @@ const MAW = ((catalog, disk) => {
   }
   return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, BEACON_RADIUS, FLEET, xpNeeded, clamp };
 })(typeof module === 'undefined' ? Catalog : require('./catalog.js'),
-   typeof module === 'undefined' ? Disk : require('./disk.js'));
+   typeof module === 'undefined' ? Disk : require('./disk.js'),
+   typeof module === 'undefined' ? (typeof I18n !== 'undefined' ? I18n : null) : require('./i18n.js'));
 if (typeof module !== 'undefined') module.exports=MAW;

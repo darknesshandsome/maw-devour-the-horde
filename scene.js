@@ -71,8 +71,8 @@ const Space = (() => {
   }
 
   function weaponSketch(canvas, id, color) {
-    canvas.width = 260; canvas.height = 88;
-    const c = canvas.getContext('2d'); c.lineCap = 'round'; c.lineJoin = 'round';
+    canvas.width = 520; canvas.height = 176;
+    const c = canvas.getContext('2d'); c.scale(2, 2); c.lineCap = 'round'; c.lineJoin = 'round';
     sketchBackdrop(c, 260, 88, color);
     const x = id === 'nova' || id === 'pulse' ? 124 : 46, y = 44;
     c.strokeStyle = color + '44'; c.setLineDash([2, 4]); circle(c, x, y, 25, false); c.setLineDash([]);
@@ -128,8 +128,8 @@ const Space = (() => {
   }
 
   function passiveSketch(canvas, id, color) {
-    canvas.width = 260; canvas.height = 88;
-    const c = canvas.getContext('2d'); c.lineCap = 'round'; c.lineJoin = 'round';
+    canvas.width = 520; canvas.height = 176;
+    const c = canvas.getContext('2d'); c.scale(2, 2); c.lineCap = 'round'; c.lineJoin = 'round';
     sketchBackdrop(c, 260, 88, color);
     const cx = 130, cy = 44;
     c.strokeStyle = color + '33'; c.lineWidth = 1;
@@ -200,14 +200,11 @@ const Space = (() => {
   }
 
   function guideDiagram(canvas, kind) {
-    canvas.width = 240; canvas.height = 96;
-    const c = canvas.getContext('2d');
+    canvas.width = 480; canvas.height = 192;
+    const c = canvas.getContext('2d'); c.scale(2, 2);
+    const tr = k => (typeof I18n !== 'undefined' ? I18n.t(k) : k);
     c.lineCap = 'round'; c.lineJoin = 'round';
     const cx = 120, cy = 48;
-    const tint = kind === 'swallow' ? '#f4b86a' : kind === 'disk' ? '#8cecff' : kind === 'collapse' ? '#ffd98a' : '#74f0d0';
-    glow(c, cx, cy, 78, tint, '22');
-    c.strokeStyle = 'rgba(255,244,224,0.06)'; c.lineWidth = 1;
-    path(c, [12, cy, 228, cy]); c.stroke();
 
     if (kind === 'swallow') {
       // Gravity well + spiral asteroid infall + hostile contact warning
@@ -220,12 +217,12 @@ const Space = (() => {
       c.beginPath(); c.moveTo(cx + 42, cy - 22); c.quadraticCurveTo(cx + 18, cy - 30, cx - 4, cy - 11); c.stroke();
       c.fillStyle = '#e2b272'; c.save(); c.translate(cx + 42, cy - 22); polygon(c, 7, 7, 5.6); c.fill(); c.strokeStyle = '#ffe5ad'; c.lineWidth = 1; c.stroke(); c.restore();
       // +MASS tag
-      c.fillStyle = '#ffe4a8'; c.font = '700 10px "Bahnschrift", sans-serif'; c.fillText('+质量', cx + 52, cy - 18);
+      c.fillStyle = '#f2d399'; c.font = '700 10px "Bahnschrift", "Consolas", sans-serif'; c.fillText(tr('diagPlusMass'), cx + 52, cy - 18);
       // Red danger ship outside
       c.save(); c.translate(cx + 48, cy + 20); c.rotate(Math.PI);
-      c.fillStyle = '#ff6d6644'; c.strokeStyle = '#ff7b74'; c.lineWidth = 1.3;
+      c.fillStyle = '#d9524844'; c.strokeStyle = '#e86f66'; c.lineWidth = 1.3;
       path(c, [8, 0, -6, 6, -3, 0, -6, -6], true); c.fill(); c.stroke(); c.restore();
-      c.fillStyle = '#ff9d96'; c.font = '700 10px "Bahnschrift", sans-serif'; c.fillText('勿直撞', cx + 60, cy + 24);
+      c.fillStyle = '#ef8f88'; c.font = '700 10px "Bahnschrift", "Consolas", sans-serif'; c.fillText(tr('diagAvoid'), cx + 60, cy + 24);
     } else if (kind === 'disk') {
       // Inner + Outer orbiting weapon rings + evolved star
       c.strokeStyle = '#8cecff40'; c.setLineDash([2, 4]); circle(c, cx - 22, cy, 22, false);
@@ -242,7 +239,7 @@ const Space = (() => {
       c.fillStyle = '#ffe4a6';
       for (const [mx, my] of [[cx + 66, cy - 22], [cx + 74, cy - 12], [cx + 62, cy - 8]]) circle(c, mx, my, 2.3);
       // Evolution star callout
-      c.fillStyle = '#ffe6aa'; c.font = '700 11px "Bahnschrift", sans-serif'; c.fillText('★ 满级进化', cx + 32, cy + 28);
+      c.fillStyle = '#f2d399'; c.font = '700 10.5px "Bahnschrift", "Consolas", sans-serif'; c.fillText(tr('diagEvolve'), cx + 30, cy + 28);
     } else if (kind === 'collapse') {
       // 6 lit chain segments + shockwave clearing red bullets
       const ox = cx - 28;
@@ -260,32 +257,32 @@ const Space = (() => {
         path(c, [bx - 4, by - 4, bx + 4, by + 4]); c.stroke();
         path(c, [bx + 4, by - 4, bx - 4, by + 4]); c.stroke();
       }
-      c.fillStyle = '#ffe6aa'; c.font = '700 10.5px "Bahnschrift", sans-serif';
-      c.fillText('6/6 蓄满引爆', ox + 58, cy - 2);
-      c.fillStyle = '#ffaaa2'; c.font = '700 9.5px "Bahnschrift", sans-serif';
-      c.fillText('清除周围敌弹', ox + 58, cy + 12);
+      c.fillStyle = '#f2d399'; c.font = '700 10px "Bahnschrift", "Consolas", sans-serif';
+      c.fillText(tr('diagCollapse6'), ox + 56, cy - 2);
+      c.fillStyle = '#ef9a92'; c.font = '700 9.5px "Bahnschrift", "Consolas", sans-serif';
+      c.fillText(tr('diagClearOrbs'), ox + 56, cy + 12);
     } else {
       // Red pincer lane + cyan beacon + boss nova safe gap
       // Red lane on left
-      c.fillStyle = 'rgba(235,76,62,0.22)'; c.fillRect(16, 20, 62, 16);
-      c.strokeStyle = '#ff927a'; c.lineWidth = 1.2;
+      c.fillStyle = 'rgba(217,82,72,0.22)'; c.fillRect(16, 20, 62, 16);
+      c.strokeStyle = '#e8786d'; c.lineWidth = 1.2;
       path(c, [16, 20, 78, 20]); c.stroke(); path(c, [16, 36, 78, 36]); c.stroke();
-      c.fillStyle = '#ffb5a8'; c.font = '700 9.5px "Bahnschrift", sans-serif'; c.fillText('红线横移躲避', 18, 50);
+      c.fillStyle = '#ef9f96'; c.font = '700 9.5px "Bahnschrift", "Consolas", sans-serif'; c.fillText(tr('diagDodgeLane'), 16, 50);
       // Cyan beacon bottom-left
-      c.save(); c.translate(46, 72); c.strokeStyle = '#74f0d0'; c.lineWidth = 1.3;
+      c.save(); c.translate(46, 72); c.strokeStyle = '#6cc9c0'; c.lineWidth = 1.3;
       c.setLineDash([4, 3]); circle(c, 0, 0, 13, false); c.setLineDash([]);
-      c.rotate(Math.PI / 4); c.fillStyle = '#92fbe1'; c.fillRect(-3.5, -3.5, 7, 7); c.restore();
-      c.fillStyle = '#98ffe4'; c.fillText('悬赏', 66, 76);
+      c.rotate(Math.PI / 4); c.fillStyle = '#8be0d6'; c.fillRect(-3.5, -3.5, 7, 7); c.restore();
+      c.fillStyle = '#8be0d6'; c.fillText(tr('diagBounty'), 66, 76);
       // White dwarf nova wave with cyan safe gap on right
       const nx = 178, ny = 48;
-      c.fillStyle = '#6affdf18'; c.beginPath(); c.moveTo(nx, ny); c.arc(nx, ny, 38, -.42, .42); c.closePath(); c.fill();
-      c.strokeStyle = '#83ffe2cc'; c.lineWidth = 1.4;
+      c.fillStyle = '#6cc9c018'; c.beginPath(); c.moveTo(nx, ny); c.arc(nx, ny, 38, -.42, .42); c.closePath(); c.fill();
+      c.strokeStyle = '#8be0d6cc'; c.lineWidth = 1.4;
       for (const a of [-.42, .42]) { path(c, [nx + Math.cos(a) * 14, ny + Math.sin(a) * 14, nx + Math.cos(a) * 38, ny + Math.sin(a) * 38]); c.stroke(); }
-      c.strokeStyle = '#ff958a'; c.lineWidth = 2.6;
+      c.strokeStyle = '#e87f74'; c.lineWidth = 2.6;
       c.beginPath(); c.arc(nx, ny, 30, .46, Math.PI - .46); c.stroke();
       c.beginPath(); c.arc(nx, ny, 30, Math.PI + .46, tau - .46); c.stroke();
-      c.fillStyle = '#e8fbff'; circle(c, nx, ny, 8);
-      c.fillStyle = '#a4ffe8'; c.fillText('穿缺口', nx + 18, ny + 3);
+      c.fillStyle = '#e8f4f8'; circle(c, nx, ny, 8);
+      c.fillStyle = '#9be8df'; c.fillText(tr('diagSafeGap'), nx + 16, ny + 3);
     }
   }
 

@@ -453,3 +453,54 @@ test('fuzz matrix: all 8 cores x 3 modes survive realistic drafts, rerolls, syne
   assert.ok(totalSynergies >= 5, `expected synergies unlocked naturally across matrix, got ${totalSynergies}`);
 });
 
+test('i18n provides complete ZH/EN coverage across all catalog entities and engine banners', () => {
+  const I18n = require('../i18n.js');
+  try {
+    for (const lang of ['zh', 'en']) {
+      I18n.setLang(lang);
+      assert.equal(I18n.getLang(), lang);
+      for (const id of Object.keys(catalog.modes)) {
+        const m = I18n.mode(id);
+        assert.ok(m?.name && m?.sub, `${lang} mode ${id}`);
+      }
+      for (const id of Object.keys(catalog.cores)) {
+        const c = I18n.core(id);
+        assert.ok(c?.name && c?.role && c?.detail && c?.activeName && c?.activeDesc, `${lang} core ${id}`);
+      }
+      for (const id of Object.keys(catalog.weapons)) {
+        const w = I18n.weapon(id);
+        assert.ok(w?.name && w?.evo && w?.description && w?.evolved, `${lang} weapon ${id}`);
+      }
+      for (const id of Object.keys(catalog.passives)) {
+        const p = I18n.passive(id);
+        assert.ok(p?.name && p?.description, `${lang} passive ${id}`);
+      }
+      for (const id of Object.keys(catalog.synergies)) {
+        const s = I18n.synergy(id);
+        assert.ok(s?.name && s?.description, `${lang} synergy ${id}`);
+      }
+      for (const id of Object.keys(catalog.emergency)) {
+        const em = I18n.emergency(id);
+        assert.ok(em?.name && em?.description, `${lang} emergency ${id}`);
+      }
+      for (const id of Object.keys(catalog.archive)) {
+        const ar = I18n.archive(id);
+        assert.ok(ar?.name && ar?.description && ar.bonus(2), `${lang} archive ${id}`);
+      }
+      assert.equal(I18n.t('guideCards').length, 4);
+    }
+
+    // Verify engine banners, active skill names, and buffs switch cleanly to English
+    I18n.setLang('en');
+    const g = quietRun('binary');
+    assert.equal(g.activeStatus().name, 'Tidal Overdrive');
+    g.triggerActive();
+    assert.equal(g.activeBuff()[0].name, 'OVERDRIVE');
+    g.time = 359.99; g.step(0.02);
+    assert.equal(g.banner.title, 'OUTER RING ONLINE');
+  } finally {
+    I18n.setLang('zh');
+  }
+});
+
+
