@@ -1,8 +1,10 @@
-# MAW · Devour the Horde
+# MAW · Devour the Horde（试玩版）
 
 选择一种星核，用引力把碎岩和敌群卷进轨道。吞噬能让核心变大，也会让移动变慢。你可以挑战十分钟的标准生存，在三分钟的裂隙速攻里迎战两位首领，也可以在无尽深渊里刷新自己的生存纪录。
 
-游戏已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
+> **当前是试玩版（Demo v0.4.0），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+
+试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
 **[在 itch.io 试玩](https://darknesshandsome.itch.io/maw-devour-the-horde)** · [GitHub Pages 备用入口](https://darknesshandsome.github.io/maw-devour-the-horde/)
 
@@ -68,6 +70,42 @@
 
 六种内环武器、三种外环武器各有独立攻击方式，满级后再次选取即可在原槽位进化。升级池还包括八种被动和两种应急补给。结算获得的暗物质可在「奇点档案」中提高初始质量、完整度和引力半径。战绩和永久升级保存在当前浏览器。
 
+## 试玩版范围
+
+**已包含**：8 种星核、3 种航程、9 种武器（6 种内环、3 种外环）及各自的进化形态、8 种被动、6 组星轨共鸣、2 名首领，中英双语界面，键盘与触屏操作。
+
+**暂未支持**：
+
+- 手柄操作。
+- 音量调节。音乐和音效目前只有开关。
+- 存档导出与跨设备同步。战绩和永久升级只保存在当前浏览器。
+
+## 开发计划
+
+试玩版会继续更新。下面是目前的打算，顺序和内容会根据试玩反馈调整，没有承诺的上线日期。每个版本改了什么记在 [CHANGELOG.md](./CHANGELOG.md)。
+
+### 试玩版阶段的后续更新
+
+按优先顺序排列：
+
+1. **设置与操作**：音乐和音效的音量滑杆、全屏、按键改绑、手柄支持，以及存档的重置与导出。
+2. **图标与敌人表现**：每种武器和被动换成各自独立的图标（现在有几种共用同一个图形）；敌人从单帧贴图改成带动画的表现。
+3. **第一局的引导**：把文字版「玩法说明」换成第一局里边玩边出现的引导，说明页只留作查阅。
+4. **数值与节奏**：根据试玩反馈调整开局前三分钟的节奏、各星核之间的强度差距和后期敌群密度。每次改动的具体数字都会写进更新记录。
+5. **音频**：用正式的曲目和音效替换现在的实时合成音频。
+
+### 正式版计划
+
+正式版会在试玩版的核心循环上扩充内容和成长线：
+
+- **星核解锁线**：星核不再一开始全部开放，而是通过达成条件逐个解锁，并追加新的星核。
+- **更多内容**：新的武器、被动和共鸣组合，新的敌人类型和第三名首领，以及不止一张战场，每张战场有自己的环境机制。
+- **更深的局外成长**：「奇点档案」从现在的 4 项扩充成需要取舍的成长路线。
+- **挑战与记录**：固定种子的每日挑战、成就，以及每一局的详细战绩记录。
+- **美术与音频重制**：统一画风，补齐动画和特效，配上完整的原声音乐。
+
+发行方式和时间还没有确定。试玩版的存档能否带到正式版，会在正式版发布前说明。
+
 ## 本地游玩与验证
 
 下载或克隆本仓库，用浏览器打开 `index.html` 即可离线游玩。使用本地 HTTP 服务时，可在仓库根目录运行下面的命令，再打开终端给出的地址。
@@ -76,37 +114,18 @@
 python -m http.server 8000
 ```
 
-使用 Node.js 运行机制测试。
+机制测试用 Node.js 自带的测试运行器，不需要安装依赖。
 
 ```sh
-node --test test/engine.test.cjs
+npm test
 ```
+
+版本号写在 `catalog.js`、`package.json` 和 `index.html` 的 `?v=` 参数里，发布新版本时三处一起改，测试会检查它们是否一致。
 
 游戏采用 Canvas 2D、Web Audio 和原生 JavaScript。`catalog.js` 保存核心、敌人、武器与波次数值，`engine.js` 驱动固定步长模拟，`disk.js` 处理武器命中与持续效果。
 
-<details>
-<summary>ImageGen 美术与生成提示词</summary>
+## 素材与致谢
 
-内置 ImageGen 生成了[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
-
-**事件视界**
-
-> Stylized-concept game key art, full-bleed 16:9 cinematic landscape, for the main menu of MAW. A colossal newborn black hole centered at 73% across and 45% down the frame. Obsidian shadow surrounded by a brilliant thin photon ring, a broad tilted accretion disk sweeping from lower left to upper right, luminous streams of molten gold, copper and ivory wrapping above the dark center through gravitational lensing. Tiny fractured asteroid silhouettes give scale. The left 40% is almost empty midnight indigo starfield for a menu overlay. Rich fine-grained astrophotographic detail, deep blacks, hints of violet interstellar dust, restrained bloom, sophisticated science-fiction game cover. No typography, no logo, no borders, no interface.
-
-**白矮星**
-
-> Stylized-concept boss encounter key art for the same dark cosmic survival game. Wide cinematic portrait of the White Dwarf, a compact blinding ivory-white stellar core with a cracked, dark metallic corona, ragged magnetic field lines and streams of pale cyan and violet plasma. The star is on the right third, the left third falls into quiet near-black indigo space for a game alert. Tangible debris, hard-edged rim light, fine astrophotographic grain, ominous and immense. Wide landscape, no lettering, no logo, no interface, no humans.
-
-**舰队图集**
-
-> Stylized-concept production sprite atlas for MAW, a premium dark space game. True transparent RGBA background, nine separate isolated objects, exactly three rows and three columns on a square image. Equal tile sizes, each object centered in its own cell, at least 15% transparent padding on each side, nothing touches adjacent tiles. Orthographic top-down, all spacecraft point directly RIGHT. Strong readable angular silhouettes, beveled metallic hull plates, luminous cores, subtle rim light, elegant detailed hard-surface voxel-free sci-fi game art that reads when small. Row 1 left to right: rough faceted warm-grey asteroid with amber mineral seams; cobalt and cyan triangular interceptor; emerald green curved-wing insect swarm drone. Row 2: lavender crystalline splitter with two interlocked diamonds; magenta spherical spitter gunship with a clear right-facing barrel; burnt orange hexagonal armored bulwark with heavy segmented plates. Row 3: crimson swept spearhead charger; pale violet spectral wraith with a wispy short tail; regal large golden-copper Pulsar Knight boss, six black armored radial blades around a bright red solar reactor and a pale bronze gyro ring. Consistent three-quarter lighting from upper left, crisp separate assets, transparent between all objects, no background plane, no captions, no lettering, no grid lines, no drop shadows.
-
-**碎月战场**
-
-> Stylized-concept landscape background plate for active gameplay in a premium cosmic survival game, broad 16:10 composition. Seen from orbit: a fragmented dark-indigo moon with a narrow warm copper crescent breaking apart along the far upper-right edge, a few distant small rocky fragments, a thin sweeping filament of muted violet, cobalt and teal nebular dust below and left. Fine, painterly astronomical detail, subtle stars, layered depth and quiet vastness. Leave the central fifty percent spacious and very dark navy so small luminous game pieces stay legible there. The moon occupies about a fifth of the width, with a visible textured shadow hemisphere, asymmetrical composition. Black-violet and cool navy dominate, very restrained copper highlights. No central black hole, no ships, no bright explosions, no typography, no interface.
-
-**八星核立绘**
-
-> Stylized-concept roster atlas for MAW, a cosmic survival game. Genuine transparent RGBA background. Exactly EIGHT distinct selectable stellar entities in a uniform FOUR column by TWO row landscape grid, each centered well inside its cell with empty transparent margins. Individual jewel-like astrophotographic game portraits, dynamic accretion light, deep colored shadow cores, hard luminous edges and a highly distinctive silhouette readable at icon size. Top row left to right: 1 amber-black singularity with a wide thin horizontal gold accretion disk, 2 brilliant cyan pulsar with two vertical blue jets, 3 violet quasar with a tilted lavender disk and purple jet, 4 turquoise wormhole portal, hollow dark ring with a twisted teal Einstein ring. Bottom row left to right: 5 emerald magnetar with sweeping paired magnetic loops, 6 binary system of two equally prominent small stars, copper and cool blue orbiting each other with luminous intertwined trails, 7 white hole exploding outward as warm ivory plasma from a brilliant white center, 8 dense red-orange neutron star with a dark iron crust, incandescent fault lines and a bright red rim. All objects are stellar phenomena, not spaceships or characters with faces. No stars outside the objects, no fixed frames, no text or symbols, no UI or labels, no backdrop, no floor. Consistent cinematic lighting, nuanced material detail, space around every portrait for a clean sprite extraction.
-
-</details>
+- **设计与程序**：darknesshandsome
+- **美术**：[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)由 ImageGen 生成，提示词存档在 [docs/art-prompts.md](./docs/art-prompts.md)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
+- **音乐与音效**：全部由 Web Audio 实时合成，仓库里没有音频文件。
