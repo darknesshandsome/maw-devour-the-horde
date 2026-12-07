@@ -1,5 +1,7 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
+  // Keep in step with package.json and the ?v= tags in index.html.
+  const version = '0.4.0';
   const modes = {
     survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
     rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 },
@@ -72,7 +74,7 @@ const Catalog = (() => {
     efficiency: { name: '质量效率', en: 'Mass Efficiency', color: '#ffca86', description: '每级额外获得 10% 吞噬质量。' }
   };
 
-  // Star-Orbit Resonance Synergies (auto-activate when holding both required items)
+  // A synergy switches on as soon as both of its items are held.
   const synergies = {
     ionStorm: { name: '离子风暴', req: ['spark', 'arc'], color: '#8ce8ff', description: '火花喷流命中时有 35% 几率溅射连锁电弧。' },
     crystalWell: { name: '晶簇引力井', req: ['shard', 'pulse'], color: '#a8d5ff', description: '每次引力脉冲向外迸射 6 枚追踪碎晶。' },
@@ -114,6 +116,6 @@ const Catalog = (() => {
   ];
   const rates = [60,96,136,185,240,300,360,430,500,570];
   const nearbyTargets = [0,0,0,24,38,54,78,104,132,160];
-  return { modes, cores, weapons, passives, synergies, emergency, archive, enemies, waves, rates, nearbyTargets };
+  return { version, modes, cores, weapons, passives, synergies, emergency, archive, enemies, waves, rates, nearbyTargets };
 })();
 if (typeof module !== 'undefined') module.exports = Catalog;

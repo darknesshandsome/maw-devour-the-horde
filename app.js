@@ -5,6 +5,10 @@
   const field = el('field'), hud = el('hud'), dialog = el('dialog'), content = el('dialog-content');
   const keys = new Set(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches, fixed = 1 / 60, saveKey = 'maw.singularity.v1';
+  const links = {
+    itch: 'https://darknesshandsome.itch.io/maw-devour-the-horde',
+    source: 'https://github.com/darknesshandsome/maw-devour-the-horde'
+  };
 
   function timeText(seconds) {
     const n = Math.floor(seconds);
@@ -42,7 +46,6 @@
     });
   }
 
-  // Adaptive Cosmic BGM + Layered Combat SFX Engine
   const audio = new AudioKit.Engine();
   audio.setMuted(save.muted, save.musicMuted);
 
@@ -119,6 +122,8 @@
     el('ms-knight').title = tr('milestoneKnight');
     el('ms-outer').title = tr('milestoneOuter');
     el('ms-dwarf').title = tr('milestoneDwarf');
+    el('about-open').textContent = tr('buildTag', { v: Catalog.version });
+    el('about-open').title = tr('ariaAbout');
     document.querySelectorAll('[data-i18n]').forEach(node => {
       node.textContent = tr(node.dataset.i18n);
     });
@@ -149,6 +154,7 @@
       if (kind === 'pause') pausePanel();
       else if (kind === 'archive') archive();
       else if (kind === 'guide') guideModal(guideFromPause);
+      else if (kind === 'about') aboutModal();
       else if (kind === 'draft') draft();
       else if (kind === 'result') settle();
     }
@@ -348,6 +354,10 @@
   function action(name, label, primary = false) {
     return '<button type="button" class="' + (primary ? 'primary-btn' : 'ghost') + '" data-action="' + name + '">' + label + '</button>';
   }
+  function closeButton(name, label) {
+    return '<button type="button" class="close-btn" data-action="' + name + '" aria-label="' + label + '">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
+  }
 
   function archive() {
     const record = recordFor(save.mode), mode = Catalog.modes[save.mode], mt = I18n.mode(save.mode);
@@ -371,8 +381,7 @@
     dialogShow('archive',
       '<div class="archive-hero"><div><h2 id="dialog-title">' + tr('archiveTitle') + '</h2>' +
       '<p class="modal-sub">' + heroSub + '</p></div>' +
-      '<button type="button" class="close-btn" data-action="close" aria-label="' + tr('ariaCloseArchive') + '">' +
-      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>' +
+      closeButton('close', tr('ariaCloseArchive')) + '</div>' +
       '<div class="archive-body"><div class="stat-ledger">' +
       '<div class="ledger-col gold"><span>' + tr('archiveHeld') + '</span><b>' + save.dm + ' DM</b></div>' +
       '<div class="ledger-col"><span>' + tr('archiveBest', { mode: mt.name }) + '</span><b>' + (record.bestTime ? timeText(record.bestTime) : '--:--') + '</b></div>' +
@@ -399,8 +408,7 @@
       '<div class="dialog-pad">' +
       '<div class="guide-head"><div><h2 id="dialog-title">' + tr('guideTitle') + '</h2>' +
       '<p class="modal-sub">' + tr('guideSub') + '</p></div>' +
-      '<button type="button" class="close-btn" data-action="' + closeAct + '" aria-label="' + tr('ariaCloseGuide') + '">' +
-      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>' +
+      closeButton(closeAct, tr('ariaCloseGuide')) + '</div>' +
       '<div class="guide-grid">' + cards.map(c =>
         '<article class="guide-card" style="--accent:' + c.accent + '">' +
         '<div class="guide-visual"><canvas data-guide-diagram="' + c.id + '" aria-hidden="true"></canvas></div>' +
@@ -418,6 +426,31 @@
       '<div class="dialog-actions">' + actionsHtml + '</div></div>');
   }
   el('guide-open').addEventListener('click', () => { audio.ui('open'); guideModal(false); });
+
+  function aboutModal() {
+    const count = group => Object.keys(Catalog[group]).length;
+    const row = (label, text) => '<div><dt>' + label + '</dt><dd>' + text + '</dd></div>';
+    const link = (href, label, primary) =>
+      '<a class="' + (primary ? 'primary-btn' : 'ghost') + '" href="' + href + '" target="_blank" rel="noopener">' + label + '</a>';
+    dialogShow('about',
+      '<div class="dialog-pad">' +
+      '<div class="modal-header"><div class="modal-title-group"><h2 id="dialog-title">' + tr('aboutTitle') + '</h2>' +
+      '<p class="modal-sub">' + tr('aboutVersion', { v: Catalog.version }) + '</p></div>' +
+      closeButton('close', tr('ariaClose')) + '</div>' +
+      '<p class="about-lead">' + tr('aboutLead') + '</p>' +
+      '<dl class="about-list">' +
+      row(tr('aboutScope'), tr('aboutScopeText', {
+        cores: count('cores'), modes: count('modes'), weapons: count('weapons'),
+        passives: count('passives'), synergies: count('synergies')
+      })) +
+      row(tr('aboutSave'), tr('aboutSaveText')) +
+      row(tr('aboutDesign'), 'darknesshandsome') +
+      row(tr('aboutArt'), tr('aboutArtText')) +
+      row(tr('aboutAudio'), tr('aboutAudioText')) +
+      '</dl>' +
+      '<div class="dialog-actions">' + link(links.itch, tr('aboutFeedback'), true) + link(links.source, tr('aboutSource')) + '</div></div>');
+  }
+  el('about-open').addEventListener('click', () => { audio.ui('open'); aboutModal(); });
 
   function slot(id, level, color, name, desc = '', evolved = false) {
     if (!id) return '<span class="slot empty" aria-hidden="true"></span>';
@@ -518,13 +551,13 @@
     const chainRem = run.collapse ? 1 : (run.chain > 0 ? Math.max(0, (run.chainUntil - run.time) / MAW.CHAIN.window) : 0);
     el('chain-timer').style.transform = 'scaleX(' + chainRem + ')';
 
-    // Active Overdrive / Siphon / Frenzy / Core Active buff tags
+    // Timed buffs from anomalies and core actives.
     const buffs = run.activeBuff();
     el('buff-strip').innerHTML = buffs.map(b =>
       '<span class="buff-pill" style="--buff-color:' + b.color + '">' + b.name + ' <b>' + Math.max(.1, b.rem).toFixed(1) + 's</b></span>'
     ).join('');
 
-    // Universal Active Skill Button for ALL 8 cores
+    // Every core has an active skill, so the button is always shown.
     el('blink-action').hidden = false;
     const act = run.activeStatus();
     const actReady = act.remaining <= 0 && run.phase === 'running';
@@ -710,7 +743,8 @@
       '<button type="button" class="rocker-toggle lang-rocker" data-action="lang" aria-pressed="true">' +
       '<span>' + tr('optLang') + '</span><b>' + (save.lang === 'zh' ? '中文' : 'EN') + '</b></button>' +
       '</div>' +
-      '<div class="dialog-actions">' + action('resume', tr('btnResume'), true) + action('guide', tr('btnGuide')) + action('retire', tr('btnRetire')) + '</div></div>');
+      '<div class="dialog-actions">' + action('resume', tr('btnResume'), true) + action('guide', tr('btnGuide')) + action('retire', tr('btnRetire')) +
+      '<span class="build-note">' + tr('buildTag', { v: Catalog.version }) + '</span></div></div>');
   }
 
   let newTimeRecord = false, newKillsRecord = false;
@@ -934,12 +968,12 @@
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
     if (dialog.dataset.kind === 'pause') resume();
-    else if (dialog.dataset.kind === 'archive') dialogClose();
+    else if (dialog.dataset.kind === 'archive' || dialog.dataset.kind === 'about') dialogClose();
     else if (dialog.dataset.kind === 'guide') guideFromPause ? pausePanel() : dialogClose();
   });
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
-    if (dialog.dataset.kind === 'archive') dialogClose();
+    if (dialog.dataset.kind === 'archive' || dialog.dataset.kind === 'about') dialogClose();
     else if (dialog.dataset.kind === 'pause') resume();
     else if (dialog.dataset.kind === 'guide') guideFromPause ? pausePanel() : dialogClose();
   });

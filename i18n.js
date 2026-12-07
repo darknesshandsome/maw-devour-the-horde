@@ -1,4 +1,4 @@
-/* Complete bilingual localization (ZH / EN) for MAW — Gravity Survival. */
+/* UI strings, zh and en. A key missing from en falls back to zh. */
 const I18n = (() => {
   'use strict';
 
@@ -7,7 +7,7 @@ const I18n = (() => {
   const DICT = {
     zh: {
       htmlLang: 'zh-CN',
-      pageTitle: 'MAW · 引力生存',
+      pageTitle: 'MAW 试玩版 · 引力生存',
       pageDesc: '选择八种星核之一，在三分钟裂隙、十分钟星潮或无尽深渊中吞噬敌群、引爆引力坍缩、挑战首领。',
       canvasLabel: '黑洞生存游戏战场',
       canvasFallback: '请使用支持 Canvas 的浏览器游玩。',
@@ -17,6 +17,10 @@ const I18n = (() => {
       motto: '吞噬敌群 · 引爆坍缩',
       btnGuide: '玩法说明',
       btnArchive: '奇点档案',
+      demoMark: '试玩版',
+      buildTag: '试玩版 v{v}',
+      ariaAbout: '关于试玩版',
+      ariaClose: '关闭',
       btnMusic: '音乐',
       btnMusicOff: '音乐关',
       btnSfx: '音效',
@@ -84,7 +88,7 @@ const I18n = (() => {
       guideBountyTarget: '击破标记运输舰 · {dm} DM · {s}s',
       guideBountyBeacon: '飞入青色信标接悬赏 · {dm} DM · {s}s',
       guideAnomaly: '星域出现引力奇观 · 沿菱形箭头飞入获取强力增益 · {s}s',
-      guideCollapse: '引 力 坍 缩',
+      guideCollapse: '引力坍缩',
       guideStartTouch: '拖动屏幕移动 · 靠近金色碎岩卷入引力圈进食',
       guideStartKey: 'WASD / 方向键移动 · 靠近金色碎岩卷入引力圈进食',
       guideActiveTouch: '轻触右下角发动「{name}」',
@@ -177,8 +181,8 @@ const I18n = (() => {
       archiveCurrent: ' · 当前 {v}',
       archiveNote: '每吞噬 100 质量获得 1 DM，每生存一分钟获得 2 DM，每击破一名首领获得 5 DM，悬赏另计。',
 
-      guideTitle: '新手指南 · 玩法说明',
-      guideSub: '掌握专属主动技、星轨共鸣与六连坍缩，穿越终末星潮',
+      guideTitle: '玩法说明',
+      guideSub: '先看这四条，剩下的边打边学。',
       btnBackPause: '返回暂停',
       btnBackMenu: '返回主界面',
       guideCtrlMove: '移动',
@@ -190,24 +194,24 @@ const I18n = (() => {
       guideCtrlTouch: '拖动战场移动',
       guideCards: [
         {
-          id: 'swallow', step: '01', title: '引力吞噬与质量', accent: '#e29d48',
-          body: '靠近金色碎岩与敌群，将其卷入引力圈绞碎吞噬。吞噬让核心变大、引力更强，但质量会随时间缓慢蒸发，需要持续进食。',
-          tip: '金色碎岩可安全直吞 · 敌机撞到核心会扣除完整度'
+          id: 'swallow', step: '01', title: '吞噬', accent: '#e29d48',
+          body: '靠近金色碎岩和敌人，把它们卷进引力圈吞掉。吞得越多核心越大、引力越强；质量会慢慢蒸发，所以别停下进食。',
+          tip: '碎岩可以直接吞。敌机撞到核心会掉完整度。'
         },
         {
-          id: 'disk', step: '02', title: '星轨共鸣与主动技', accent: '#79c9dc',
-          body: '武器自动旋转开火，满级再抽可触发「终极进化」；凑齐指定武器与被动组合还会自动觉醒「星轨共鸣」获得质变特效。每种星核按空格均可施放专属主动技。',
-          tip: '升级选卡支持按 R 重骰 · 留心卡片上的「+ 激活共鸣」提示'
+          id: 'disk', step: '02', title: '吸积盘', accent: '#79c9dc',
+          body: '武器绕着核心自动开火。满级后再选一次会进化；特定的武器和被动凑齐，还会触发共鸣。每种星核另有一个按空格施放的主动技。',
+          tip: '选卡时按 R 可以重骰。写着「激活共鸣」的卡优先拿。'
         },
         {
-          id: 'collapse', step: '03', title: '六连吞引爆坍缩', accent: '#f0cb7f',
-          body: '在 3.2 秒间隔内连续吞噬 6 个目标，将蓄满并引爆「引力坍缩」：拉近周围敌群、造成范围重创并清除附近普通敌弹。',
-          tip: '核心外圈充能弧满格即引爆，奇点狂潮期间仅需 3 连吞'
+          id: 'collapse', step: '03', title: '引力坍缩', accent: '#f0cb7f',
+          body: '相邻两次吞噬不超过 3.2 秒，连吞 6 个目标就会引爆坍缩：先把周围敌群拉近，再造成范围伤害，并清掉附近的普通敌弹。',
+          tip: '核心外圈的六段弧线就是连吞进度。'
         },
         {
-          id: 'events', step: '04', title: '奇观、悬赏与双首领', accent: '#6cc9c0',
-          body: '横向躲开「两翼夹击」红线；飞入青色信标追击运输舰赚暗物质；拾取紫金「引力奇观」获得超频/虹吸/狂潮强力增益；迎战双首领或挑战无尽深渊。',
-          tip: '击破首领额外补充 1 次重骰 · 暗物质可在「奇点档案」永久强化'
+          id: 'events', step: '04', title: '星域事件', accent: '#6cc9c0',
+          body: '红线亮起就是两翼夹击，横向躲开。青色信标是悬赏，追上运输舰能赚暗物质。紫金色的引力奇观会给一段强力增益。',
+          tip: '击破首领补 1 次重骰。暗物质留到「奇点档案」里花。'
         }
       ],
       diagPlusMass: '+质量',
@@ -242,6 +246,21 @@ const I18n = (() => {
       rewardHeld: '当前持有 {n} DM',
       btnRetry: '再次吞噬',
       btnArchiveReady: '奇点档案 · 可强化',
+
+      aboutTitle: '关于试玩版',
+      aboutVersion: 'MAW · Devour the Horde　v{v}',
+      aboutLead: '这是一个还在开发中的试玩版，用来验证「吞噬成长、吸积盘构筑、引力坍缩」这套核心循环。现在的内容量、数值和界面都不是最终样子，后续版本会继续调整。',
+      aboutScope: '试玩内容',
+      aboutScopeText: '{cores} 种星核 · {modes} 种航程 · {weapons} 种武器 · {passives} 种被动 · {synergies} 组共鸣 · 2 名首领',
+      aboutSave: '存档',
+      aboutSaveText: '战绩和永久升级只保存在当前浏览器，换设备或清除浏览器数据后不会保留。',
+      aboutDesign: '设计与程序',
+      aboutArt: '美术',
+      aboutArtText: '封面、首领、舰队、背景与星核立绘为 ImageGen 生成的图像；轨迹、弹道和粒子为实时绘制。',
+      aboutAudio: '音乐与音效',
+      aboutAudioText: '全部由 Web Audio 实时合成。',
+      aboutFeedback: '去 itch.io 留言反馈',
+      aboutSource: 'GitHub 仓库',
 
       modes: {
         survival: { name: '标准生存', sub: '完整星潮 · 双首领' },
@@ -333,7 +352,7 @@ const I18n = (() => {
 
     en: {
       htmlLang: 'en',
-      pageTitle: 'MAW — Gravity Survival',
+      pageTitle: 'MAW Demo — Gravity Survival',
       pageDesc: 'Pilot one of eight stellar cores. Devour the horde, detonate gravity collapses, and survive Rift Blitz, Survival, or Endless Abyss.',
       canvasLabel: 'Black hole survival battlefield',
       canvasFallback: 'Please use a browser with Canvas support.',
@@ -341,8 +360,12 @@ const I18n = (() => {
 
       subtitle: 'GRAVITY SURVIVAL',
       motto: 'DEVOUR · COLLAPSE',
-      btnGuide: 'MANUAL',
+      btnGuide: 'HOW TO PLAY',
       btnArchive: 'ARCHIVE',
+      demoMark: 'DEMO',
+      buildTag: 'Demo v{v}',
+      ariaAbout: 'About this demo',
+      ariaClose: 'Close',
       btnMusic: 'BGM',
       btnMusicOff: 'BGM OFF',
       btnSfx: 'SFX',
@@ -383,7 +406,7 @@ const I18n = (() => {
       hintPause: 'PAUSE',
       hintMuteKey: 'M',
       hintMute: 'MUTE',
-      hintTouch: 'DRAG TO MOVE · TAP CARDS TO UPGRADE',
+      hintTouch: 'Drag to move · Tap a card to upgrade',
 
       hudHull: 'HULL',
       hudMass: 'MASS',
@@ -402,21 +425,21 @@ const I18n = (() => {
       milestoneDwarf: 'White Dwarf',
       waveFinite: '{mode} · WAVE {w} / 10',
       waveEndless: '{mode} · WAVE {w}',
-      intentDwarfNova: 'NOVA WAVE · SLIP THROUGH CYAN GAP',
-      intentKnightRing: 'RADIAL BARRAGE · WEAVE BEAMS',
-      intentDwarfSlam: 'GRAVITY SLAM · EXIT RED ZONE',
-      intentKnightDash: 'CHARGE LOCK · STRAFE LATERALLY',
+      intentDwarfNova: 'Nova wave · go through the cyan gap',
+      intentKnightRing: 'Ring barrage · weave between the beams',
+      intentDwarfSlam: 'Gravity slam · get out of the red zone',
+      intentKnightDash: 'Charge locked · strafe sideways',
 
-      guideBountyTarget: 'DESTROY MARKED COURIER · {dm} DM · {s}s',
-      guideBountyBeacon: 'ENTER CYAN BEACON FOR BOUNTY · {dm} DM · {s}s',
-      guideAnomaly: 'ANOMALY DETECTED · FOLLOW DIAMOND MARKER · {s}s',
-      guideCollapse: 'C O L L A P S E',
-      guideStartTouch: 'DRAG TO STEER · PULL GOLDEN ROCKS INTO YOUR WELL',
-      guideStartKey: 'WASD / ARROWS TO STEER · PULL GOLDEN ROCKS TO FEED',
-      guideActiveTouch: 'TAP BOTTOM-RIGHT TO FIRE {name}',
-      guideActiveKey: 'PRESS SPACE TO TRIGGER {name}',
-      guideChainTip: 'SWALLOW 6 TARGETS WITHIN 3.2s TO DETONATE COLLAPSE & CLEAR ORBS',
-      guideFirstRun: 'DISK WEAPONS AUTO-FIRE · COLLECT GOLDEN MOTES TO LEVEL UP',
+      guideBountyTarget: 'Destroy the marked courier · {dm} DM · {s}s',
+      guideBountyBeacon: 'Fly into the cyan beacon to take the bounty · {dm} DM · {s}s',
+      guideAnomaly: 'Anomaly nearby · follow the diamond marker · {s}s',
+      guideCollapse: 'COLLAPSE',
+      guideStartTouch: 'Drag to steer. Pull golden rocks into your well to feed.',
+      guideStartKey: 'WASD or arrows to steer. Pull golden rocks into your well to feed.',
+      guideActiveTouch: 'Tap the bottom-right button to use {name}',
+      guideActiveKey: 'Press Space to use {name}',
+      guideChainTip: 'Swallow 6 targets, no more than 3.2s apart, to set off a collapse',
+      guideFirstRun: 'Disk weapons fire on their own. Collect golden motes to level up.',
 
       buffOverdrive: 'OVERDRIVE',
       buffSiphon: 'MASS SIPHON',
@@ -427,36 +450,36 @@ const I18n = (() => {
 
       volleyText: 'WIPE ×{n}',
       bannerSwarmTitle: 'SWARM SURGE',
-      bannerSwarmSub: 'HOSTILES CONVERGING',
+      bannerSwarmSub: 'Hostiles converging',
       bannerPincerTitle: 'PINCER ASSAULT',
-      bannerPincerSub: 'CLEAR THE RED FIRE LANES',
+      bannerPincerSub: 'Get clear of the two red fire lanes',
       bannerOuterTitle: 'OUTER RING ONLINE',
-      bannerOuterSub: 'OUTER WEAPONS ADDED TO DRAFT',
+      bannerOuterSub: 'Outer weapons now appear in the draft',
       bannerShrinkTitle: 'HORIZON SHRINKING',
-      bannerShrinkSub: 'ARENA PERIMETER CLOSING IN',
-      bannerKnightSub: 'WARP SIGNATURE · BOSS INBOUND',
-      bannerDwarfSub: 'GRAVITY ANOMALY · FINAL BOSS',
-      bannerDwarfEndlessSub: 'GRAVITY ANOMALY · ABYSS HERALD',
+      bannerShrinkSub: 'The arena edge is closing in',
+      bannerKnightSub: 'Warp signature · boss inbound',
+      bannerDwarfSub: 'Gravity anomaly · final boss',
+      bannerDwarfEndlessSub: 'Gravity anomaly · abyss herald',
       bannerEndlessBossTitle: 'ABYSS BOSS WAVE',
-      bannerEndlessBossSub: 'DEEP PRESSURE · APEX HOSTILES',
+      bannerEndlessBossSub: 'Pressure rising · bosses inbound',
       bannerEscortTitle: 'ESCORT FLEET INBOUND',
-      bannerEscortSub: 'HUNT THE MARKED CYAN COURIER',
+      bannerEscortSub: 'Hunt the courier marked in cyan',
       bannerCourierEscapedTitle: 'COURIER WARPED OUT',
-      bannerCourierEscapedSub: 'BOUNTY EXPIRED',
+      bannerCourierEscapedSub: 'Bounty expired',
       bannerBountyWinTitle: 'BOUNTY +{dm} DM',
-      bannerBountyWinSub: 'SALVAGE FIELD ACTIVE · VACUUMING MOTES',
+      bannerBountyWinSub: 'Salvage field active · pulling in motes',
       bannerBossDownTitle: 'BOSS DEVOURED · +1 REROLL',
       bannerSynergyTitle: 'RESONANCE · {name}',
       bannerOverdriveTitle: 'OVERDRIVE · 9s',
-      bannerOverdriveSub: 'DISK RPM & FIRE RATE BOOSTED TO 2.4×',
+      bannerOverdriveSub: 'Disk speed and fire rate at 2.4×',
       bannerSiphonTitle: 'MASS SIPHON · 9s',
-      bannerSiphonSub: 'WIDE MOTE VACUUM · +40% SWALLOWED MASS',
+      bannerSiphonSub: 'Motes fly in from across the field · +40% swallowed mass',
       bannerFrenzyTitle: 'SINGULARITY FRENZY · 10s',
-      bannerFrenzySub: 'ONLY 3 CHAIN SWALLOWS NEEDED TO COLLAPSE',
+      bannerFrenzySub: 'A collapse needs only 3 chained swallows',
 
       draftTitle: 'ACCRETION DRAFT',
-      draftHintTouch: 'TAP A MODULE TO INSTALL OR UPGRADE',
-      draftHintKey: 'PRESS 1 / 2 / 3 TO PICK · R TO REROLL',
+      draftHintTouch: 'Tap a card to take it',
+      draftHintKey: 'Press 1 / 2 / 3 to pick · R to reroll',
       tagEmergency: 'EMERGENCY',
       tagPassive: 'PASSIVE',
       tagEvolve: 'EVOLVED',
@@ -503,8 +526,8 @@ const I18n = (() => {
       archiveCurrent: ' · NOW {v}',
       archiveNote: 'Earn 1 DM per 100 mass devoured, 2 DM per minute survived, and 5 DM per boss killed, plus bounties.',
 
-      guideTitle: 'FIELD MANUAL',
-      guideSub: 'Master core actives, star resonances, and 6-chain collapses to survive the tide',
+      guideTitle: 'HOW TO PLAY',
+      guideSub: 'Four things to know. The rest you will pick up as you go.',
       btnBackPause: 'BACK TO PAUSE',
       btnBackMenu: 'MAIN MENU',
       guideCtrlMove: 'Move',
@@ -516,24 +539,24 @@ const I18n = (() => {
       guideCtrlTouch: 'Drag field to steer',
       guideCards: [
         {
-          id: 'swallow', step: '01', title: 'DEVOUR & MASS', accent: '#e29d48',
-          body: 'Pull golden rocks and foes into your gravity well to shred and devour them. Mass grows your core and pull radius, but steadily evaporates—keep feeding.',
-          tip: 'Golden rocks are safe to swallow · Enemy hull hits cost integrity'
+          id: 'swallow', step: '01', title: 'Devour', accent: '#e29d48',
+          body: 'Get close to golden rocks and enemies to drag them into your gravity well and swallow them. More mass means a bigger core and a wider pull, but mass slowly evaporates, so keep feeding.',
+          tip: 'Rocks are safe to swallow. Enemies that reach the core cost hull.'
         },
         {
-          id: 'disk', step: '02', title: 'RESONANCE & ACTIVES', accent: '#79c9dc',
-          body: 'Orbiting weapons fire automatically and Evolve past max level. Pairing specific weapons & passives unlocks Star Resonances. Every core has a SPACE active skill.',
-          tip: 'Press R to reroll drafts · Watch for "+ RESONANCE" banners on cards'
+          id: 'disk', step: '02', title: 'The disk', accent: '#79c9dc',
+          body: 'Weapons orbit the core and fire on their own. Pick a maxed weapon once more to evolve it, and certain weapon and passive pairs unlock a resonance. Every core also has an active skill on Space.',
+          tip: 'Press R in a draft to reroll. Cards marked "+ RESONANCE" are worth taking.'
         },
         {
-          id: 'collapse', step: '03', title: '6-CHAIN COLLAPSE', accent: '#f0cb7f',
-          body: 'Swallow 6 targets within 3.2s intervals to trigger a Gravity Collapse: dragging foes inward, dealing heavy AoE damage, and clearing nearby hostile orbs.',
-          tip: 'Perimeter arc fills as you chain · Frenzy lowers the trigger to 3'
+          id: 'collapse', step: '03', title: 'Collapse', accent: '#f0cb7f',
+          body: 'Swallow 6 targets with no more than 3.2s between each to set off a collapse. It drags nearby enemies in, hits them with area damage and wipes ordinary enemy shots around you.',
+          tip: 'The six arcs around your well show the chain.'
         },
         {
-          id: 'events', step: '04', title: 'ANOMALIES & BOSSES', accent: '#6cc9c0',
-          body: 'Strafe out of red pincer lanes; trigger cyan beacons to hunt bounty couriers for DM; grab violet-gold Anomalies for Overdrive/Siphon/Frenzy buffs.',
-          tip: 'Boss kills grant +1 Reroll · Spend Dark Matter in Archive permanently'
+          id: 'events', step: '04', title: 'Sector events', accent: '#6cc9c0',
+          body: 'Red lines mean a pincer attack: move sideways out of the lanes. A cyan beacon is a bounty: chase the courier down for Dark Matter. Violet-gold anomalies hand you a short, strong buff.',
+          tip: 'Each boss kill gives 1 reroll. Spend Dark Matter in the Archive.'
         }
       ],
       diagPlusMass: '+MASS',
@@ -568,6 +591,21 @@ const I18n = (() => {
       rewardHeld: 'Bank {n} DM',
       btnRetry: 'RUN AGAIN',
       btnArchiveReady: 'ARCHIVE · READY',
+
+      aboutTitle: 'ABOUT THIS DEMO',
+      aboutVersion: 'MAW · Devour the Horde, v{v}',
+      aboutLead: 'This is a work-in-progress demo. It exists to test the core loop: feed to grow, build the disk, chain swallows into a collapse. The amount of content, the balance and the interface are not final and will keep changing.',
+      aboutScope: 'IN THE DEMO',
+      aboutScopeText: '{cores} cores · {modes} modes · {weapons} weapons · {passives} passives · {synergies} resonances · 2 bosses',
+      aboutSave: 'SAVES',
+      aboutSaveText: 'Records and permanent upgrades are stored in this browser only. They do not follow you to another device and are lost if you clear browser data.',
+      aboutDesign: 'DESIGN & CODE',
+      aboutArt: 'ART',
+      aboutArtText: 'Key art, bosses, fleet, backdrop and core portraits are images generated with ImageGen. Trails, shots and particles are drawn live.',
+      aboutAudio: 'MUSIC & SOUND',
+      aboutAudioText: 'All synthesized live with Web Audio.',
+      aboutFeedback: 'Leave feedback on itch.io',
+      aboutSource: 'GitHub repository',
 
       modes: {
         survival: { name: 'SURVIVAL', sub: '10m · 2 Bosses' },

@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070809">
   <meta name="description" content="选择八种星核之一，在三分钟裂隙、十分钟星潮或无尽深渊中吞噬敌群、引爆引力坍缩、挑战首领。">
-  <title>MAW · 引力生存</title>
+  <title>MAW 试玩版 · 引力生存</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23070809'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e29d48' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23ece6da'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/event-horizon.webp">
   <link rel="preload" as="image" href="./assets/stellar-cores.webp">
-  <link rel="stylesheet" href="./style.css?v=craft22">
-  <script defer src="./catalog.js?v=craft22"></script>
-  <script defer src="./i18n.js?v=craft22"></script>
-  <script defer src="./disk.js?v=craft22"></script>
-  <script defer src="./engine.js?v=craft22"></script>
-  <script defer src="./music.js?v=craft22"></script>
-  <script defer src="./scene.js?v=craft22"></script>
-  <script defer src="./app.js?v=craft22"></script>
+  <link rel="stylesheet" href="./style.css?v=0.4.0">
+  <script defer src="./catalog.js?v=0.4.0"></script>
+  <script defer src="./i18n.js?v=0.4.0"></script>
+  <script defer src="./disk.js?v=0.4.0"></script>
+  <script defer src="./engine.js?v=0.4.0"></script>
+  <script defer src="./music.js?v=0.4.0"></script>
+  <script defer src="./scene.js?v=0.4.0"></script>
+  <script defer src="./app.js?v=0.4.0"></script>
 </head>
 <body data-view="menu">
   <canvas id="field" aria-label="黑洞生存游戏战场">请使用支持 Canvas 的浏览器游玩。</canvas>
@@ -56,21 +56,24 @@
 
     <main id="menu">
       <header class="title-block">
-        <h1 class="wordmark" aria-label="MAW">
-          <svg viewBox="6 10 360 86" role="img" aria-hidden="true">
-            <defs>
-              <clipPath id="maw-above"><path d="M0 0h380v37.7L0 69.4z"/></clipPath>
-              <clipPath id="maw-below"><path d="M0 72.6 380 40.9V110H0z"/></clipPath>
-              <g id="maw-glyphs">
-                <path d="M6 94V12h21l27 46 27-46h21v82H81V47L59 85h-10L27 47v47H6z"/>
-                <path d="M122 94l37-82h25l37 82h-23l-7.5-18h-39L144 94h-22zm38-36h23l-11.5-27L160 58z"/>
-                <path d="M231 12h22l14 52 18-52h20l18 52 14-52h22l-26 82h-22l-16-48-16 48h-22L231 12z"/>
-              </g>
-            </defs>
-            <g clip-path="url(#maw-above)"><use href="#maw-glyphs" x="5" y="-.4"/></g>
-            <use href="#maw-glyphs" clip-path="url(#maw-below)"/>
-          </svg>
-        </h1>
+        <div class="title-row">
+          <h1 class="wordmark" aria-label="MAW">
+            <svg viewBox="6 10 360 86" role="img" aria-hidden="true">
+              <defs>
+                <clipPath id="maw-above"><path d="M0 0h380v37.7L0 69.4z"/></clipPath>
+                <clipPath id="maw-below"><path d="M0 72.6 380 40.9V110H0z"/></clipPath>
+                <g id="maw-glyphs">
+                  <path d="M6 94V12h21l27 46 27-46h21v82H81V47L59 85h-10L27 47v47H6z"/>
+                  <path d="M122 94l37-82h25l37 82h-23l-7.5-18h-39L144 94h-22zm38-36h23l-11.5-27L160 58z"/>
+                  <path d="M231 12h22l14 52 18-52h20l18 52 14-52h22l-26 82h-22l-16-48-16 48h-22L231 12z"/>
+                </g>
+              </defs>
+              <g clip-path="url(#maw-above)"><use href="#maw-glyphs" x="5" y="-.4"/></g>
+              <use href="#maw-glyphs" clip-path="url(#maw-below)"/>
+            </svg>
+          </h1>
+          <span class="demo-mark" data-i18n="demoMark">试玩版</span>
+        </div>
         <p class="title-subline">
           <span class="sub-main" data-i18n="subtitle">引力生存</span>
           <span class="sub-motto" data-i18n="motto">吞噬敌群 · 引爆坍缩</span>
@@ -106,6 +109,7 @@
       <div class="control-whisper">
         <div class="keyboard-hints" id="keyboard-hints"></div>
         <span class="touch-hint" data-i18n="hintTouch">拖动屏幕移动 · 轻触卡片强化</span>
+        <button type="button" class="build-tag" id="about-open"></button>
       </div>
     </main>
   </div>
