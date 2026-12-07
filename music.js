@@ -1,7 +1,7 @@
 const AudioKit = (() => {
   'use strict';
 
-  // D minor / Dorian cosmic progression (16 bars total, 2 bars per chord)
+  // D Dorian progression: 16 bars, two bars per chord.
   // Frequencies in Hz
   const CHORDS = [
     // Section A: Dm9 -> Bbmaj7 -> Cadd9 -> Am7
@@ -16,7 +16,7 @@ const AudioKit = (() => {
     { bass: 55.00, pad: [110.00, 164.81, 220.00, 293.66], arp: [220.00, 293.66, 329.63, 440.00, 554.37, 440.00, 329.63, 277.18] }
   ];
 
-  // D minor pentatonic climb for 6-chain swallow combo
+  // D minor pentatonic steps, one per swallow in a chain.
   const EAT_SCALE = [293.66, 349.23, 392.00, 440.00, 523.25, 587.33, 698.46];
 
   class Engine {
@@ -46,7 +46,7 @@ const AudioKit = (() => {
       if (!Ctx) return false;
       const ac = this.ac = new Ctx();
 
-      // Master bus with transparent limiter/compressor so intense combat never clips
+      // Master bus. The compressor keeps dense combat from clipping.
       this.comp = ac.createDynamicsCompressor();
       this.comp.threshold.value = -14;
       this.comp.knee.value = 18;
@@ -60,7 +60,7 @@ const AudioKit = (() => {
       this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.42;
       this.sfxBus.connect(this.comp);
 
-      // Music bus with adaptive low-pass filter (for smooth menu/combat/pause sweeps)
+      // Music bus. Its low-pass opens and closes between menu, combat and pause.
       this.musicMaster = ac.createGain();
       this.musicMaster.gain.value = 0.0001;
       this.musicFilter = ac.createBiquadFilter();
@@ -70,7 +70,7 @@ const AudioKit = (() => {
       this.musicFilter.connect(this.musicMaster);
       this.musicMaster.connect(this.comp);
 
-      // Stereo diffused delay ("space echo") for lush cosmic music
+      // Stereo delay send for the music bus.
       this.spaceSend = ac.createGain();
       this.spaceSend.gain.value = 0.42;
       const dL = ac.createDelay(1.0); dL.delayTime.value = 0.36;
@@ -91,7 +91,7 @@ const AudioKit = (() => {
       merger.connect(wetGain);
       wetGain.connect(this.musicFilter);
 
-      // Subtle continuous sub-gravity hum during active flight
+      // Low hum that plays while a run is active.
       this.droneGain = ac.createGain();
       this.droneGain.gain.value = 0;
       const droneFilter = ac.createBiquadFilter();
@@ -108,7 +108,7 @@ const AudioKit = (() => {
         return osc;
       });
 
-      // Shared white-noise buffer (1.5s) for percussion & explosive impact transients
+      // One 1.5 s white-noise buffer shared by percussion and impacts.
       const len = Math.floor(ac.sampleRate * 1.5);
       const buf = ac.createBuffer(1, len, ac.sampleRate);
       const data = buf.getChannelData(0);
@@ -205,13 +205,13 @@ const AudioKit = (() => {
       const isCombat = this.mode === 'combat' || this.mode === 'boss' || this.mode === 'muffled';
       const isBoss = this.mode === 'boss';
 
-      // 1. Lush warm evolving cosmic pad triggered every 2 bars
+      // Pad, retriggered every two bars.
       if (phraseStep === 0) {
         const dur = this.mode === 'menu' ? 5.8 : 4.9;
         this.playPadChord(chord.pad, t, dur, isBoss ? 0.068 : 0.056);
       }
 
-      // 2. Menu / Result crystalline space bells (floating through stereo delay)
+      // Bells on the menu and result screens, sent through the delay.
       if (!isCombat) {
         if (barStep === 0 || barStep === 6 || barStep === 11) {
           const note = chord.arp[(Math.floor(step / 3) + chordIdx) % chord.arp.length];
@@ -224,7 +224,7 @@ const AudioKit = (() => {
         return;
       }
 
-      // 3. Driving analog sci-fi bass pulse (8th notes in combat, 16th gallop in boss)
+      // Bass: eighth notes in combat, a sixteenth-note gallop for bosses.
       const bassPattern = isBoss
         ? (barStep % 2 === 0 || barStep === 7 || barStep === 15)
         : (barStep % 2 === 0);
@@ -234,7 +234,7 @@ const AudioKit = (() => {
         this.playBassPulse(chord.bass * octaveJump, t, isBoss ? 0.14 : 0.19, (0.14 + this.intensity * 0.05) * accent, isBoss);
       }
 
-      // 4. Hypnotic cosmic arpeggio motif (enters gently early, richer as waves progress)
+      // Arpeggio. Starts sparse and fills in as the waves advance.
       const arpHit = isBoss
         ? (barStep % 2 === 0 || barStep === 3 || barStep === 11)
         : (barStep === 0 || barStep === 3 || barStep === 6 || barStep === 8 || barStep === 11 || barStep === 14);
@@ -245,26 +245,26 @@ const AudioKit = (() => {
         this.playArpPluck(note * oct, t, 0.24, vol);
       }
 
-      // 5. Boss dramatic dark-brass fifth accent on bar downbeats
+      // Boss only: a brass fifth on each downbeat.
       if (isBoss && barStep === 0 && (phraseStep === 0 || phraseStep === 16)) {
         this.playBrassHit(chord.bass * 2, t, 0.9, 0.08);
         this.playBrassHit(chord.bass * 3, t, 0.85, 0.06);
       }
 
-      // 6. Tight atmospheric electronic percussion
-      // Soft deep kick on 1 & 3 (four-on-floor on boss / late waves)
+      // Percussion.
+      // Kick on 1 and 3; four-on-the-floor for bosses and late waves.
       const kickHit = isBoss || this.intensity > 0.45
         ? (barStep % 4 === 0)
         : (barStep === 0 || barStep === 8 || (barStep === 14 && phraseStep >= 16));
       if (kickHit) this.playKick(t, isBoss ? 0.23 : 0.16 + this.intensity * 0.05);
 
-      // Crisp filtered hi-hat pulse
+      // Hi-hat.
       if ((this.intensity > 0.15 || isBoss) && barStep % 2 === 1) {
         const hatAccent = barStep % 4 === 2 ? 0.036 : 0.022;
         this.playHat(t, isBoss ? hatAccent * 1.45 : hatAccent);
       }
 
-      // Subtle sci-fi snare/rim pulse on beats 2 & 4 in mid/late combat & boss
+      // Snare on 2 and 4 from mid combat onward, and for bosses.
       if ((this.intensity > 0.28 || isBoss) && (barStep === 4 || barStep === 12)) {
         this.playRim(t, isBoss ? 0.095 : 0.055 + this.intensity * 0.03);
       }
@@ -402,7 +402,7 @@ const AudioKit = (() => {
       src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
     }
 
-    // ===================== PUNCHY LAYERED SFX =====================
+    // ---------- Sound effects ----------
 
     tone(from, to, length, volume, type = 'sine', delay = 0) {
       if (!this.ac || this.sfxMuted) return;
@@ -490,7 +490,7 @@ const AudioKit = (() => {
         if (!allow('eat', 0.065)) return;
         const step = Math.min(EAT_SCALE.length - 1, meta.chain || 0);
         const note = EAT_SCALE[step];
-        // Harmonic pentatonic gulp + deep gravitational thump
+        // Swallow: a pentatonic blip over a low thump.
         this.tone(note * 1.15, note * 0.72, 0.11, 0.16, 'sine');
         this.tone(note * 2, note * 1.5, 0.075, 0.065, 'triangle');
         this.tone(125, 48, 0.085, 0.14, 'sine');
@@ -505,7 +505,7 @@ const AudioKit = (() => {
       }
 
       if (id === 'impact') {
-        // Seismic Collapse detonation
+        // Collapse detonation.
         this.tone(130, 26, 0.56, 0.44, 'sine');
         this.tone(240, 48, 0.32, 0.22, 'sawtooth');
         this.noiseBurst(0.42, 0.36, 'lowpass', 2400, 0.8);
@@ -591,7 +591,7 @@ const AudioKit = (() => {
         return;
       }
 
-      // Layered weapon fire voices (throttled cleanly so chaotic builds stay crisp)
+      // Weapon fire. Throttled so builds with many weapons stay readable.
       if (now - this.lastFire < 0.042 || !allow('w_' + id, 0.14)) return;
       this.lastFire = now;
       const j = jitter();

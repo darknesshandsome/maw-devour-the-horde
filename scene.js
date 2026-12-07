@@ -483,7 +483,7 @@ const Space = (() => {
           c.drawImage(fleet, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, px * .09, px * .09, px * .82, px * .82);
           const flash = surface(px, px), fc = flash.getContext('2d');
           fc.filter = 'brightness(1.9) saturate(.6)'; fc.drawImage(tex, 0, 0);
-          // True pure-white arcade hit-flash silhouette sprite
+          // White silhouette used for the hit flash.
           const white = surface(px, px), wc = white.getContext('2d');
           wc.drawImage(fleet, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, px * .09, px * .09, px * .82, px * .82);
           wc.globalCompositeOperation = 'source-in';
@@ -577,13 +577,13 @@ const Space = (() => {
       this.kickY += dy / d * mag;
     }
 
-    // Sync client-side combat impact juice directly from run state (zero engine mutation!)
+    // Hit, kill and muzzle effects are derived by diffing run state. Nothing here writes to the engine.
     sync(run, dt) {
       const s = run.stats();
       const summary = { hits: 0, maxDmg: 0, kills: 0, eliteKill: false, bossKill: false, collapseBoom: false, hurt: false };
       const nextMap = new Map();
 
-      // 1. Detect hits on surviving enemies
+      // Hits on enemies that survived.
       for (const e of run.enemies) {
         const prev = this.prevEnemies.get(e.id);
         nextMap.set(e.id, { x: e.x, y: e.y, hp: e.hp, flash: e.flash, r: e.r, color: e.color, elite: e.elite, boss: e.boss, type: e.type });
@@ -613,7 +613,7 @@ const Space = (() => {
         }
       }
 
-      // 2. Detect enemy deaths & swallows
+      // Deaths and swallows.
       const killDelta = run.kills - this.prevKills;
       if (killDelta > 0) {
         summary.kills = killDelta;
@@ -644,7 +644,7 @@ const Space = (() => {
       this.prevEnemies = nextMap;
       this.prevKills = run.kills;
 
-      // 3. Detect weapon fires -> muzzle flashes & orbital slot recoil
+      // Weapon fire: muzzle flash and slot recoil.
       for (const w of run.weapons) {
         const key = w.id + ':' + w.slot;
         const prevCd = this.prevWeaponCd.get(key);
@@ -662,7 +662,7 @@ const Space = (() => {
         if (rec > 0) this.mountRecoil.set(key, Math.max(0, rec - dt * 7.5));
       }
 
-      // 4. Detect player damage
+      // Player damage.
       if (run.hp < this.prevHp - .01) {
         summary.hurt = true;
         this.hurtFlash = 1;
@@ -671,7 +671,7 @@ const Space = (() => {
       }
       this.prevHp = run.hp;
 
-      // 5. Collapse charge tension & detonation impact
+      // Collapse charge-up and detonation.
       if (run.collapse) {
         if (!run.collapse.fired) {
           const p = MAW.clamp(run.collapse.age / MAW.CHAIN.charge, 0, 1);
@@ -817,7 +817,7 @@ const Space = (() => {
       c.save(); c.translate(run.x, run.y);
       const tint = run.core.color, goal = run.chainGoal || MAW.CHAIN.goal, heat = Math.min(1, run.chain / goal);
 
-      // Subtle gravity well field & swirling tidal filaments
+      // Gravity well and tidal filaments.
       c.strokeStyle = tint + '32'; c.lineWidth = 1; c.setLineDash([4, 7]); circle(c, 0, 0, s.pull, false); c.setLineDash([]);
       for (let i = 0; i < 3; i++) {
         const a = run.time * .14 + i * tau / 3;
@@ -829,7 +829,7 @@ const Space = (() => {
         c.stroke();
       }
 
-      // Diegetic chain collapse gauge on gravity-well perimeter (6 normally, 3 during Frenzy)
+      // Chain gauge on the rim of the well: six segments, three during Frenzy.
       const segArc = tau / goal, gap = .16, baseAngle = -Math.PI / 2 + run.time * .06;
       const litCount = run.collapse ? goal : Math.min(goal, run.chain);
       for (let i = 0; i < goal; i++) {
@@ -840,7 +840,7 @@ const Space = (() => {
         c.beginPath(); c.arc(0, 0, s.pull - 2.5, a0, a1); c.stroke();
       }
 
-      // Diegetic active skill recharge arc around core for ALL 8 cores
+      // Recharge arc for the active skill.
       const act = run.activeStatus ? run.activeStatus() : null;
       if (act && act.remaining > 0) {
         const frac = 1 - act.remaining / act.max;
@@ -849,7 +849,7 @@ const Space = (() => {
         c.beginPath(); c.arc(0, 0, s.core + 8, -Math.PI / 2, -Math.PI / 2 + tau * frac); c.stroke();
       }
 
-      // Active buff aura shimmer around core (Anomaly buffs + timed Core Actives)
+      // Aura while a timed buff is running.
       const activeBuffs = run.activeBuff ? run.activeBuff() : [];
       if (activeBuffs.length) {
         const bCol = activeBuffs[0].color;
@@ -859,7 +859,7 @@ const Space = (() => {
         c.setLineDash([]); c.restore();
       }
 
-      // Breathing + swallow-pulse corona behind core portrait
+      // Corona behind the portrait. It pulses on each swallow.
       glow(c, 0, 0, s.core * (2.6 + heat * .6 + this.swallowPulse * .9), tint, run.collapse || this.swallowPulse > .3 ? '46' : '24');
 
       if (this.portraits[run.coreId]) {
@@ -1171,7 +1171,7 @@ const Space = (() => {
         c.lineWidth = r.width * (1 - p) + .6;
         circle(c, r.x, r.y, rad, false);
       }
-      // 4-point white-hot impact & muzzle flares
+      // Four-point flares for impacts and muzzle flashes.
       for (const f of this.flares) {
         const p = f.age / f.life;
         const rad = f.radius * (1 - p * .65);
@@ -1184,7 +1184,7 @@ const Space = (() => {
         circle(c, 0, 0, rad * .24);
         c.restore();
       }
-      // Directional hit sparks & tumbling hull debris shards
+      // Hit sparks and hull debris.
       for (const pt of this.particles) {
         const p = pt.age / pt.life;
         c.globalAlpha = Math.max(0, 1 - p * p);
@@ -1275,13 +1275,13 @@ const Space = (() => {
       }
       c.restore();
 
-      // Collapse detonation bloom flash
+      // Screen flash on collapse.
       if (this.collapseFlash > 0) {
         c.save(); c.fillStyle = run.core.color; c.globalAlpha = this.collapseFlash * .16;
         c.fillRect(0, 0, w, h); c.restore();
       }
 
-      // Sharp crimson edge vignette on taking damage
+      // Red edge vignette when the player is hit.
       if (this.hurtFlash > 0) {
         const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .28, w / 2, h / 2, Math.hypot(w, h) * .54);
         g.addColorStop(0, 'rgba(220,40,48,0)');
