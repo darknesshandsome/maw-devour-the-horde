@@ -1,12 +1,18 @@
-# MAW · Devour the Horde（试玩版）
+# MAW · Devour the Horde（试玩版 / Demo）
 
 选择一种星核，用引力把碎岩和敌群卷进轨道。吞噬能让核心变大，也会让移动变慢。你可以挑战十分钟的标准生存，在三分钟的裂隙速攻里迎战两位首领，也可以在无尽深渊里刷新自己的生存纪录。
 
+Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
+
 > **当前是试玩版（Demo v0.4.0），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+>
+> **Demo v0.4.0 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
-**[在 itch.io 试玩](https://darknesshandsome.itch.io/maw-devour-the-horde)** · [GitHub Pages 备用入口](https://darknesshandsome.github.io/maw-devour-the-horde/)
+Click **Run game** on itch.io to play for free in your browser. Select **EN** or **中** in the main menu to switch languages.
+
+**[在 itch.io 试玩 / Play on itch.io](https://darknesshandsome.itch.io/maw-devour-the-horde)** · [GitHub Pages 备用入口 / GitHub Pages mirror](https://darknesshandsome.github.io/maw-devour-the-horde/)
 
 ![金色吸积盘环绕着新生黑洞](./assets/event-horizon.webp)
 
