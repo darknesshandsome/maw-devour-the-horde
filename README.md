@@ -1,5 +1,7 @@
 # MAW · Devour the Horde（试玩版 / Demo）
 
+[简体中文](#开始游玩) · [English — full guide](#english-guide)
+
 选择一种星核，用引力把碎岩和敌群卷进轨道。吞噬能让核心变大，也会让移动变慢。你可以挑战十分钟的标准生存，在三分钟的裂隙速攻里迎战两位首领，也可以在无尽深渊里刷新自己的生存纪录。
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
@@ -14,7 +16,7 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 **[在 itch.io 试玩 / Play on itch.io](https://darknesshandsome.itch.io/maw-devour-the-horde)** · [GitHub Pages 备用入口 / GitHub Pages mirror](https://darknesshandsome.github.io/maw-devour-the-horde/)
 
-![金色吸积盘环绕着新生黑洞](./assets/event-horizon.webp)
+![金色吸积盘环绕着新生黑洞 / A golden accretion disk surrounds a newborn black hole](./assets/event-horizon.webp)
 
 ## 开始游玩
 
@@ -30,13 +32,13 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 | 暂停 | P 或 Esc | 右上角暂停键 |
 | 静音 | M | 右上角声音键 |
 
-![实机战斗，星核在舰队夹击中迎战后期星潮](./assets/gameplay.webp)
+![实机战斗，星核在舰队夹击中迎战后期星潮 / Late-game combat with enemy fleets closing in on the core from both sides](./assets/gameplay.webp)
 
 ## 八种可选星核
 
 所有角色首次进入即可选择。立绘依次对应表内八种星核。
 
-<img src="./assets/stellar-cores.webp" alt="两行星核立绘，从奇点到中子星" width="600">
+<img src="./assets/stellar-cores.webp" alt="两行星核立绘，从奇点到中子星 / Two rows of core portraits, from Singularity to Neutron Star" width="600">
 
 | 星核 | 起始武器 | 独特玩法 |
 | --- | --- | --- |
@@ -135,3 +137,125 @@ npm test
 - **设计与程序**：darknesshandsome
 - **美术**：[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)由 ImageGen 生成，提示词存档在 [docs/art-prompts.md](./docs/art-prompts.md)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
 - **音乐与音效**：全部由 Web Audio 实时合成，仓库里没有音频文件。
+
+## English guide
+
+[Play on itch.io](https://darknesshandsome.itch.io/maw-devour-the-horde) · [Stellar cores](#the-eight-stellar-cores) · [Flight modes and event times](#the-three-flight-modes) · [Development roadmap](#development-roadmap)
+
+### How to play
+
+Choose a core and a flight mode, then select **Launch Run**. The dashed circle marks the reach of your gravity well. Asteroids are safe to swallow. Enemy ships that touch your core damage its hull. Weapons on the accretion disk fire automatically. Ships they destroy leave half their mass behind as collectible motes.
+
+**Swallow six targets to trigger a gravity collapse.** You have up to 3.2 seconds between swallows. The collapse pulls enemies toward you, deals area damage, and clears nearby ordinary enemy shots. The six segments in the upper-left corner track your chain. XP earned in the first three seconds counts toward your first upgrade.
+
+| Action | Keyboard or mouse | Touchscreen |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Touch and drag anywhere on the battlefield |
+| Use the Wormhole’s Phase Blink | Space | While dragging, tap the blink button with a second finger |
+| Pick one of three upgrades | Press 1, 2, or 3, or click a card | Tap a card |
+| Pause | P or Esc | Tap the pause button at the top right |
+| Mute | M | Tap the sound button at the top right |
+
+[Screenshot of a late-game pincer attack](./assets/gameplay.webp)
+
+### The eight stellar cores
+
+All eight cores are available on your first run. The portraits read left to right across the top row, then the bottom row, in the order shown below. [Core portraits](./assets/stellar-cores.webp)
+
+| Core | Starting weapon | How it plays |
+| --- | --- | --- |
+| Singularity | Spark Jet | Starts with 100 mass and a balance of speed and gravity. |
+| Pulsar | Spark Jet | Moves 25% faster and spins its disk 30% faster. |
+| Quasar | Spark Jet | Starts with 150 mass and a 40% larger gravity radius. |
+| Wormhole | Shard Storm | Blinks 120 units in the last direction you moved. The blink recharges every 3 seconds. |
+| Magnetar | Plasma Arc | Picks up motes from 80% farther away, even across a crowd of enemies. |
+| Binary | Spark Jet and Shard Storm | Starts with 70 mass and fires two weapons from opposite sides of the disk. |
+| White Hole | Graviton Pulse | Repairs 12 hull with each gravity collapse. |
+| Neutron Star | Photon Lance | Has 25 extra hull. When hit, it deals 16 damage to nearby enemies. |
+
+### The three flight modes
+
+In **Survival**, hold out for 10 minutes to win. **Rift Blitz** fits the run into 3 minutes. Swallows grant double XP, and bosses have 55% of their Survival health. **Endless** has no time limit and grants 1.35 times the Survival XP per swallow. After 10 minutes, newly arriving ships have progressively more health and move faster.
+
+| Survival | Rift Blitz | Endless | Sector event |
+| --- | --- | --- | --- |
+| 00:45 | 00:13.5 | 00:45 | The first Swarm Surge arrives. |
+| 02:45 | 00:49.5 | 02:45 | The first Pincer Assault begins. Move sideways out of the two red firing lanes. |
+| 03:00 | 00:54 | 03:00 | The fleet starts sending reinforcements based on how many enemies are still alive near you. |
+| 03:30 | 01:03 | 03:30 | The first bounty beacon appears. The courier is worth 8 Dark Matter (DM). |
+| 04:30 | 01:21 | 04:30 | The Pulse Knight arrives. Strafe out of its charge path. |
+| 06:00 | 01:48 | 06:00 | The outer ring unlocks and meteors start falling. |
+| 07:00 | 02:06 | 07:00 | The second bounty beacon appears. The courier is worth 14 DM. |
+| 08:30 | 02:33 | 08:30 | The White Dwarf arrives. Fly through the cyan gap in its nova wave. |
+| 09:00 | 02:42 | 09:00 | The arena boundary starts to shrink. |
+| 10:00 | 03:00 | 10:00 | Survival and Rift Blitz end in victory. Endless continues. |
+| — | — | 10:30 onward | A bounty beacon worth 14 DM has a chance to appear every 3 minutes 30 seconds. |
+| — | — | 11:00 onward | An Abyss boss wave arrives every 2 minutes 30 seconds. From the third wave on, an extra Pulse Knight joins each wave. |
+
+Each mode tracks its own longest survival time, most kills in one run, and highest level. All three share your Dark Matter and permanent upgrades.
+
+After you clear a crowd, reinforcements arrive from new directions. Light wingmen swarm in large numbers and carry just 1 mass each. Armored escorts and regular enemies carry more. During a Pincer Assault, two red lines lock into place for 1.4 seconds before the fleet fires from both sides and sends in wedge formations. Move sideways as soon as you see the lines. Destroy at least six ships with one hit to earn a **Wipe**. The results screen records your biggest wipe of the run.
+
+**Bounties are optional.** Fly into a cyan beacon to summon the escort fleet. Follow the cyan arrow and destroy the courier before it warps out to earn Dark Matter for the run. Nearby mass motes then fly to you for four seconds. You have 20 seconds for the chase in Survival and Endless, or 16 seconds in Rift Blitz.
+
+Each of the six inner-ring weapons and three outer-ring weapons has its own attack. Pick a max-level weapon again to evolve it in the same slot. The upgrade pool also includes eight passives and two emergency supplies. Spend Dark Matter from completed runs in the **Singularity Archive** to increase your starting mass, hull integrity, and gravity radius. Your records and permanent upgrades are saved in the browser you play in.
+
+### Demo scope
+
+The demo includes eight cores, three modes, nine weapons (six inner-ring and three outer-ring, each with an evolution), eight passives, six weapon and passive combinations that unlock resonances, and two bosses. It supports English and Simplified Chinese, with keyboard and touchscreen controls.
+
+The current demo has these limits.
+
+- Gamepad support is planned.
+- Music and sound effects have on/off switches. Volume sliders are planned.
+- Records and permanent upgrades are local to the current browser. Save export and cross-device sync are unavailable in this demo.
+
+### Development roadmap
+
+The demo will keep receiving updates. Player feedback may change both the priorities and the features below. Release dates are still open. Individual releases are documented in the [English changelog](./CHANGELOG.md#english-changelog).
+
+#### Upcoming demo updates
+
+These are listed in priority order.
+
+1. **Settings and controls.** Add separate music and sound volume sliders, fullscreen, key rebinding, gamepad support, and options to reset or export a save.
+2. **Icons and enemy animation.** Give every weapon and passive its own icon. Several currently share one. Animate enemies that currently use a single sprite frame.
+3. **First-run guidance.** Teach the controls and mechanics as they come up during the first run. Keep the **How to Play** page available for reference.
+4. **Balance and pacing.** Use playtest feedback to tune the opening three minutes, the differences in strength between cores, and late-game fleet density. Record the exact numbers in the changelog with each adjustment.
+5. **Audio.** Replace the current real-time synthesis with finished music tracks and sound effects.
+
+#### Plans for the full game
+
+The full game will build on the demo’s core loop with more content and longer-term progression.
+
+- **Core unlocks.** Unlock individual cores by meeting in-game conditions, and add new cores to the roster.
+- **More encounters and builds.** Add weapons, passives, resonance combinations, enemy types, and a third boss. Add more battlefields, each with its own environmental mechanics.
+- **Progression between runs.** Expand the four current Singularity Archive upgrades into paths that ask players to choose which upgrades to pursue.
+- **Challenges and records.** Add daily challenges with fixed seeds, achievements, and detailed records for each run.
+- **Art and audio.** Bring the art into a consistent style, complete the animations and effects, and add a full original soundtrack.
+
+The release date and distribution plans are still open. Before the full game comes out, we’ll confirm whether demo saves carry over.
+
+### Local play and tests
+
+Download or clone this repository and open `index.html` in a browser to play offline. To serve it over HTTP, run this command from the repository root and open the address printed in the terminal.
+
+```sh
+python -m http.server 8000
+```
+
+The game mechanics tests use the test runner built into Node.js. You can run them directly, without installing dependencies.
+
+```sh
+npm test
+```
+
+When publishing a version, update `catalog.js`, `package.json`, and the `?v=` parameters in `index.html` together. A test checks that all three match.
+
+The game uses Canvas 2D, Web Audio, and vanilla JavaScript. `catalog.js` holds core, enemy, weapon, and wave stats. `engine.js` runs the fixed-step simulation. `disk.js` handles weapon hits and ongoing effects.
+
+### Art and credits
+
+- **Design and programming** by darknesshandsome.
+- **Art.** ImageGen generated the five image assets. Canvas draws gravity trails, wavefronts, projectiles, and particles in real time. [Event Horizon cover](./assets/event-horizon.webp) · [White Dwarf](./assets/white-dwarf.webp) · [Fleet sprite sheet](./assets/fleet.webp) · [Fractured Moon battlefield](./assets/fractured-moon.webp) · [Eight core portraits](./assets/stellar-cores.webp) · [Original art prompts](./docs/art-prompts.md)
+- **Music and sound effects.** Web Audio synthesizes all audio in real time. The repository contains no audio files.
