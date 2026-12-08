@@ -524,6 +524,7 @@ const Space = (() => {
       this.prevWeaponCd = new Map();
       this.mountRecoil = new Map();
       this.prevKills = 0;
+      this.prevBossKills = 0;
       this.prevHp = 100;
       this.prevCollapseFired = false;
     }
@@ -545,10 +546,10 @@ const Space = (() => {
       }
     }
 
-    spawnShards(x, y, count, color, radius) {
+    spawnShards(x, y, count, color, radius, direction) {
       for (let i = 0; i < count; i++) {
         if (this.particles.length >= 340) this.particles.shift();
-        const a = Math.random() * tau;
+        const a = direction === undefined ? Math.random() * tau : direction + (Math.random() - .5) * 2.4;
         const spd = 75 + Math.random() * 195 + radius * 3;
         this.particles.push({
           x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
@@ -577,33 +578,25 @@ const Space = (() => {
       this.kickY += dy / d * mag;
     }
 
-    // Hit, kill and muzzle effects are derived by diffing run state. Nothing here writes to the engine.
+    // Each hit is presented once, even when several simulation steps fit in a frame.
     sync(run, dt) {
       const s = run.stats();
-      const summary = { hits: 0, maxDmg: 0, kills: 0, eliteKill: false, bossKill: false, collapseBoom: false, hurt: false };
+      const summary = { hits: 0, maxDmg: 0, kills: 0, eliteKill: false, bossKill: run.bossKills > this.prevBossKills, collapseBoom: false };
+      this.prevBossKills = run.bossKills;
       const nextMap = new Map();
 
       // Hits on enemies that survived.
       for (const e of run.enemies) {
         const prev = this.prevEnemies.get(e.id);
-        nextMap.set(e.id, { x: e.x, y: e.y, hp: e.hp, flash: e.flash, r: e.r, color: e.color, elite: e.elite, boss: e.boss, type: e.type });
-        if (prev && e.hp < prev.hp - .2) {
-          const dmg = prev.hp - e.hp;
-          const freshHit = e.flash > prev.flash + .01 || (e.flash > .095 && dmg > s.shred * dt + .4);
-          if (freshHit) {
-            summary.hits++;
-            if (dmg > summary.maxDmg) summary.maxDmg = dmg;
-            const dx = e.x - run.x, dy = e.y - run.y;
-            const away = Math.atan2(dy, dx);
-            const fx = this.enemyFx.get(e) || { kx: 0, ky: 0, sq: 0 };
-            const push = e.boss ? 2.6 : e.type === 'husk' ? 4.2 : 6.8;
-            fx.kx = Math.cos(away) * push;
-            fx.ky = Math.sin(away) * push;
-            fx.sq = Math.min(1, .55 + dmg / 60);
-            this.enemyFx.set(e, fx);
-            this.spawnSparks(e.x, e.y, away, 1.5, dmg >= 25 ? 6 : 3, e.color, 110, 260, dmg >= 25 ? 2.6 : 1.9, .24);
-            this.spawnFlare(e.x, e.y, dmg >= 25 ? '#ffe3a3' : e.color, e.r * .85 + 7, .12);
-          }
+        nextMap.set(e.id, { enemy: e, impact: e.impact });
+        if (e.impact && e.impact !== prev?.impact) {
+          const { amount, angle } = e.impact;
+          summary.hits++;
+          summary.maxDmg = Math.max(summary.maxDmg, amount);
+          const push = e.boss ? 2.6 : e.type === 'husk' ? 4.2 : 6.8;
+          this.enemyFx.set(e, { kx: Math.cos(angle) * push, ky: Math.sin(angle) * push, sq: Math.min(1, .55 + amount / 60) });
+          this.spawnSparks(e.x, e.y, angle, 1.5, amount >= 25 ? 6 : 3, e.color, 110, 260, amount >= 25 ? 2.6 : 1.9, .24);
+          this.spawnFlare(e.x, e.y, amount >= 25 ? '#ffe3a3' : e.color, e.r * .85 + 7, .12);
         }
         // Decay visual hit-kick & squash
         const fx = this.enemyFx.get(e);
@@ -617,20 +610,16 @@ const Space = (() => {
       const killDelta = run.kills - this.prevKills;
       if (killDelta > 0) {
         summary.kills = killDelta;
-        for (const [id, prev] of this.prevEnemies) {
-          if (nextMap.has(id)) continue;
-          // Ignore distant culling
+        for (const [id, { enemy: prev }] of this.prevEnemies) {
+          if (nextMap.has(id) || prev.wasSwallowed === undefined) continue;
           if ((prev.x - run.x) ** 2 + (prev.y - run.y) ** 2 > 760 ** 2) continue;
           const isBig = prev.boss || prev.elite;
-          if (prev.boss) summary.bossKill = true;
           if (prev.elite) summary.eliteKill = true;
-          const distToCore = Math.hypot(prev.x - run.x, prev.y - run.y);
-          const swallowed = distToCore < s.core + prev.r * 2.2;
-          if (swallowed) {
+          if (prev.wasSwallowed) {
             this.swallowPulse = Math.min(1, this.swallowPulse + .65);
             this.spawnSparks(prev.x, prev.y, Math.atan2(run.y - prev.y, run.x - prev.x), .9, 7, '#ffcf76', 90, 210, 2.2, .26);
-          } else {
-            this.spawnShards(prev.x, prev.y, prev.boss ? 30 : prev.elite ? 18 : 8, prev.color, prev.r);
+          } else if (!prev.deathDelay || isBig) {
+            this.spawnShards(prev.x, prev.y, prev.boss ? 30 : prev.elite ? 18 : 8, prev.color, prev.r, prev.impact?.angle);
             this.spawnFlare(prev.x, prev.y, '#fff3d6', prev.r * 1.45 + 10, prev.boss ? .32 : .16);
             this.spawnRing(prev.x, prev.y, prev.color, prev.r * (prev.boss ? 4.8 : prev.elite ? 3.2 : 2.1), prev.boss ? 6 : 2.6, prev.boss ? .55 : .28);
           }
@@ -655,7 +644,7 @@ const Space = (() => {
           const mx = run.x + Math.cos(a) * r, my = run.y + Math.sin(a) * r;
           this.mountRecoil.set(key, 1);
           this.spawnFlare(mx, my, def.color, def.outer ? 12 : 9, .1);
-          this.spawnSparks(mx, my, a, .7, 3, def.color, 70, 165, 1.5, .16);
+          this.spawnSparks(mx, my, w.id === 'lance' ? a + Math.PI / 2 : a, .7, 3, def.color, 70, 165, 1.5, .16);
         }
         this.prevWeaponCd.set(key, w.cooldown);
         const rec = this.mountRecoil.get(key) || 0;
@@ -664,7 +653,6 @@ const Space = (() => {
 
       // Player damage.
       if (run.hp < this.prevHp - .01) {
-        summary.hurt = true;
         this.hurtFlash = 1;
         this.kickCamera(Math.random() - .5, Math.random() - .5, 11);
         this.spawnRing(run.x, run.y, '#ff6961', s.core * 3.8, 3.5, .34);
@@ -679,7 +667,7 @@ const Space = (() => {
           // Vacuum wind particles pulling inward
           if (Math.random() < .85) {
             const a = Math.random() * tau, r = run.collapse.radius * (.75 + Math.random() * .3);
-            this.spawnSparks(run.x + Math.cos(a) * r, run.y + Math.sin(a) * r, a + Math.PI, .3, 1, run.core.color, 210, 340, 2, .22);
+            this.spawnSparks(run.collapse.x + Math.cos(a) * r, run.collapse.y + Math.sin(a) * r, a + Math.PI, .3, 1, run.core.color, 210, 340, 2, .22);
           }
         } else if (!this.prevCollapseFired) {
           summary.collapseBoom = true;
@@ -694,11 +682,11 @@ const Space = (() => {
         this.prevCollapseFired = false;
       }
 
-      this.stepFx(dt);
+      this.stepFx(dt, run.collapse);
       return summary;
     }
 
-    stepFx(dt) {
+    stepFx(dt, collapse) {
       const kDecay = Math.exp(-14 * dt);
       this.kickX *= kDecay; this.kickY *= kDecay;
       this.zoomBoost *= Math.exp(-7 * dt);
@@ -706,10 +694,19 @@ const Space = (() => {
       this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3.2);
       this.collapseFlash = Math.max(0, this.collapseFlash - dt * 4.5);
 
+      const pull = collapse && !collapse.fired ? 1 - Math.exp(-18 * dt) : 0;
       for (const p of this.particles) {
         p.age += dt;
         const drag = Math.exp(-p.drag * dt);
         p.vx *= drag; p.vy *= drag;
+        if (pull) {
+          const dx = collapse.x - p.x, dy = collapse.y - p.y, distance = Math.hypot(dx, dy);
+          if (distance < collapse.radius) {
+            const speed = Math.min(15, 520 / Math.max(1, distance));
+            p.vx += (dx * speed - p.vx) * pull;
+            p.vy += (dy * speed - p.vy) * pull;
+          }
+        }
         p.x += p.vx * dt; p.y += p.vy * dt;
         if (p.spin) p.rot += p.spin * dt;
       }
@@ -884,8 +881,9 @@ const Space = (() => {
       for (const w of run.weapons) {
         const def = Catalog.weapons[w.id], a = (def.outer ? run.outerAngle : run.angle) + w.slot * tau / 6;
         const rec = this.mountRecoil.get(w.id + ':' + w.slot) || 0;
-        const r = s.core + (def.outer ? 37 : 12) - rec * 4.5;
-        c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r); c.rotate(a);
+        const r = s.core + (def.outer ? 37 : 12);
+        c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r);
+        c.rotate(w.id === 'lance' ? a + Math.PI / 2 : a); c.translate(-rec * 4.5, 0);
         c.fillStyle = rec > .5 ? '#fff8e8' : def.color;
         const sc = 1 + rec * .35; c.scale(sc, sc);
         path(c, [5.8, 0, -3, 2.8, -1, 0, -3, -2.8], true); c.fill(); c.restore();
@@ -1090,6 +1088,7 @@ const Space = (() => {
       c.restore();
     }
     effect(c, f, run) {
+      if (f.age < 0) return;
       const p = f.age / f.life;
       c.save(); c.globalAlpha = Math.max(0, 1 - p); c.strokeStyle = f.color; c.fillStyle = f.color;
       if (f.kind === 'label') {
@@ -1125,11 +1124,12 @@ const Space = (() => {
           ellipse(c, x, y, 6 + p * 9, 14 + p * 9, Math.atan2(f.y2 - f.y, f.x2 - f.x));
         }
       } else if (f.kind === 'infall') {
-        const base = Math.max(25, Math.hypot(f.x - run.x, f.y - run.y));
+        const center = f.anchor || run;
+        const base = Math.max(25, Math.hypot(f.x - center.x, f.y - center.y));
         for (let i = 0; i < 5; i++) {
           const a = f.angle + i * .22 + p * 4.2, r = base * (1 - .84 * p) + i * 2;
           c.strokeStyle = i % 2 ? f.color : '#ffd693'; c.lineWidth = i % 2 ? 1.5 : 2.1;
-          ellipse(c, run.x, run.y, r, r * .8, -.2, a, a + .32 + .55 * p);
+          ellipse(c, center.x, center.y, r, r * .8, -.2, a, a + .32 + .55 * p);
         }
       } else if (f.kind === 'burst') {
         c.lineWidth = 1.8;
@@ -1152,6 +1152,9 @@ const Space = (() => {
         c.lineTo(f.x2, f.y2);
         c.strokeStyle = f.color + '72'; c.lineWidth = f.kind === 'lance' ? 14 * (1 - p) + 3.5 : 5.5; c.stroke();
         c.lineWidth = f.kind === 'lance' ? 3.2 : 1.7; c.strokeStyle = f.kind === 'tether' ? f.color : '#f2fdff'; c.stroke();
+        if (f.kind === 'bolt') {
+          c.fillStyle = '#d9ffff'; circle(c, f.x2, f.y2, 2 + 4 * (1 - p));
+        }
         if (f.kind === 'tether') for (let i = 0; i < 3; i++) {
           const k = (i / 3 + 1 - p) % 1; circle(c, f.x + dx * k, f.y + dy * k, 2.3);
         }
@@ -1242,6 +1245,8 @@ const Space = (() => {
       for (const e of run.enemies) {
         if (Math.abs(e.x - cx) * scale < w / 2 + 85 && Math.abs(e.y - cy) * scale < h / 2 + 85) this.enemy(c, e);
       }
+      // Keep a destroyed ship visible until its lightning contact arrives.
+      for (const f of run.effects) if (f.age < 0 && f.victim) this.enemy(c, f.victim);
       this.player(c, run, s);
       c.globalCompositeOperation = 'lighter';
       for (const p of run.shots) {
@@ -1322,8 +1327,8 @@ const Space = (() => {
         c.fillStyle = g; c.fillRect(0, 0, w, h);
       }
       if (stick) {
-        c.strokeStyle = '#ffffff58'; c.lineWidth = 1.4; circle(c, stick.x, stick.y, 35, false);
-        c.fillStyle = '#f4b56396'; circle(c, stick.x + stick.mx * 28, stick.y + stick.my * 28, 10);
+        c.strokeStyle = '#ffffff58'; c.lineWidth = 1.4; circle(c, stick.x, stick.y, stick.radius, false);
+        c.fillStyle = '#f4b56396'; circle(c, stick.x + stick.mx * stick.radius * .8, stick.y + stick.my * stick.radius * .8, 10);
       }
     }
   }

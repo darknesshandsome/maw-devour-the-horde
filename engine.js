@@ -4,6 +4,8 @@ const MAW = ((catalog, disk, i18n) => {
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
   const xpNeeded = level => 10+5*level+level*level;
   const CHAIN = { goal:6, window:3.2, charge:.45, cooldown:3 };
+  const BLINK_BUFFER = .08;
+  const OPENING_DURATION = 45;
   const DASH = { knight:{ speed:440, duration:.62, warning:.75 }, charger:{ speed:305, duration:.62, warning:.65 } };
   const NOVA = { warning:1.2, gap:.49, speed:215, width:7, reach:365, damage:18 };
   const SLAM_RADIUS=315;
@@ -26,19 +28,22 @@ const MAW = ((catalog, disk, i18n) => {
       this.chain=0; this.chainUntil=0; this.collapse=null; this.collapseReady=0; this.collapses=0;
       this.bossWaves=[];
       this.facingX=1; this.facingY=0; this.blinkReady=0; this.activeReady=0; this.recoilReady=0;
+      this.bufferedBlink=null;
       this.shredBoostUntil=0; this.speedBoostUntil=0; this.overdriveUntil=0; this.siphonUntil=0; this.magnetBoostUntil=0; this.frenzyUntil=0;
       this.anomaly=null; this.nextAnomaly=95; this.nextEndlessBoss=660; this.nextEndlessBreach=630;
       this.spawnCredit=0; this.nextElite=150; this.nextPulse=165;
       this.surgeEnd=0; this.surgeFactor=1; this.meteorsLeft=0; this.nextMeteor=360;
-      this.nextFleet=0; this.fronts=[]; this.breach=null; this.bountyDM=0; this.salvageUntil=0;
+      this.nextFleet=3; this.fronts=[]; this.breach=null; this.bountyDM=0; this.salvageUntil=0;
       this.bestVolley=0; this.volleyUntil=0; this.intakeMass=0; this.intakeUntil=0;
       this.shake=0; this.banner=null;
       this.core.starters.forEach((id,i) => this.addWeapon(id,i*3));
       this.syncSynergies(true);
-      // A nearby feeding trail lets a new player see the first orbit from spawn, with immediate foes prowling outside.
+      // Leave the asteroid trail to the right open between the two nearest wings.
       for (const [dx,dy] of [[52,-16],[113,-38],[168,-50],[216,-39],[253,-10],[269,34],[-145,85]]) this.spawn('asteroid',this.x+dx,this.y+dy);
       for (let i=0; i<22; i++) this.spawn(i%5===0 ? 'asteroid' : 'drifter');
-      this.spawnGroup('swarmer',6);
+      for (const [angle,distance,count] of [[-1.35,150,9],[1.4,170,11],[3.05,195,14]]) {
+        this.launchFleet(this.entry(angle+(this.random()-.5)*.24,distance,85),count,false);
+      }
     }
 
     stats() {
@@ -121,6 +126,7 @@ const MAW = ((catalog, disk, i18n) => {
       const x=clamp(oldX+120*mx/length,b.left+r,b.right-r), y=clamp(oldY+120*my/length,b.top+r,b.bottom-r);
       if (Math.hypot(x-oldX,y-oldY)<1) return false;
       this.x=x; this.y=y;
+      this.bufferedBlink=null;
       this.blinkReady=this.time+3; this.activeReady=this.blinkReady;
       this.invulnerable=Math.max(this.invulnerable,.18);
       this.fx('warp',oldX,oldY,{ x2:this.x,y2:this.y,color:this.core.color,life:.36 });
@@ -134,12 +140,21 @@ const MAW = ((catalog, disk, i18n) => {
       return { name, remaining: Math.max(0, readyAt - this.time), max: cd };
     }
 
+    get acceptsActiveInput() {
+      const readyAt = this.coreId==='wormhole' ? this.blinkReady-BLINK_BUFFER : this.activeReady;
+      return this.phase==='running' && this.time>=readyAt;
+    }
+
     triggerActive(mx=this.facingX,my=this.facingY) {
+      if (!this.acceptsActiveInput) return false;
       const aimLen = Math.hypot(mx, my);
       if (aimLen < .001) { mx = this.facingX; my = this.facingY; }
       if (Math.hypot(mx, my) < .001) { mx = 1; my = 0; }
-      if (this.coreId==='wormhole') return this.blink(mx,my);
-      if (this.phase!=='running' || this.time<this.activeReady) return false;
+      if (this.coreId==='wormhole') {
+        if (this.time>=this.blinkReady) return this.blink(mx,my);
+        this.bufferedBlink ??= { mx, my };
+        return false;
+      }
       const s=this.stats(), b=this.bounds(), col=this.core.color, cd=this.core.active?.cd || 6;
       this.activeReady=this.time+cd;
       switch (this.coreId) {
@@ -182,7 +197,7 @@ const MAW = ((catalog, disk, i18n) => {
               const e=this.enemies[i];
               if (e.dead || e.phased || hitSet.has(e.id)) continue;
               const ex=e.x-this.x, ey=e.y-this.y, along=ex*bx+ey*by;
-              if (along>=0 && along<=reach && Math.abs(ex*by-ey*bx)<e.r+14) { hitSet.add(e.id); this.hit(e,dmg); }
+              if (along>=0 && along<=reach && Math.abs(ex*by-ey*bx)<e.r+14) { hitSet.add(e.id); this.hit(e,dmg,false,Math.atan2(by,bx)); }
             }
           }
           this.shake=Math.max(this.shake,.24);
@@ -209,9 +224,8 @@ const MAW = ((catalog, disk, i18n) => {
             const e=disk.nearest(this,sx,sy,n ? 175 : 310,used);
             if (!e) break;
             used.add(e.id);
-            this.fx('bolt',sx,sy,{ x2:e.x, y2:e.y, color:col, life:.24 });
+            this.arcHit(sx,sy,e,26+s.shred*1.5,col,n,.24);
             sx=e.x; sy=e.y;
-            this.hit(e,26+s.shred*1.5);
           }
           this.shake=Math.max(this.shake,.18);
           break;
@@ -264,11 +278,19 @@ const MAW = ((catalog, disk, i18n) => {
       return true;
     }
 
-    signal(sound) { if (this.sounds.length < 24) this.sounds.push(sound); }
+    signal(sound) {
+      if (this.sounds.length>=24) {
+        if (sound!=='inversion' && sound!=='impact') return;
+        const expendable=this.sounds.findIndex(s => s!=='inversion' && s!=='impact');
+        if (expendable<0) return;
+        this.sounds.splice(expendable,1);
+      }
+      this.sounds.push(sound);
+    }
     announce(title, sub='', boss='') { this.banner={ title, sub, boss, until:this.time+(boss ? 5 : 3.4) }; }
     fx(kind,x,y,options) {
       if (this.effects.length >= 180) this.effects.shift();
-      this.effects.push({ kind,x,y,...options,age:0 });
+      this.effects.push({ kind,x,y,age:0,...options });
     }
 
     spawn(type,x,y,elite=false) {
@@ -319,6 +341,7 @@ const MAW = ((catalog, disk, i18n) => {
     launchFleet(front,count,assault) {
       const dx=Math.cos(front.a), dy=Math.sin(front.a), columns=assault ? 7 : 10;
       const armed=this.waveTime>=300;
+      const scouts=!assault && this.time<OPENING_DURATION;
       for (let i=0;i<count;i++) {
         const row=Math.floor(i/columns), width=Math.min(columns,count-row*columns);
         const side=(i%columns-(width-1)/2)*18, depth=row*21+(assault ? Math.abs(side)*.60 : -side*side*.002);
@@ -331,6 +354,7 @@ const MAW = ((catalog, disk, i18n) => {
         const e=this.spawn(type,x,y);
         if (!e) break;
         e.speed*=1.16;
+        if (scouts) e.damage/=3;
         if (type==='swarmer' || type==='drifter') e.mass=1;
       }
     }
@@ -338,7 +362,9 @@ const MAW = ((catalog, disk, i18n) => {
     pincer(count) {
       if (this.fronts.length) return;
       const a=Math.atan2(this.facingY,this.facingX)+(this.random()-.5);
-      const left=this.entry(a-1.16,322,85), right=this.entry(a+1.16,322,85,left);
+      const leftHeading=a-1.16, initialLeft=this.entry(leftHeading,322,85);
+      const right=this.entry(a+1.16,322,85,initialLeft);
+      const left=this.entry(leftHeading,322,85,right);
       for (const entry of [left,right]) this.fronts.push({...entry,count,at:this.time+FLEET.warning,launched:false,hit:false});
     }
 
@@ -355,12 +381,24 @@ const MAW = ((catalog, disk, i18n) => {
         }
       }
       if (this.fronts.length) this.fronts=this.fronts.filter(f=>(this.time-f.at)*FLEET.speed<FLEET.reach);
-      if (minute<3 || this.time<this.nextFleet) return;
-      this.nextFleet=this.time+(minute>=6 ? .7 : .85);
-      let nearby=0, crowdX=0, crowdY=0;
+      const opening=this.time<OPENING_DURATION && minute<3;
+      if ((!opening && minute<3) || this.time<this.nextFleet) return;
+      this.nextFleet=this.time+(opening ? 1.6 : minute>=6 ? .7 : .85);
+      const radius=opening ? 280 : 425;
+      let nearby=0, ahead=0, crowdX=0, crowdY=0;
       for (const e of this.enemies) {
         const dx=e.x-this.x, dy=e.y-this.y;
-        if (!e.dead && e.type!=='asteroid' && dx*dx+dy*dy<425**2) { nearby++; crowdX+=dx; crowdY+=dy; }
+        if (e.dead || e.type==='asteroid' || dx*dx+dy*dy>=radius*radius) continue;
+        nearby++; crowdX+=dx; crowdY+=dy;
+        if (opening && dx*this.facingX+dy*this.facingY>=0) ahead++;
+      }
+      if (opening) {
+        const count=Math.min(10,34-nearby,18-ahead);
+        if (count<=0) return;
+        const side=this.random()<.5 ? -1 : 1;
+        const heading=Math.atan2(this.facingY,this.facingX)+side*(.65+this.random()*.65);
+        this.launchFleet(this.entry(heading,225+this.random()*25,85),count,false);
+        return;
       }
       const target=catalog.nearbyTargets[minute]+(this.waveTime>=570 ? 20 : 0);
       const count=Math.min(12+minute*2+(minute>=7 ? 8 : 0),target-nearby);
@@ -522,13 +560,14 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     chainSwallow() {
-      if (this.time<this.collapseReady) return;
+      if (this.time<this.collapseReady) return false;
       this.chain=this.time<this.chainUntil ? this.chain+1 : 1;
       this.chainUntil=this.time+CHAIN.window;
-      if (this.chain<this.chainGoal) return;
+      if (this.chain<this.chainGoal) return false;
       this.chain=0; this.collapses++; this.collapseReady=this.time+CHAIN.cooldown;
       this.collapse={ x:this.x, y:this.y, radius:clamp(this.stats().pull*1.48,150,350), age:0, fired:false };
       this.signal('inversion');
+      return true;
     }
 
     updateCollapse(dt,s) {
@@ -539,11 +578,16 @@ const MAW = ((catalog, disk, i18n) => {
       if (!c.fired) {
         for (const e of this.enemies) {
           if (e.dead || e.phased) continue;
-          const dx=c.x-e.x, dy=c.y-e.y, d=Math.hypot(dx,dy);
-          if (d<1 || d>c.radius) continue;
-          const shift=Math.min(d,(e.boss ? 24 : e.type==='husk' ? 72 : 195)*dt)/d;
-          e.x+=dx*shift; e.y+=dy*shift;
-          if (c.age>=CHAIN.charge) { e.slow=Math.max(e.slow,.75); this.hit(e,22+s.shred*1.2); }
+          const dx=e.x-c.x, dy=e.y-c.y, d=Math.hypot(dx,dy);
+          if (d>c.radius) continue;
+          if (d>=1) {
+            const shift=Math.min(d,(e.boss ? 24 : e.type==='husk' ? 72 : 195)*dt)/d;
+            e.x-=dx*shift; e.y-=dy*shift;
+          }
+          if (c.age>=CHAIN.charge) {
+            e.slow=Math.max(e.slow,.75);
+            this.hit(e,22+s.shred*1.2,false,Math.atan2(dy,dx));
+          }
         }
         if (c.age>=CHAIN.charge) {
           c.fired=true; this.shake=Math.max(this.shake,.28); this.signal('impact');
@@ -574,7 +618,7 @@ const MAW = ((catalog, disk, i18n) => {
       }
     }
 
-    kill(e, swallowed) {
+    kill(e, swallowed, delay=0) {
       if (e.dead) return;
       e.dead=true; this.kills++;
       if (e===this.breach?.target) {
@@ -583,7 +627,10 @@ const MAW = ((catalog, disk, i18n) => {
         this.fx('pulse',e.x,e.y,{radius:125,color:e.color,life:.65});
         this.signal('bossDown'); this.breach=null;
       }
-      this.fx('burst',e.x,e.y,{ color:swallowed ? '#ffc56c' : e.color,life:.45,seed:e.seed });
+      this.fx('burst',e.x,e.y,{ color:swallowed ? '#ffc56c' : e.color,life:.45,seed:e.seed,age:-delay,
+        victim:delay && !e.boss && !e.elite ? e : null });
+      e.wasSwallowed=Boolean(swallowed);
+      e.deathDelay=delay;
       if (e.boss) {
         this.bossKills++; this.rerolls++;
         this.drop(e.x,e.y,e.mass+(e.type === 'knight' ? xpNeeded(this.level) : 0));
@@ -591,27 +638,40 @@ const MAW = ((catalog, disk, i18n) => {
         this.shake=.45; this.signal('bossDown');
       } else if (swallowed) {
         this.feed(e.mass);
-        this.chainSwallow();
-        this.fx('infall',e.x,e.y,{ color:e.color, seed:e.seed, angle:Math.atan2(e.y-this.y,e.x-this.x), life:.42 });
+        const collapsed=this.chainSwallow();
+        this.fx('infall',e.x,e.y,{ color:e.color, seed:e.seed, angle:Math.atan2(e.y-this.y,e.x-this.x),
+          anchor:collapsed ? this.collapse : null, life:.42 });
         if (this.time>=this.intakeUntil) { this.intakeMass=0; this.intakeUntil=this.time+.26; }
         this.intakeMass+=e.mass;
-        this.shake=Math.max(this.shake,.1); this.signal('eat');
+        this.shake=Math.max(this.shake,.1);
+        if (!collapsed) this.signal({ id:'eat', chain:this.chain });
       } else this.drop(e.x,e.y,e.mass*.5);
       if (e.elite) this.drop(e.x,e.y,10);
       if (e.type === 'splitter') this.spawnGroup('swarmer',3,e.x,e.y,32);
     }
 
-    hit(e,amount,shred=false) {
+    flashHit(e,amount,angle) {
+      e.flash=.12;
+      e.impact={ amount, angle:angle ?? Math.atan2(e.y-this.y,e.x-this.x) };
+    }
+
+    arcHit(x,y,e,amount,color,hop=0,life=.19) {
+      const delay=hop*.03, angle=Math.atan2(e.y-y,e.x-x);
+      this.fx('bolt',x,y,{ x2:e.x, y2:e.y, color, life, age:-delay, target:e, amount, angle });
+      this.hit(e,amount,false,angle,delay);
+    }
+
+    hit(e,amount,shred=false,angle,delay=0) {
       if (e.dead || e.phased) return;
       e.hp-=amount;
       if (!shred) {
-        e.flash=.12;
+        if (!delay) this.flashHit(e,amount,angle);
         if (amount>=3 && e.hp>0 && this.time>=(e.nextLabel||0)) {
-          this.fx('label',e.x,e.y-e.r,{ text:String(Math.round(amount)),color:'#e0eafd',life:.38 });
+          this.fx('label',e.x,e.y-e.r,{ text:String(Math.round(amount)),color:'#e0eafd',life:.38,age:-delay });
           e.nextLabel=this.time+.3;
         }
       }
-      if (e.hp <= 0) this.kill(e,shred);
+      if (e.hp <= 0) this.kill(e,shred,delay);
     }
 
     hurt(amount,knock=0,angle=0,contact=null) {
@@ -839,9 +899,14 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     step(dt,mx=0,my=0) {
-      if (this.phase !== 'running') return;
+      if (this.phase !== 'running') { this.bufferedBlink=null; return; }
       const before=this.time, killsBefore=this.kills;
       this.time=this.mode.endless ? this.time+dt : Math.min(this.mode.duration,this.time+dt);
+      if (this.bufferedBlink && this.time>=this.blinkReady) {
+        const aim=this.bufferedBlink;
+        this.bufferedBlink=null;
+        this.blink(aim.mx,aim.my);
+      }
       const s=this.stats(), b=this.bounds(), n=Math.max(1,Math.hypot(mx,my));
       if (mx || my) { this.facingX=mx/n; this.facingY=my/n; }
       this.x=clamp(this.x+mx/n*s.speed*dt,b.left+s.core,b.right-s.core);
@@ -871,7 +936,11 @@ const MAW = ((catalog, disk, i18n) => {
         this.fx('volley',this.x,this.y-s.core-20,{text:tr('volleyText', { n: volley }),color:'#ffe0a0',life:.82});
         this.volleyUntil=this.time+.85;
       }
-      for (const f of this.effects) f.age+=dt;
+      for (const f of this.effects) {
+        const beforeAge=f.age;
+        f.age+=dt;
+        if (f.kind==='bolt' && beforeAge<0 && f.age>=0 && !f.target.dead) this.flashHit(f.target,f.amount,f.angle);
+      }
       this.effects=this.effects.filter(f => f.age < f.life);
       if (this.hp <= 0) this.phase='lost';
       else if (!this.mode.endless && this.time >= this.mode.duration) { this.phase='won'; this.signal('win'); }

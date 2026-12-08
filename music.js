@@ -32,6 +32,7 @@ const AudioKit = (() => {
       this.noiseBuffer = null;
       this.lastSfx = {};
       this.lastFire = -1;
+      this.weaponDucked = false;
       this.droneOscs = null;
       this.droneGain = null;
       this.padNodes = [];
@@ -59,6 +60,9 @@ const AudioKit = (() => {
       this.sfxBus = ac.createGain();
       this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.42;
       this.sfxBus.connect(this.comp);
+      this.weaponBus = ac.createGain();
+      this.weaponBus.gain.value = this.weaponDucked ? .25 : 1;
+      this.weaponBus.connect(this.sfxBus);
 
       // Music bus. Its low-pass opens and closes between menu, combat and pause.
       this.musicMaster = ac.createGain();
@@ -126,6 +130,12 @@ const AudioKit = (() => {
       this.sfxMuted = Boolean(sfxMuted);
       this.musicMuted = Boolean(musicMuted);
       this.applyBusTargets();
+    }
+
+    setWeaponDucked(ducked) {
+      if (this.weaponDucked === ducked) return;
+      this.weaponDucked = ducked;
+      if (this.weaponBus) this.weaponBus.gain.setTargetAtTime(ducked ? .25 : 1, this.ac.currentTime, ducked ? .025 : .09);
     }
 
     setSuspended(hidden) {
@@ -404,7 +414,7 @@ const AudioKit = (() => {
 
     // ---------- Sound effects ----------
 
-    tone(from, to, length, volume, type = 'sine', delay = 0) {
+    tone(from, to, length, volume, type = 'sine', delay = 0, output = this.sfxBus) {
       if (!this.ac || this.sfxMuted) return;
       const start = this.ac.currentTime + delay;
       const o = this.ac.createOscillator(), g = this.ac.createGain();
@@ -414,12 +424,12 @@ const AudioKit = (() => {
       g.gain.setValueAtTime(0.0001, start);
       g.gain.exponentialRampToValueAtTime(volume, start + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, start + length);
-      o.connect(g); g.connect(this.sfxBus);
+      o.connect(g); g.connect(output);
       o.start(start); o.stop(start + length + 0.02);
       o.onended = () => { o.disconnect(); g.disconnect(); };
     }
 
-    noiseBurst(length, volume, filterType = 'bandpass', freq = 1400, q = 1.2, delay = 0) {
+    noiseBurst(length, volume, filterType = 'bandpass', freq = 1400, q = 1.2, delay = 0, output = this.sfxBus) {
       if (!this.ac || this.sfxMuted || !this.noiseBuffer) return;
       const start = this.ac.currentTime + delay;
       const src = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(), g = this.ac.createGain();
@@ -429,7 +439,7 @@ const AudioKit = (() => {
       g.gain.setValueAtTime(0.0001, start);
       g.gain.exponentialRampToValueAtTime(volume, start + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, start + length);
-      src.connect(f); f.connect(g); g.connect(this.sfxBus);
+      src.connect(f); f.connect(g); g.connect(output);
       src.start(start); src.stop(start + length + 0.02);
       src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
     }
@@ -472,8 +482,8 @@ const AudioKit = (() => {
       if (id === 'hit') {
         if (!allow('hit', 0.05)) return;
         const heavy = (meta.dmg || 0) >= 24;
-        this.tone((heavy ? 185 : 240) * jitter(), 62, heavy ? 0.075 : 0.048, heavy ? 0.14 : 0.08, 'triangle');
-        this.noiseBurst(heavy ? 0.042 : 0.025, heavy ? 0.12 : 0.065, 'bandpass', heavy ? 1600 : 2800, 1.8);
+        this.tone((heavy ? 185 : 240) * jitter(), 62, heavy ? 0.075 : 0.048, heavy ? 0.14 : 0.08, 'triangle', 0, this.weaponBus);
+        this.noiseBurst(heavy ? 0.042 : 0.025, heavy ? 0.12 : 0.065, 'bandpass', heavy ? 1600 : 2800, 1.8, 0, this.weaponBus);
         return;
       }
 
@@ -498,6 +508,7 @@ const AudioKit = (() => {
       }
 
       if (id === 'inversion') {
+        this.tone(EAT_SCALE[6], EAT_SCALE[6], .095, .18, 'triangle');
         this.tone(72, 460, 0.44, 0.2, 'sawtooth');
         this.tone(146.83, 587.33, 0.43, 0.12, 'triangle');
         this.noiseBurst(0.42, 0.11, 'bandpass', 650, 2.2);
@@ -506,6 +517,7 @@ const AudioKit = (() => {
 
       if (id === 'impact') {
         // Collapse detonation.
+        this.tone(360, 120, .05, .16, 'triangle');
         this.tone(130, 26, 0.56, 0.44, 'sine');
         this.tone(240, 48, 0.32, 0.22, 'sawtooth');
         this.noiseBurst(0.42, 0.36, 'lowpass', 2400, 0.8);
@@ -595,42 +607,44 @@ const AudioKit = (() => {
       if (now - this.lastFire < 0.042 || !allow('w_' + id, 0.14)) return;
       this.lastFire = now;
       const j = jitter();
+      const tone = (from,to,length,volume,type) => this.tone(from,to,length,volume,type,0,this.weaponBus);
+      const noise = (length,volume,type,freq,q) => this.noiseBurst(length,volume,type,freq,q,0,this.weaponBus);
       switch (id) {
         case 'spark':
-          this.tone(360 * j, 96, 0.065, 0.095, 'sawtooth');
-          this.noiseBurst(0.028, 0.06, 'bandpass', 2400, 1.5);
+          tone(360 * j, 96, 0.065, 0.095, 'sawtooth');
+          noise(0.028, 0.06, 'bandpass', 2400, 1.5);
           break;
         case 'shard':
-          this.tone(1280 * j, 520, 0.06, 0.085, 'triangle');
-          this.noiseBurst(0.024, 0.05, 'highpass', 4200, 1.2);
+          tone(1280 * j, 520, 0.06, 0.085, 'triangle');
+          noise(0.024, 0.05, 'highpass', 4200, 1.2);
           break;
         case 'lance':
-          this.tone(760 * j, 130, 0.18, 0.11, 'sawtooth');
-          this.tone(1480 * j, 420, 0.14, 0.06, 'sine');
-          this.noiseBurst(0.08, 0.09, 'bandpass', 1800, 1.2);
+          tone(760 * j, 130, 0.18, 0.11, 'sawtooth');
+          tone(1480 * j, 420, 0.14, 0.06, 'sine');
+          noise(0.08, 0.09, 'bandpass', 1800, 1.2);
           break;
         case 'arc':
-          this.tone(980 * j, 190, 0.08, 0.085, 'square');
-          this.noiseBurst(0.055, 0.095, 'highpass', 3200, 1.6);
+          tone(980 * j, 190, 0.08, 0.085, 'square');
+          noise(0.055, 0.095, 'highpass', 3200, 1.6);
           break;
         case 'pulse':
-          this.tone(132 * j, 34, 0.28, 0.26, 'sine');
-          this.tone(220 * j, 68, 0.16, 0.1, 'triangle');
-          this.noiseBurst(0.14, 0.12, 'lowpass', 850, 1.1);
+          tone(132 * j, 34, 0.28, 0.26, 'sine');
+          tone(220 * j, 68, 0.16, 0.1, 'triangle');
+          noise(0.14, 0.12, 'lowpass', 850, 1.1);
           break;
         case 'nova':
-          this.tone(185 * j, 46, 0.2, 0.17, 'sine');
-          this.noiseBurst(0.11, 0.13, 'bandpass', 1400, 1);
+          tone(185 * j, 46, 0.2, 0.17, 'sine');
+          noise(0.11, 0.13, 'bandpass', 1400, 1);
           break;
         case 'comet':
-          this.tone(520 * j, 62, 0.28, 0.15, 'triangle');
-          this.noiseBurst(0.16, 0.14, 'lowpass', 1200, 0.9);
+          tone(520 * j, 62, 0.28, 0.15, 'triangle');
+          noise(0.16, 0.14, 'lowpass', 1200, 0.9);
           break;
         case 'tether':
-          this.tone(255 * j, 196, 0.15, 0.065, 'sine');
+          tone(255 * j, 196, 0.15, 0.065, 'sine');
           break;
         case 'mine':
-          this.tone(185 * j, 265, 0.09, 0.08, 'triangle');
+          tone(185 * j, 265, 0.09, 0.08, 'triangle');
           break;
       }
     }

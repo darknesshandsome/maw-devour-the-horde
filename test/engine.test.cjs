@@ -109,6 +109,80 @@ test('wormhole blinks along the last input, respects the wall, cooldown and paus
   assert.equal(quietRun().blink(),false);
 });
 
+test('wormhole buffers one aimed blink in the final 80 ms and cancels it on pause',() => {
+  const g=quietRun('wormhole');
+  assert.equal(g.triggerActive(1,0),true);
+  g.time=g.blinkReady-.081;
+  assert.equal(g.acceptsActiveInput,false);
+  g.triggerActive(1,0);
+  assert.equal(g.bufferedBlink,null);
+
+  g.time=g.blinkReady-.08;
+  assert.equal(g.acceptsActiveInput,true);
+  g.time=g.blinkReady-.05;
+  const x=g.x, y=g.y;
+  g.triggerActive(0,-1);
+  g.triggerActive(-1,0);
+  step(g,2);
+  assert.equal(g.y,y);
+  step(g,2);
+  assert.equal(g.x,x); assert.equal(g.y,y-120);
+  assert.equal(g.bufferedBlink,null);
+  step(g,8);
+  assert.equal(g.sounds.filter(sound=>sound==='warp').length,2);
+
+  g.time=g.blinkReady-.05;
+  g.triggerActive(0,1);
+  g.phase='paused'; step(g,1); g.phase='running'; step(g,6);
+  assert.equal(g.y,y-120);
+  const pulsar=quietRun('pulsar');
+  pulsar.triggerActive(); pulsar.time=pulsar.activeReady-.04;
+  assert.equal(pulsar.acceptsActiveInput,false);
+});
+
+test('lance recoil follows the beam and arc contacts light in order while damage lands immediately',() => {
+  const lance=quietRun('neutron');
+  lance.addWeapon('lance',0); lance.weapons[0].cooldown=0;
+  const ship=lance.spawn('husk',lance.x+lance.stats().core+12,lance.y+70);
+  disk.step(lance,0,lance.stats());
+  assert.equal(ship.impact.angle,Math.PI/2);
+
+  const g=quietRun('magnetar');
+  g.addWeapon('arc',0); g.weapons[0].cooldown=0;
+  const ships=[90,165,240].map(offset=>g.spawn('husk',g.x+offset,g.y));
+  disk.step(g,0,g.stats());
+  assert.ok(ships.every(e=>e.hp<e.maxHp));
+  assert.deepEqual(ships.map(e=>Boolean(e.impact)),[true,false,false]);
+  const arcs=g.effects.filter(f=>f.kind==='bolt');
+  assert.deepEqual(arcs.map(f=>f.target.id),ships.map(e=>e.id));
+  assert.equal(arcs[1].age,-.03); assert.equal(arcs[2].age,-.06);
+  step(g,2);
+  assert.deepEqual(ships.map(e=>Boolean(e.impact)),[true,true,false]);
+  step(g,2);
+  assert.ok(ships.every(e=>e.impact && e.flash>0));
+  const scout=g.spawn('drifter',g.x+200,g.y+40);
+  g.arcHit(g.x,g.y,scout,scout.hp,'#79dbff',2);
+  const burst=g.effects.find(f=>f.kind==='burst' && f.victim===scout);
+  assert.ok(scout.dead && burst.age<0);
+  step(g,4);
+  assert.ok(burst.age>=0);
+});
+
+test('a moving core leaves its sixth swallow at the blast site and both collapse sounds survive a crowded mix',() => {
+  const g=quietRun(), x=g.x, y=g.y;
+  for (let i=0;i<5;i++) g.kill(g.spawn('asteroid',x,y),true);
+  assert.deepEqual(g.sounds.map(s=>s.chain),[1,2,3,4,5]);
+  for (let i=0;i<24;i++) g.signal('spark');
+  g.kill(g.spawn('asteroid',x,y),true);
+  const trail=g.effects.filter(f=>f.kind==='infall').at(-1);
+  assert.equal(trail.anchor,g.collapse);
+  step(g,29,1,0);
+  assert.ok(g.x-x>60 && g.collapse.fired);
+  assert.deepEqual([trail.anchor.x,trail.anchor.y],[x,y]);
+  assert.equal(g.sounds.length,24);
+  assert.deepEqual(g.sounds.filter(s=>s==='inversion'||s==='impact'),['inversion','impact']);
+});
+
 test('magnetar reaches distant motes, neutron retaliates on its own cooldown',() => {
   for (const id of ['singularity','magnetar']) {
     const g=quietRun(id); g.motes=[{x:g.x+105,y:g.y,vx:0,vy:0,value:5,age:0}];
@@ -129,10 +203,13 @@ test('six consecutive swallows collapse once, clear nearby orbs and repair a whi
   for (let i=0;i<CHAIN.goal;i++) { swallow(); g.time+=.1; }
   assert.equal(g.collapses,1); swallow(); assert.equal(g.chain,0);
   const near=g.spawn('husk',g.x+110,g.y), far=g.spawn('husk',g.x+230,g.y);
+  const center=g.spawn('husk',g.x,g.y);
   g.hostileOrb(g.x+70,g.y,0,0,8); g.hostileOrb(g.x+220,g.y,0,0,8);
   g.phase='paused'; step(g,100); assert.equal(g.collapse.age,0); g.phase='running';
+  g.y+=90;
   for (let i=0;i<60;i++) g.updateCollapse(1/60,g.stats());
   assert.equal(g.hp,70); assert.equal(g.collapse,null); assert.ok(near.hp<near.maxHp && near.x<g.x+110);
+  assert.ok(center.hp<center.maxHp); assert.ok(Math.abs(near.impact.angle)<1e-8);
   assert.equal(far.hp,far.maxHp); assert.equal(g.hostile[0].life,0); assert.ok(g.hostile[1].life>0);
 });
 
@@ -164,6 +241,41 @@ test('an opening rift swallow gives full XP and leaves three seconds to move bef
   step(g,175,0,-1); assert.equal(g.phase,'running'); assert.equal(g.xp,24); assert.ok(g.y<900);
   assert.equal(g.blink(),true); step(g,7);
   assert.equal(g.phase,'draft'); assert.equal(g.xp,8);
+});
+
+test('all three openings put light ships on screen and leave the first feeding lane clear',() => {
+  for (const mode of Object.keys(catalog.modes)) {
+    const g=new Run('singularity',{},()=>.42,mode);
+    const enemies=g.enemies.filter(e=>e.damage>0);
+    const distance=e=>Math.hypot(e.x-g.x,e.y-g.y);
+    const center=enemies.filter(e=>Math.abs(e.x-g.x-14)<212 && Math.abs(e.y-g.y)<192);
+    assert.ok(center.length>=25 && enemies.filter(e=>distance(e)<180).length>=15,mode);
+    assert.ok(enemies.every(e=>distance(e)>=140));
+    assert.ok(!enemies.some(e=>distance(e)<185 && e.x>g.x && Math.abs(e.y-g.y)<35));
+    assert.ok(g.enemies.some(e=>e.type==='asteroid' && distance(e)<65));
+    const scouts=enemies.filter(e=>e.mass===1);
+    assert.ok(scouts.length>=30 && scouts.every(e=>e.damage<=3));
+    step(g,45);
+    assert.equal(g.hp,g.maxHp);
+  }
+});
+
+test('opening reinforcements reach the flight path after a clear, with limits on time and crowd size',() => {
+  const g=quietRun();
+  g.facingX=0; g.facingY=-1; g.time=3;
+  for (let i=0;i<14;i++) g.spawn('drifter',g.x+i,g.y+165);
+  g.fleets(0,1/60);
+  const wing=g.enemies.slice(14);
+  assert.equal(wing.length,10);
+  assert.ok(wing.every(e=>Math.hypot(e.x-g.x,e.y-g.y)>200));
+  assert.ok(wing.filter(e=>e.y<g.y).length>=8);
+  g.time=4; g.fleets(0,1/60); assert.equal(g.enemies.length,24);
+
+  g.enemies=[];
+  for (let i=0;i<34;i++) g.spawn('drifter',g.x+i,g.y+165);
+  g.time=5; g.fleets(0,1/60); assert.equal(g.enemies.length,34);
+  g.enemies=[]; g.time=7; g.fleets(0,1/60); assert.equal(g.enemies.length,10);
+  g.enemies=[]; g.time=45; g.fleets(0,1/60); assert.equal(g.enemies.length,0);
 });
 
 test('dense projectile buckets match a sparse volley at cell boundaries and index same-frame splitter children',() => {

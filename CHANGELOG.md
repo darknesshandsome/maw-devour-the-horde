@@ -4,6 +4,20 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.4.1 · 2026-12-08
+
+**开局舰队**
+
+- 三种航程的开场敌舰从 23 艘增至 51 艘。三支轻舰编队分布在星核周围，右手边的近处陨石留给玩家起步。每艘轻舰只携带 1 点质量，碰撞造成 2 或 3 点伤害。
+- 第 3 秒起，到第 45 秒前，每隔 1.6 秒检查一次附近和航向前方的敌舰数量。有空位时，最多 10 艘轻舰从侧前方接近。地图角落里的两路夹击也会拉开距离。
+
+**操作与战斗反馈**
+
+- 虫洞折跃可以提前 80 毫秒按下，冷却结束时按第一次输入的方向发动。触屏摇杆长拖后，往回拨一小段就能反向。手机端也扩大了小按钮的触控范围，切换星核时出航按钮更稳定。
+- 第六次连吞触发坍缩后，碎片向触发点聚拢，星核飞走也能在原处引爆。爆发前普通武器音量短暂降低，爆心的敌舰现在也会受到伤害。
+- 光子长矛的命中火花和舰体后仰沿光束方向展开。等离子电弧每隔 30 毫秒点亮下一艘敌舰，伤害即时结算，被击毁的轻舰会在电弧抵达时碎裂。
+- 普通连杀时可以持续走位。坍缩和击破首领分别保留 55 和 85 毫秒的短暂停顿，开启系统的「减少动态效果」时会跳过这两种停顿。
+
 ## 0.4.0 · 2026-12-07
 
 这一版把项目明确标为试玩版，并整理了游戏内文案和仓库。
@@ -70,6 +84,20 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.4.1 · December 8, 2026
+
+**Opening fleets**
+
+- All three modes now start with 51 enemy ships, up from 23. Three light wings gather around the core, leaving the nearby asteroids to your right open for a first swallow. Each scout carries 1 mass and deals 2 or 3 contact damage.
+- From 3 seconds until the 45-second mark, the game checks nearby and forward enemy counts every 1.6 seconds. Up to 10 scouts approach from a forward flank when there is room. Pincer wings also keep their lanes apart at arena corners.
+
+**Controls and combat feedback**
+
+- Press Wormhole's blink up to 80 milliseconds before it recharges. It fires in the direction of that first input. On touchscreens, a short pull back reverses a long drag. Small buttons have larger touch targets, and the launch button stays steadier when browsing cores on a phone.
+- On the sixth swallow, debris converges on the collapse point even as you fly away. Ordinary weapon sounds dip before the blast, and ships at the exact center now take damage.
+- Photon Lance sparks and ship recoil follow the beam. Plasma Arc lights up the next ship every 30 milliseconds. Damage lands immediately, and destroyed scouts break apart when the arc reaches them.
+- You can keep moving through ordinary multikills. A collapse pauses the action for 55 milliseconds and a boss defeat for 85. The system's reduced-motion setting skips both pauses.
 
 ### 0.4.0 · December 7, 2026
 

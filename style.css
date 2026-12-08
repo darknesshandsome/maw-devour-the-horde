@@ -295,7 +295,7 @@ body[data-lang="en"] .title-subline { letter-spacing: 0.06em; }
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.3s;
 }
 
-.dossier-active { margin-top: 1.15rem; min-height: calc(1.5rem + 0.875rem * 1.55 * var(--detail-lines)); }
+.dossier-active { margin-top: 1.15rem; min-height: calc(1.6rem + 0.875rem * 1.55 * var(--detail-lines)); }
 .active-head { display: flex; align-items: baseline; gap: 0.75rem; }
 .active-head strong { font-family: var(--label); font-size: 0.95rem; font-weight: 700; }
 .active-head span { font-family: var(--label); font-size: 0.8rem; color: var(--ink-3); }
@@ -971,6 +971,12 @@ a.primary-btn, a.ghost { text-decoration: none; }
   .keyboard-hints, .launch-key, .blink-key, .card-key { display: none; }
   .touch-hint { display: block; }
   .launch { justify-content: center; }
+  /* Icon-only controls keep their footprint but gain a thumb-sized hit area.
+     The language pair sits flush, so it only grows vertically. */
+  .tool-btn.icon-only-sm, .lang-btn, .sq-btn { position: relative; }
+  .tool-btn.icon-only-sm::after { content: ""; position: absolute; inset: -0.5rem -0.7rem; }
+  .lang-btn::after { content: ""; position: absolute; inset: -0.5rem 0; }
+  .sq-btn::after { content: ""; position: absolute; inset: -0.35rem 0; }
 }
 
 @media (max-width: 780px) {
@@ -1066,6 +1072,10 @@ a.primary-btn, a.ghost { text-decoration: none; }
 }
 
 @media (max-width: 480px) {
+  /* Core blurbs wrap unevenly at phone widths; reserve both lines so the
+     flight tabs and launch button stay put while browsing cores. */
+  :root { --detail-lines: 2; }
+
   .vitals { top: 5.6rem; }
   .vitals::before { inset: -1.2rem -3rem -1.8rem -2rem; }
   .clock-cluster { top: 0.75rem; }

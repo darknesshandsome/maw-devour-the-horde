@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **当前是试玩版（Demo v0.4.0），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+> **当前是试玩版（Demo v0.4.1），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
 >
-> **Demo v0.4.0 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
+> **Demo v0.4.1 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -57,9 +57,10 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 | 标准生存 | 裂隙速攻 | 无尽深渊 | 星域事件 |
 | --- | --- | --- | --- |
+| 00:00 | 00:00 | 00:00 | 三支轻舰编队入场，可以先吞噬右手边的近处陨石 |
 | 00:45 | 00:13.5 | 00:45 | 第一波蜂群涌动 |
 | 02:45 | 00:49.5 | 02:45 | 第一次两翼夹击，横移避开两条红色炮线 |
-| 03:00 | 00:54 | 03:00 | 舰群开始根据玩家周围的存活敌人数增援 |
+| 03:00 | 00:54 | 03:00 | 主力舰队开始根据玩家周围的存活敌人数增援 |
 | 03:30 | 01:03 | 03:30 | 第一枚悬赏信标，运输舰价值 8 DM |
 | 04:30 | 01:21 | 04:30 | 脉冲骑士登场，横向移出冲锋轨迹 |
 | 06:00 | 01:48 | 06:00 | 外环解锁，陨石开始落下 |
@@ -179,9 +180,10 @@ In **Survival**, hold out for 10 minutes to win. **Rift Blitz** fits the run int
 
 | Survival | Rift Blitz | Endless | Sector event |
 | --- | --- | --- | --- |
+| 00:00 | 00:00 | 00:00 | Three light wings are already in view. Follow the nearby asteroids to your right to start feeding. |
 | 00:45 | 00:13.5 | 00:45 | The first Swarm Surge arrives. |
 | 02:45 | 00:49.5 | 02:45 | The first Pincer Assault begins. Move sideways out of the two red firing lanes. |
-| 03:00 | 00:54 | 03:00 | The fleet starts sending reinforcements based on how many enemies are still alive near you. |
+| 03:00 | 00:54 | 03:00 | The main fleet starts sending reinforcements based on how many enemies are still alive near you. |
 | 03:30 | 01:03 | 03:30 | The first bounty beacon appears. The courier is worth 8 Dark Matter (DM). |
 | 04:30 | 01:21 | 04:30 | The Pulse Knight arrives. Strafe out of its charge path. |
 | 06:00 | 01:48 | 06:00 | The outer ring unlocks and meteors start falling. |

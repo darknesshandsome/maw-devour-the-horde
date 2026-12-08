@@ -321,8 +321,13 @@
   applyStaticI18n();
   menuState();
 
-  function dialogShow(kind, html) {
+  function clearInput() {
     keys.clear(); stick = null;
+    if (run) run.bufferedBlink = null;
+  }
+
+  function dialogShow(kind, html) {
+    clearInput();
     syncMusicState();
     dialog.dataset.kind = kind;
     content.innerHTML = html;
@@ -490,6 +495,8 @@
   }
 
   function updateHud(force = false) {
+    // The blink buffer is shorter than two HUD updates.
+    el('blink-action').toggleAttribute('disabled', !run.acceptsActiveInput);
     const tick = Math.floor(run.time * 15);
     if (!force && tick === hudTick) return;
     hudTick = tick;
@@ -561,7 +568,6 @@
     el('blink-action').hidden = false;
     const act = run.activeStatus();
     const actReady = act.remaining <= 0 && run.phase === 'running';
-    el('blink-action').disabled = !actReady;
     el('blink-action').classList.toggle('is-ready', actReady);
     el('blink-label').textContent = act.remaining ? act.name + ' ' + Math.max(.1, act.remaining).toFixed(1) + 's' : act.name;
     el('blink-cd').style.transform = 'scaleX(' + (act.remaining / act.max) + ')';
@@ -797,6 +803,16 @@
   function clearFrame() { if (frameId) cancelAnimationFrame(frameId); frameId = 0; lastStamp = 0; accum = 0; hitstop = 0; }
   function schedule() { clearFrame(); frameId = requestAnimationFrame(frame); }
 
+  function playRunSounds() {
+    const c = run.collapse;
+    audio.setWeaponDucked(Boolean(c && !c.fired && c.age >= MAW.CHAIN.charge - .18));
+    for (const event of run.sounds) {
+      if (typeof event === 'string') audio.sfx(event);
+      else audio.sfx(event.id, event);
+    }
+    run.sounds.length = 0;
+  }
+
   function stepDamageTrails(realDt) {
     const curHpFrac = Math.max(0, run.hp / run.maxHp);
     if (hpTrail > curHpFrac) {
@@ -823,7 +839,7 @@
 
     if (hitstop > 0) {
       hitstop = Math.max(0, hitstop - realDt);
-      scene.stepFx(realDt * .38);
+      scene.stepFx(realDt * .38, run.collapse);
       stepDamageTrails(realDt);
       scene.draw(run, stick, save.shake);
       frameId = requestAnimationFrame(frame);
@@ -834,7 +850,7 @@
     const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (stick?.mx || 0);
     const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (stick?.my || 0);
 
-    let hitCount = 0, maxDmg = 0, killCount = 0, eliteKill = false, bossKill = false, collapseBoom = false, hurt = false;
+    let hitCount = 0, maxDmg = 0, killCount = 0, eliteKill = false, bossKill = false, collapseBoom = false;
     while (accum >= fixed && run.phase === 'running') {
       run.step(fixed, mx, my);
       const j = scene.sync(run, fixed);
@@ -844,21 +860,16 @@
       if (j.eliteKill) eliteKill = true;
       if (j.bossKill) bossKill = true;
       if (j.collapseBoom) collapseBoom = true;
-      if (j.hurt) hurt = true;
       accum -= fixed;
     }
 
-    for (const event of run.sounds) audio.sfx(event, { chain: run.chain });
-    run.sounds.length = 0;
+    playRunSounds();
     if (hitCount > 0) audio.sfx('hit', { dmg: maxDmg });
     if (killCount > 0 && !bossKill) audio.sfx('kill', { elite: eliteKill });
 
     if (!reduced) {
       if (bossKill) hitstop = Math.max(hitstop, .085);
       else if (collapseBoom) hitstop = Math.max(hitstop, .055);
-      else if (eliteKill) hitstop = Math.max(hitstop, .042);
-      else if (killCount >= 6) hitstop = Math.max(hitstop, .038);
-      else if (hurt) hitstop = Math.max(hitstop, .034);
     }
 
     stepDamageTrails(realDt);
@@ -876,7 +887,7 @@
     document.body.dataset.view = 'game'; hud.hidden = false;
     run = new MAW.Run(save.core, { ...save.upgrades }, Math.random, save.mode);
     banked = false; newTimeRecord = false; newKillsRecord = false;
-    keys.clear(); stick = null; hudTick = -1; loadoutKey = ''; hitstop = 0;
+    clearInput(); hudTick = -1; loadoutKey = ''; hitstop = 0;
     prevHp = run.hp; hpTrail = 1; hpTrailHold = 0; prevMass = Math.floor(run.mass);
     bossTrail = 1; bossTrailHold = 0; prevBossHp = 0; prevBossId = null; lastBannerKey = '';
     hud.style.setProperty('--core-color', run.core.color);
@@ -891,6 +902,7 @@
   function menu(openArchiveAfter = false) {
     clearFrame(); dialogClose();
     run = null; hud.hidden = true; document.body.dataset.view = 'menu';
+    audio.setWeaponDucked(false);
     syncMusicState();
     menuState(); menuBackdrop.resize(); menuBackdrop.start();
     if (openArchiveAfter) archive();
@@ -909,16 +921,14 @@
   function pick(index) {
     if (!run?.choose(index)) return;
     audio.ui('pick');
-    for (const event of run.sounds) audio.sfx(event, { chain: run.chain });
-    run.sounds.length = 0;
+    playRunSounds();
     loadoutKey = ''; updateHud(true);
     if (run.phase === 'draft') draft(); else { dialogClose(); syncMusicState(); schedule(); }
   }
 
   function reroll() {
     if (!run?.rerollDraft()) return;
-    for (const event of run.sounds) audio.sfx(event, { chain: run.chain });
-    run.sounds.length = 0;
+    playRunSounds();
     draft();
   }
 
@@ -929,13 +939,15 @@
     const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (stick?.my || 0);
     const fired = (mx || my) ? run?.triggerActive(mx, my) : run?.triggerActive();
     if (!fired) return;
-    for (const event of run.sounds) audio.sfx(event, { chain: run.chain });
-    run.sounds.length = 0;
+    playRunSounds();
     updateHud(true);
   }
-  el('blink-action').addEventListener('click', activateSkill);
   el('blink-action').addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch') { event.preventDefault(); activateSkill(); }
+    if (event.button !== 0) return;
+    event.preventDefault(); activateSkill();
+  });
+  el('blink-action').addEventListener('click', event => {
+    if (event.detail === 0) activateSkill(); // Keyboard or assistive activation.
   });
 
   content.addEventListener('click', event => {
@@ -1017,7 +1029,7 @@
     }
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
-  window.addEventListener('blur', () => { keys.clear(); stick = null; });
+  window.addEventListener('blur', clearInput);
   document.addEventListener('visibilitychange', () => {
     audio.setSuspended(document.hidden);
     if (document.hidden) pause();
@@ -1028,13 +1040,18 @@
   });
   field.addEventListener('pointerdown', event => {
     if (run?.phase !== 'running' || stick || event.button !== 0) return;
-    stick = { id: event.pointerId, x: event.clientX, y: event.clientY, mx: 0, my: 0 };
+    stick = { id: event.pointerId, x: event.clientX, y: event.clientY, mx: 0, my: 0, radius: 35 };
     field.setPointerCapture(event.pointerId);
   });
   field.addEventListener('pointermove', event => {
     if (!stick || stick.id !== event.pointerId) return;
-    const dx = event.clientX - stick.x, dy = event.clientY - stick.y, den = Math.max(35, Math.hypot(dx, dy));
-    stick.mx = dx / den; stick.my = dy / den;
+    const dx = event.clientX - stick.x, dy = event.clientY - stick.y;
+    const distance = Math.hypot(dx, dy), scale = Math.max(stick.radius, distance);
+    stick.mx = dx / scale; stick.my = dy / scale;
+    if (distance > stick.radius) {
+      stick.x = event.clientX - stick.mx * stick.radius;
+      stick.y = event.clientY - stick.my * stick.radius;
+    }
   });
   function release(event) { if (stick?.id === event.pointerId) stick = null; }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) field.addEventListener(type, release);

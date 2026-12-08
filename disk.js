@@ -19,7 +19,7 @@ const Disk = ((catalog) => {
     const count = run.enemies.length;
     for (let i = 0; i < count; i++) {
       const e = run.enemies[i];
-      if (viable(e) && (e.x-x)**2 + (e.y-y)**2 <= (radius+e.r)**2) run.hit(e, damage);
+      if (viable(e) && (e.x-x)**2 + (e.y-y)**2 <= (radius+e.r)**2) run.hit(e,damage,false,Math.atan2(e.y-y,e.x-x));
     }
   }
 
@@ -65,7 +65,10 @@ const Disk = ((catalog) => {
         const dx = -Math.sin(angle), dy = Math.cos(angle), length = syn('scorchHorizon') ? 420 : 300;
         run.fx('lance',x,y,{ x2: x+dx*length, y2: y+dy*length, color, life: .26 });
         const count = run.enemies.length;
-        for (let i = 0; i < count; i++) { const e = run.enemies[i]; if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage); }
+        for (let i = 0; i < count; i++) {
+          const e = run.enemies[i];
+          if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage,false,angle+Math.PI/2);
+        }
         if (w.evolved || syn('scorchHorizon')) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: w.evolved ? 3 : 2.1, tick: .25 });
         break;
       }
@@ -77,11 +80,15 @@ const Disk = ((catalog) => {
         for (let n = 0; n < count; n++) {
           const e = nearest(run,sx,sy,tether ? 260 : (n ? 120 : 180),used,tether);
           if (!e) break;
-          run.fx(tether ? 'tether' : 'bolt',sx,sy,{ x2:e.x, y2:e.y, color, life: tether ? .25 : .19 });
           used.add(e.id);
-          if (tether) e.slow = Math.max(e.slow,.4);
-          else { sx=e.x; sy=e.y; }
-          run.hit(e,tether ? damage/4 : damage);
+          if (tether) {
+            run.fx('tether',sx,sy,{ x2:e.x, y2:e.y, color, life:.25 });
+            e.slow = Math.max(e.slow,.4);
+            run.hit(e,damage/4,false,Math.atan2(e.y-sy,e.x-sx));
+          } else {
+            run.arcHit(sx,sy,e,damage,color,n);
+            sx=e.x; sy=e.y;
+          }
         }
         if (!used.size) return .18;
         break;
@@ -178,14 +185,13 @@ const Disk = ((catalog) => {
           run.hostileOrb(e.x,e.y,Math.atan2(run.y-e.y,run.x-e.x),160,8);
           p.life=0; break;
         }
-        run.hit(e,p.damage);
+        run.hit(e,p.damage,false,p.angle);
         if (p.splash) blast(run,p.x,p.y,40,12,p.color);
         // Synergy: Ion Storm arcs chain lightning from Spark Jet impacts
         if (ionStorm && p.kind === 'spark' && run.random() < .35) {
           const hop = nearest(run, e.x, e.y, 150, new Set([e.id]));
           if (hop) {
-            run.fx('bolt', e.x, e.y, { x2: hop.x, y2: hop.y, color: '#79dbff', life: .18 });
-            run.hit(hop, Math.max(8, Math.round(p.damage * .65)));
+            run.arcHit(e.x,e.y,hop,Math.max(8,Math.round(p.damage*.65)),'#79dbff',0,.18);
           }
         }
         // A splitter can add new targets during this very volley.
@@ -205,7 +211,7 @@ const Disk = ((catalog) => {
         z.tick -= dt;
         if (z.tick <= 0) {
           z.tick += .25;
-          for (const e of run.enemies) if (viable(e) && beamHits(e,z.x,z.y,z.dx,z.dy,z.length)) run.hit(e,2.5);
+          for (const e of run.enemies) if (viable(e) && beamHits(e,z.x,z.y,z.dx,z.dy,z.length)) run.hit(e,2.5,false,Math.atan2(z.dy,z.dx));
         }
       } else if (z.kind === 'mine') {
         z.arm -= dt;
