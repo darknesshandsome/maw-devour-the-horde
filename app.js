@@ -47,7 +47,7 @@
     const upgrades = {};
     for (const id of Object.keys(Catalog.archive)) upgrades[id] = Math.min(Catalog.archive[id].costs.length, number(raw.upgrades?.[id]));
     return {
-      dm: number(raw.dm), ...record(raw, 'survival'), upgrades,
+      dm: number(raw.dm), revision: number(raw.revision), ...record(raw, 'survival'), upgrades,
       core: selected(raw.core, Catalog.cores, 'singularity'),
       mode: selected(raw.mode, Catalog.modes, 'survival'),
       riftRecord: record(raw.riftRecord, 'rift'),
@@ -59,30 +59,29 @@
       shake: typeof raw.shake === 'boolean' ? raw.shake : !reduced
     };
   }
-  const save = loadSave();
+  const progress = MAWProgress.create(loadSave, next => writeStored(saveKey, next), MAWProgress.writerLock(saveKey));
+  const save = { ...progress.current() };
   I18n.setLang(save.lang);
-  const recordFor = mode => mode === 'rift' ? save.riftRecord : mode === 'endless' ? save.endlessRecord : save;
+  const recordFor = (mode, profile = save) => mode === 'rift' ? profile.riftRecord : mode === 'endless' ? profile.endlessRecord : profile;
   const hasRecords = () => Object.keys(Catalog.modes).some(mode => {
     const { bestTime, bestKills, bestLevel } = recordFor(mode);
     return bestTime || bestKills || bestLevel;
   });
-  let pendingSave = null;
   let settings = MAWUI.mergeSettings(readStored(settingsKey)), pendingSettings = {};
   let onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey));
   let onboardingRun = false, activeHint = null, nextHintAt = 0;
 
   function refreshProgress() {
     // Tabs share progress, while the current tab owns its menu and audio state.
-    const latest = pendingSave ?? loadSave(save);
+    const latest = progress.current();
     const { dm, bestTime, bestKills, bestLevel, upgrades, riftRecord, endlessRecord, guideSeen } = latest;
     Object.assign(save, { dm, bestTime, bestKills, bestLevel, upgrades, riftRecord, endlessRecord, guideSeen });
     return latest;
   }
 
-  function persist(changes, latest = refreshProgress()) {
+  function persist(changes) {
     Object.assign(save, changes);
-    const next = { ...latest, ...changes };
-    pendingSave = writeStored(saveKey, next) ? null : next;
+    return progress.change(latest => ({ ...latest, ...changes }));
   }
 
   function persistSettings(changes) {
@@ -141,7 +140,7 @@
   }
 
   let run = null, scene = null, stick = null, frameId = 0, lastStamp = 0, accum = 0, hitstop = 0;
-  let hudTick = -1, loadoutKey = '', result = null, upcoming = null;
+  let hudTick = -1, loadoutKey = '', result = null, banking = null, upcoming = null;
   let hpTrail = 1, hpTrailHold = 0, prevMass = 100, massPopUntil = 0;
   let massSampleTime = 0, massSample = 0, massRate = 0;
   let bossTrail = 1, bossTrailHold = 0, prevBossHp = 0, prevBossId = null;
@@ -864,15 +863,15 @@
         const et = I18n.emergency(card.id);
         name = et.name; desc = et.description;
       }
-      const syn = card.kind !== 'emergency' ? run.previewSynergy(card.id) : null;
-      const synText = syn ? I18n.synergy(syn.id) : null;
-      const synHtml = syn
-        ? '<div class="card-synergy" style="--syn-color:' + syn.color + '">' + tr('synergyCallout', { name: synText.name }) + '<span>' + synText.description + '</span></div>'
-        : '';
+      const synergies = card.kind === 'emergency' ? [] : run.previewSynergies(card.id);
+      const synHtml = synergies.map(syn => {
+        const text = I18n.synergy(syn.id);
+        return '<div class="card-synergy" style="--syn-color:' + syn.color + '">' + tr('synergyCallout', { name: text.name }) + '<span>' + text.description + '</span></div>';
+      }).join('');
       const visual = card.kind === 'weapon'
         ? '<canvas class="weapon-sketch" data-sketch="' + card.id + '" aria-hidden="true"></canvas>'
         : '<canvas class="weapon-sketch" data-passive-sketch="' + card.id + '" aria-hidden="true"></canvas>';
-      return '<button type="button" class="draft-card' + (evolve ? ' is-evolve' : '') + (syn ? ' has-synergy' : '') + '" style="--accent:' + def.color + '" data-pick="' + i + '">' +
+      return '<button type="button" class="draft-card' + (evolve ? ' is-evolve' : '') + (synergies.length ? ' has-synergy' : '') + '" style="--accent:' + def.color + '" data-pick="' + i + '">' +
         '<div class="card-stage">' + visual + '<span class="card-key">' + (i + 1) + '</span></div>' +
         '<div class="card-meta"><span class="card-type">' + tag + '</span>' + pips + '</div>' +
         '<strong>' + name + '</strong><p>' + desc + '</p>' + synHtml +
@@ -951,16 +950,21 @@
   const resultNumber = n => n.toLocaleString(save.lang, { maximumFractionDigits: 1 });
 
   function bankRun() {
-    if (result) return;
-    const latest = refreshProgress(), mode = run.modeId;
-    result = MAWUI.summarizeRun(run, recordFor(mode));
-    const records = mode === 'rift' ? { riftRecord: result.best } : mode === 'endless' ? { endlessRecord: result.best } : result.best;
-    persist({ dm: Math.min(Number.MAX_SAFE_INTEGER, save.dm + result.rewards.total), ...records }, latest);
+    if (banking) return banking;
+    const finished = run, mode = finished.modeId, reward = finished.reward();
+    const score = { bestTime: Math.floor(finished.time), bestKills: finished.kills, bestLevel: finished.level };
+    banking = progress.change(latest => MAWProgress.credit(latest, mode, score, reward)).then(({ before }) => {
+      if (run !== finished) return;
+      result = MAWUI.summarizeRun(finished, recordFor(mode, before));
+      refreshProgress();
+    });
+    return banking;
   }
 
-  function settle() {
-    bankRun();
-    resultPanel();
+  async function settle() {
+    const finished = run;
+    await bankRun();
+    if (run === finished) resultPanel();
   }
 
   function resultPanel() {
@@ -1116,7 +1120,7 @@
     document.body.dataset.view = 'game'; hud.hidden = false;
     refreshProgress();
     run = new MAW.Run(save.core, { ...save.upgrades }, Math.random, save.mode);
-    result = null; upcoming = null;
+    result = null; banking = null; upcoming = null;
     onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey), onboarding);
     onboardingRun = !onboarding.started && !hasRecords();
     activeHint = null; nextHintAt = 0; toast.hidden = true;
@@ -1155,10 +1159,12 @@
     audio.init(); dialogClose(); run.phase = 'running'; updateHud(true); schedule();
   }
 
-  function leavePausedRun(restart) {
+  async function leavePausedRun(restart) {
     if (run?.phase !== 'paused') return;
+    const finished = run;
     run.phase = 'retired';
-    bankRun();
+    await bankRun();
+    if (run !== finished) return;
     if (restart) start();
     else menu(false, true);
   }
@@ -1220,17 +1226,16 @@
     content.querySelector('[data-action="' + previous + '"]')?.focus({ preventScroll: true });
   }
 
-  content.addEventListener('click', event => {
+  content.addEventListener('click', async event => {
     const b = event.target.closest('button'); if (!b) return;
     if (b.dataset.pick !== undefined) { pick(Number(b.dataset.pick)); return; }
     if (b.dataset.buy) {
-      const latest = refreshProgress();
-      const id = b.dataset.buy, rank = save.upgrades[id], cost = Catalog.archive[id].costs[rank];
-      if (String(rank) === b.dataset.rank && cost !== undefined && save.dm >= cost) {
-        persist({ dm: save.dm - cost, upgrades: { ...save.upgrades, [id]: rank + 1 } }, latest);
-        audio.ui('buy');
-      }
-      archive(); menuState();
+      const id = b.dataset.buy, rank = Number(b.dataset.rank), cost = Catalog.archive[id].costs[rank];
+      b.disabled = true;
+      const { before, after } = await progress.change(latest => MAWProgress.purchase(latest, id, rank, cost));
+      if (before !== after) audio.ui('buy');
+      if (dialog.open && dialog.dataset.kind === 'archive') archive();
+      if (!run) menuState();
       return;
     }
     switch (b.dataset.action) {

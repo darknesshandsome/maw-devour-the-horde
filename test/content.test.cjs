@@ -345,3 +345,18 @@ test('Gravity Tide applies during the full twenty seconds of run time and repeat
     near(run.stats().evaporation, normal.evaporation);
   }
 });
+
+test('one upgrade previews and announces both newly completed resonances', () => {
+  const run = new Run('singularity', {}, () => .5);
+  run.addWeapon('shard');
+  run.passives.horizon = 1;
+  const ids = ['crystalWell', 'eventHorizonHarvest'];
+  assert.deepEqual(run.previewSynergies('pulse').map(item => item.id), ids);
+  run.phase = 'draft';
+  run.choices = [{ kind: 'weapon', id: 'pulse' }];
+  assert.equal(run.choose(0), true);
+  assert.deepEqual([...run.synergies], ids);
+  const names = ids.map(id => I18n.synergy(id).name);
+  for (const name of names) assert.ok(run.banner.title.includes(name));
+  assert.deepEqual(run.previewSynergies('pulse'), []);
+});

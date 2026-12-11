@@ -156,28 +156,32 @@ const MAW = ((catalog, disk, i18n) => {
     hasOwned(id) { return this.weapons.some(w => w.id===id) || (this.passives[id]||0)>0; }
     hasSynergy(id) { return this.synergies.has(id); }
 
-    previewSynergy(id) {
-      if (!catalog.synergies) return null;
-      for (const [sid, def] of Object.entries(catalog.synergies)) {
+    previewSynergies(id) {
+      const matches=[];
+      for (const [sid, def] of Object.entries(catalog.synergies || {})) {
         if (this.synergies.has(sid)) continue;
-        const [a, b] = def.req;
-        if ((a===id && this.hasOwned(b)) || (b===id && this.hasOwned(a))) return { id:sid, ...def };
+        const [a, b]=def.req;
+        if ((a===id && this.hasOwned(b)) || (b===id && this.hasOwned(a))) matches.push({ id:sid, ...def });
       }
-      return null;
+      return matches;
     }
 
+    previewSynergy(id) { return this.previewSynergies(id)[0] || null; }
+
     syncSynergies(silent=false) {
-      if (!catalog.synergies) return;
-      for (const [sid, def] of Object.entries(catalog.synergies)) {
+      const unlocked=[];
+      for (const [sid, def] of Object.entries(catalog.synergies || {})) {
         if (this.synergies.has(sid)) continue;
         if (this.hasOwned(def.req[0]) && this.hasOwned(def.req[1])) {
           this.synergies.add(sid);
-          if (!silent) {
-            const synText = i18n ? i18n.synergy(sid) : def;
-            this.announce(tr('bannerSynergyTitle', { name: synText.name }), synText.description);
-            this.signal('synergy');
-          }
+          if (!silent) unlocked.push(sid);
         }
+      }
+      if (unlocked.length) {
+        const entries=unlocked.map(sid => i18n ? i18n.synergy(sid) : catalog.synergies[sid]);
+        this.announce(tr('bannerSynergyTitle', { name:entries.map(entry => entry.name).join(' / ') }),
+          entries.map(entry => entry.description).join(' '));
+        this.signal('synergy');
       }
     }
 
