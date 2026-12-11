@@ -290,7 +290,10 @@ test('dense projectile buckets match a sparse volley at cell boundaries and inde
       for (let i=0;i<40;i++) g.shots.push({...bolt,x:1100,y:100});
     }
     disk.step(g,1/60,g.stats());
-    if (dense) assert.ok(g.shotGrid);
+    if (dense) {
+      assert.ok(g.shotGrid.cells.size > 0);
+      assert.ok([...g.shotGrid.cells.values()].every(bucket => bucket.length === 0));
+    }
     return g.enemies.filter(e=>e.id<10000).map(e=>[e.type,e.hp,e.dead]);
   }
   assert.deepEqual(volley(true),volley(false));
@@ -404,6 +407,63 @@ test('a single pulse clears a wing, shows one volley count and records the runâ€
   for (let i=0;i<4;i++) g.kill(g.spawn('asteroid',g.x,g.y),true);
   assert.equal(g.intakeMass,48); assert.ok(g.effects.every(f=>f.text!=='+12'));
   g.time+=.3; g.kill(g.spawn('drifter',g.x,g.y),true); assert.equal(g.intakeMass,6);
+});
+
+test('a core active that wipes a wing records and displays the volley immediately', () => {
+  const g = quietRun('quasar');
+  for (let i = 0; i < 12; i++) g.spawn('swarmer', g.x + 90 + i, g.y);
+  assert.equal(g.triggerActive(), true);
+  assert.equal(g.kills, 12);
+  assert.equal(g.bestVolley, 12);
+  assert.equal(g.effects.filter(f => f.kind === 'volley').length, 1);
+  step(g, 1);
+  assert.equal(g.effects.filter(f => f.kind === 'volley').length, 1);
+});
+
+test('invalid time, movement, active aim and draft indices leave the run usable', () => {
+  const g = quietRun('wormhole');
+  for (const dt of [NaN, Infinity, -1, 0, '0.01']) g.step(dt);
+  assert.equal(g.time, 0);
+  g.step(Number.MAX_VALUE);
+  assert.equal(g.time, 0);
+
+  const { x, y } = g;
+  step(g, 1, Infinity, NaN);
+  assert.equal(g.x, x);
+  assert.equal(g.y, y);
+  assert.equal(g.triggerActive(Infinity, 0), false);
+  assert.equal(g.blink(Number.MAX_VALUE, 0), true);
+  assert.equal(g.x, x + 120);
+
+  g.time = 3;
+  g.feed(xpNeeded(g.level));
+  g.checkDraft();
+  for (const index of ['length', 'constructor', -1, 9, NaN]) assert.equal(g.choose(index), false);
+  assert.equal(g.phase, 'draft');
+  assert.equal(g.choose(0), true);
+});
+
+test('salvage respects the mote cap even when a large drop fills the last slot', () => {
+  const g = quietRun();
+  for (let i = 0; i < 259; i++) g.drop(g.x, g.y, 1);
+  g.drop(g.x, g.y, 100);
+  g.drop(g.x, g.y, 42);
+  assert.equal(g.motes.length, 260);
+  assert.equal(g.motes.reduce((sum, m) => sum + m.value, 0), 401);
+});
+
+test('projectiles stop at their last reachable point and expired mines cannot detonate', () => {
+  const g = quietRun();
+  const target = g.spawn('swarmer', g.x + 16, g.y);
+  const hp = target.hp;
+  const shot = { x: g.x, y: g.y, angle: 0, speed: 420, life: 0.005, damage: hp, pierce: 0 };
+  g.shots.push(shot);
+  g.zones.push({ kind: 'mine', x: target.x, y: target.y, radius: 70, life: 0.005, arm: 0, damage: hp, color: '#ee99ff' });
+  disk.step(g, 1 / 60, g.stats());
+  assert.equal(target.hp, hp);
+  assert.deepEqual(g.shots, []);
+  assert.deepEqual(g.zones, []);
+  assert.ok(Math.abs(shot.x - (g.x + 2.1)) < 1e-9);
 });
 
 test('catalog.js, package.json and the index.html cache tags carry the same version', () => {

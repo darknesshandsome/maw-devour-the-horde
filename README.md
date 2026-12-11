@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **当前是试玩版（Demo v0.4.1），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+> **当前是试玩版（Demo v0.6.0），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
 >
-> **Demo v0.4.1 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
+> **Demo v0.6.0 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -20,17 +20,19 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 ## 开始游玩
 
-选择星核和航程，点击「开始吞噬」。环形虚线标出引力范围。碎岩可以安全进食，敌人接触核心会损伤完整度。吸积盘自动开火，武器击破的敌人留下半额质量微粒。
+选择星核和航程，点击「开始吞噬」。环形虚线标出引力范围。碎岩可以安全进食，敌人接触核心会损伤完整度。吸积盘自动开火，武器通常留下半额质量微粒。引力脉冲与事件视界激活「视界收割」后，引力脉冲和绞碎击破敌舰会留下全额微粒。
 
 **连续吞噬六个目标会触发引力坍缩。** 相邻两次吞噬最多相隔 3.2 秒。坍缩先拉近敌群，随后造成范围伤害并清除附近的普通敌弹。左上角的六格指示器显示连吞进度。开局前三秒获得的经验会保留到第一次选卡。
 
 | 操作 | 键盘 | 触屏 |
 | --- | --- | --- |
 | 移动 | WASD 或方向键 | 在战场任意位置按住并拖动 |
-| 虫洞折跃 | 空格 | 拖动时用另一根手指轻触「折跃」 |
+| 星核主动技 | 空格 | 轻触右下角的主动技按钮，可边拖动边施放 |
 | 三选一升级 | 1 / 2 / 3，或点击卡片 | 轻触卡片 |
 | 暂停 | P 或 Esc | 右上角暂停键 |
-| 静音 | M | 右上角声音键 |
+| 静音 | M | 右上角音乐或音效按钮 |
+
+首局会出现可关闭的玩法提示。主菜单和暂停页都可以打开「玩法说明」和「设置」。设置可调效果画质、屏幕震动、伤害数字、音乐与音效音量。
 
 ![实机战斗，星核在舰队夹击中迎战后期星潮 / Late-game combat with enemy fleets closing in on the core from both sides](./assets/gameplay.webp)
 
@@ -71,22 +73,25 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 | — | — | 10:30 起 | 每隔 3 分 30 秒有机会出现一枚价值 14 DM 的悬赏信标 |
 | — | — | 11:00 起 | 深渊首领潮每隔 2 分 30 秒来袭，从第三波起每波额外增援一名脉冲骑士 |
 
+质量雨在标准生存和无尽深渊的 02:12、裂隙速攻的 01:32 开始，碎岩和微粒会从附近掠过 15 秒。引力潮汐分别在 05:03 和 02:03 开始，20 秒内引力半径扩大 35%，质量蒸发加快 50%。无尽深渊的每波深渊首领潮过后 15 秒和 51 秒会分别出现质量雨和引力潮汐。
+
 三种航程各自记录最长生存时间、单局最高击破数和最高等级，共享暗物质和永久升级。
 
 大片敌群被清除后，后续舰队会从新的方向补进战场。密集的轻型僚机只携带 1 点质量，装甲护卫和普通敌人携带更多。两翼夹击会先用红线预告 1.4 秒，再从两侧发射炮束并派出楔形编队。炮线在预告时锁定位置，横移就能避开。一击同时清掉至少六架敌机会显示「瞬灭」，结算记录本局最高值。
 
+第 5 潮起，锚舰会抵抗牵引，爆裂体被击破 0.6 秒后引爆。避开红色爆炸圈，或抢先吞噬爆裂体获得 24 质量。
+
 **悬赏可以绕过，也可以主动接取。** 飞入青色信标，护航舰队就会出现。沿青色箭头追击运输舰，在它跃迁前击破可获得本轮暗物质，随后四秒会吸附周围的质量微粒。标准生存和无尽深渊有 20 秒追击时间，裂隙速攻有 16 秒。
 
-六种内环武器、三种外环武器各有独立攻击方式，满级后再次选取即可在原槽位进化。升级池还包括八种被动和两种应急补给。结算获得的暗物质可在「奇点档案」中提高初始质量、完整度和引力半径。战绩和永久升级保存在当前浏览器。
+六种内环武器、三种外环武器各有独立攻击方式，满级后再次选取即可在原槽位进化。升级池还包括十一种被动和两种应急补给。结算获得的暗物质可在「奇点档案」中提高初始质量、完整度和引力半径。战绩和永久升级保存在当前浏览器。
 
 ## 试玩版范围
 
-**已包含**：8 种星核、3 种航程、9 种武器（6 种内环、3 种外环）及各自的进化形态、8 种被动、6 组星轨共鸣、2 名首领，中英双语界面，键盘与触屏操作。
+**已包含**：8 种星核、3 种航程、9 种武器（6 种内环、3 种外环）及各自的进化形态、11 种被动、7 组星轨共鸣、2 名首领，中英双语界面，键盘与触屏操作。
 
 **暂未支持**：
 
 - 手柄操作。
-- 音量调节。音乐和音效目前只有开关。
 - 存档导出与跨设备同步。战绩和永久升级只保存在当前浏览器。
 
 ## 开发计划
@@ -97,11 +102,10 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 按优先顺序排列：
 
-1. **设置与操作**：音乐和音效的音量滑杆、全屏、按键改绑、手柄支持，以及存档的重置与导出。
+1. **设置与操作**：全屏、按键改绑、手柄支持，以及存档的重置与导出。
 2. **图标与敌人表现**：每种武器和被动换成各自独立的图标（现在有几种共用同一个图形）；敌人从单帧贴图改成带动画的表现。
-3. **第一局的引导**：把文字版「玩法说明」换成第一局里边玩边出现的引导，说明页只留作查阅。
-4. **数值与节奏**：根据试玩反馈调整开局前三分钟的节奏、各星核之间的强度差距和后期敌群密度。每次改动的具体数字都会写进更新记录。
-5. **音频**：用正式的曲目和音效替换现在的实时合成音频。
+3. **数值与节奏**：根据试玩反馈调整开局前三分钟的节奏、各星核之间的强度差距和后期敌群密度。每次改动的具体数字都会写进更新记录。
+4. **音频**：用正式的曲目和音效替换现在的实时合成音频。
 
 ### 正式版计划
 
@@ -145,17 +149,19 @@ npm test
 
 ### How to play
 
-Choose a core and a flight mode, then select **Launch Run**. The dashed circle marks the reach of your gravity well. Asteroids are safe to swallow. Enemy ships that touch your core damage its hull. Weapons on the accretion disk fire automatically. Ships they destroy leave half their mass behind as collectible motes.
+Choose a core and a flight mode, then select **Launch Run**. The dashed circle marks the reach of your gravity well. Asteroids are safe to swallow. Enemy ships that touch your core damage its hull. Weapons on the accretion disk fire automatically and usually leave half the target's mass behind as collectible motes. Graviton Pulse and Event Horizon activate Event Horizon Harvest, which gives full-value motes on Pulse and shred kills.
 
 **Swallow six targets to trigger a gravity collapse.** You have up to 3.2 seconds between swallows. The collapse pulls enemies toward you, deals area damage, and clears nearby ordinary enemy shots. The six segments in the upper-left corner track your chain. XP earned in the first three seconds counts toward your first upgrade.
 
 | Action | Keyboard or mouse | Touchscreen |
 | --- | --- | --- |
 | Move | WASD or arrow keys | Touch and drag anywhere on the battlefield |
-| Use the Wormhole’s Phase Blink | Space | While dragging, tap the blink button with a second finger |
+| Use the core skill | Space | Tap the skill button at the bottom right, with a second finger if steering |
 | Pick one of three upgrades | Press 1, 2, or 3, or click a card | Tap a card |
 | Pause | P or Esc | Tap the pause button at the top right |
-| Mute | M | Tap the sound button at the top right |
+| Mute | M | Tap Music or SFX at the top right |
+
+Dismissible hints appear during your first run. Open **How to Play** or **Settings** from the main menu or pause. Settings include effects quality, screen shake, damage numbers, and separate music and sound effects volume.
 
 [Screenshot of a late-game pincer attack](./assets/gameplay.webp)
 
@@ -194,22 +200,25 @@ In **Survival**, hold out for 10 minutes to win. **Rift Blitz** fits the run int
 | — | — | 10:30 onward | A bounty beacon worth 14 DM has a chance to appear every 3 minutes 30 seconds. |
 | — | — | 11:00 onward | An Abyss boss wave arrives every 2 minutes 30 seconds. From the third wave on, an extra Pulse Knight joins each wave. |
 
+**Mass Rain** starts at 02:12 in Survival and Endless and 01:32 in Rift Blitz. Asteroids and motes drift past the core for 15 seconds. **Gravity Tide** starts at 05:03 in Survival and Endless and 02:03 in Rift Blitz. It widens your pull by 35% for 20 seconds while speeding evaporation by 50%. In Endless, the events repeat 15 and 51 seconds after each Abyss boss wave begins.
+
 Each mode tracks its own longest survival time, most kills in one run, and highest level. All three share your Dark Matter and permanent upgrades.
 
 After you clear a crowd, reinforcements arrive from new directions. Light wingmen swarm in large numbers and carry just 1 mass each. Armored escorts and regular enemies carry more. During a Pincer Assault, two red lines lock into place for 1.4 seconds before the fleet fires from both sides and sends in wedge formations. Move sideways as soon as you see the lines. Destroy at least six ships with one hit to earn a **Wipe**. The results screen records your biggest wipe of the run.
 
+From wave 5, Anchors resist your pull and Volatiles explode 0.6 seconds after they are destroyed. Dodge the red blast ring, or swallow a Volatile before it is destroyed to earn 24 mass.
+
 **Bounties are optional.** Fly into a cyan beacon to summon the escort fleet. Follow the cyan arrow and destroy the courier before it warps out to earn Dark Matter for the run. Nearby mass motes then fly to you for four seconds. You have 20 seconds for the chase in Survival and Endless, or 16 seconds in Rift Blitz.
 
-Each of the six inner-ring weapons and three outer-ring weapons has its own attack. Pick a max-level weapon again to evolve it in the same slot. The upgrade pool also includes eight passives and two emergency supplies. Spend Dark Matter from completed runs in the **Singularity Archive** to increase your starting mass, hull integrity, and gravity radius. Your records and permanent upgrades are saved in the browser you play in.
+Each of the six inner-ring weapons and three outer-ring weapons has its own attack. Pick a max-level weapon again to evolve it in the same slot. The upgrade pool also includes eleven passives and two emergency supplies. Spend Dark Matter from completed runs in the **Singularity Archive** to increase your starting mass, hull integrity, and gravity radius. Your records and permanent upgrades are saved in the browser you play in.
 
 ### Demo scope
 
-The demo includes eight cores, three modes, nine weapons (six inner-ring and three outer-ring, each with an evolution), eight passives, six weapon and passive combinations that unlock resonances, and two bosses. It supports English and Simplified Chinese, with keyboard and touchscreen controls.
+The demo includes eight cores, three modes, nine weapons (six inner-ring and three outer-ring, each with an evolution), eleven passives, seven equipment combinations that unlock resonances, and two bosses. It supports English and Simplified Chinese, with keyboard and touchscreen controls.
 
 The current demo has these limits.
 
 - Gamepad support is planned.
-- Music and sound effects have on/off switches. Volume sliders are planned.
 - Records and permanent upgrades are local to the current browser. Save export and cross-device sync are unavailable in this demo.
 
 ### Development roadmap
@@ -220,11 +229,10 @@ The demo will keep receiving updates. Player feedback may change both the priori
 
 These are listed in priority order.
 
-1. **Settings and controls.** Add separate music and sound volume sliders, fullscreen, key rebinding, gamepad support, and options to reset or export a save.
+1. **Settings and controls.** Add fullscreen, key rebinding, gamepad support, and options to reset or export a save.
 2. **Icons and enemy animation.** Give every weapon and passive its own icon. Several currently share one. Animate enemies that currently use a single sprite frame.
-3. **First-run guidance.** Teach the controls and mechanics as they come up during the first run. Keep the **How to Play** page available for reference.
-4. **Balance and pacing.** Use playtest feedback to tune the opening three minutes, the differences in strength between cores, and late-game fleet density. Record the exact numbers in the changelog with each adjustment.
-5. **Audio.** Replace the current real-time synthesis with finished music tracks and sound effects.
+3. **Balance and pacing.** Use playtest feedback to tune the opening three minutes, the differences in strength between cores, and late-game fleet density. Record the exact numbers in the changelog with each adjustment.
+4. **Audio.** Replace the current real-time synthesis with finished music tracks and sound effects.
 
 #### Plans for the full game
 

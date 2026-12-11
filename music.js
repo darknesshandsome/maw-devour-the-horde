@@ -24,6 +24,8 @@ const AudioKit = (() => {
       this.ac = null;
       this.sfxMuted = false;
       this.musicMuted = false;
+      this.sfxVolume = 1;
+      this.musicVolume = 1;
       this.mode = 'menu'; // 'menu' | 'combat' | 'boss' | 'muffled' | 'result'
       this.intensity = 0; // 0..1 wave intensity
       this.stepIndex = 0;
@@ -35,7 +37,6 @@ const AudioKit = (() => {
       this.weaponDucked = false;
       this.droneOscs = null;
       this.droneGain = null;
-      this.padNodes = [];
     }
 
     init() {
@@ -45,7 +46,9 @@ const AudioKit = (() => {
       }
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return false;
-      const ac = this.ac = new Ctx();
+      let ac;
+      try { ac = new Ctx(); } catch { return false; }
+      this.ac = ac;
 
       // Master bus. The compressor keeps dense combat from clipping.
       this.comp = ac.createDynamicsCompressor();
@@ -58,7 +61,7 @@ const AudioKit = (() => {
 
       // SFX bus
       this.sfxBus = ac.createGain();
-      this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.42;
+      this.sfxBus.gain.value = this.sfxMuted ? 0 : 0.42 * this.sfxVolume;
       this.sfxBus.connect(this.comp);
       this.weaponBus = ac.createGain();
       this.weaponBus.gain.value = this.weaponDucked ? .25 : 1;
@@ -132,6 +135,12 @@ const AudioKit = (() => {
       this.applyBusTargets();
     }
 
+    setVolumes(sfxVolume, musicVolume) {
+      this.sfxVolume = sfxVolume;
+      this.musicVolume = musicVolume;
+      this.applyBusTargets();
+    }
+
     setWeaponDucked(ducked) {
       if (this.weaponDucked === ducked) return;
       this.weaponDucked = ducked;
@@ -139,15 +148,15 @@ const AudioKit = (() => {
     }
 
     setSuspended(hidden) {
-      if (!this.ac) return;
+      const ac = this.ac;
+      if (!ac) return;
       if (hidden) {
-        if (this.ac.state === 'running') this.ac.suspend().catch(() => {});
+        ac.suspend().catch(() => {});
       } else {
-        if (this.ac.state === 'suspended') {
-          this.ac.resume().then(() => {
-            this.nextStepTime = this.ac.currentTime + 0.06;
-          }).catch(() => {});
-        }
+        // The public state can lag behind a queued suspend request.
+        ac.resume().then(() => {
+          this.nextStepTime = ac.currentTime + 0.06;
+        }).catch(() => {});
       }
     }
 
@@ -160,7 +169,7 @@ const AudioKit = (() => {
     applyBusTargets() {
       if (!this.ac) return;
       const now = this.ac.currentTime;
-      this.sfxBus.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.42, now, 0.04);
+      this.sfxBus.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.42 * this.sfxVolume, now, 0.04);
 
       if (this.musicMuted) {
         this.musicMaster.gain.setTargetAtTime(0.0001, now, 0.14);
@@ -175,7 +184,7 @@ const AudioKit = (() => {
       else if (this.mode === 'muffled') { targetGain = 0.15; targetFreq = 370; }
       else if (this.mode === 'result') { targetGain = 0.20; targetFreq = 1200; }
 
-      this.musicMaster.gain.setTargetAtTime(targetGain, now, 0.28);
+      this.musicMaster.gain.setTargetAtTime(targetGain * this.musicVolume, now, 0.28);
       this.musicFilter.frequency.setTargetAtTime(targetFreq, now, 0.24);
     }
 
@@ -289,6 +298,7 @@ const AudioKit = (() => {
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       g.connect(this.musicFilter);
       g.connect(this.spaceSend);
+      let remaining = notes.length;
       notes.forEach((freq, idx) => {
         const osc = ac.createOscillator();
         osc.type = idx % 2 ? 'triangle' : 'sawtooth';
@@ -301,9 +311,12 @@ const AudioKit = (() => {
         nf.connect(g);
         osc.start(t);
         osc.stop(t + dur + 0.05);
-        osc.onended = () => { osc.disconnect(); nf.disconnect(); };
+        osc.onended = () => {
+          osc.disconnect();
+          nf.disconnect();
+          if (--remaining === 0) g.disconnect();
+        };
       });
-      setTimeout(() => { try { g.disconnect(); } catch {} }, (dur + 0.4) * 1000);
     }
 
     playSubNote(freq, t, dur, vol) {
