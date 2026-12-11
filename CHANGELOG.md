@@ -16,6 +16,11 @@
 - 暂停时可查看当前构筑、重开、返回主界面或打开设置。战报显示吞噬与击毁、损伤、连吞、暗物质、航程纪录对比和最终构筑，并可复制。
 - 主菜单与暂停页共用设置，提供四档效果画质、屏幕震动、伤害数字和独立的音乐与音效音量。
 
+**存档与共鸣修复**
+
+- 在两个标签页分别购买升级或结算航程时，余额、升级和纪录会合并保存。存储空间暂时不足后恢复写入，也会保留另一页已经取得的进度。
+- 一张升级卡能同时激活多项共鸣时，卡片和激活横幅会列出全部共鸣。
+
 ## 0.5.0 · 2026-12-11
 
 **敌舰与星域事件**
@@ -120,6 +125,11 @@ Version numbering started with 0.4.0. Earlier entries are listed by commit date.
 
 - Review your build, restart, return to the main menu, or open settings while paused. Results show devours, destroys, damage, chains, Dark Matter, mode records, and the final build. You can copy a text recap.
 - Settings are available from the main menu and pause, with four effect quality choices, screen shake and damage number toggles, and separate music and sound effects volume sliders.
+
+**Saves and resonance previews**
+
+- Archive purchases and run rewards from two tabs now preserve both tabs’ progress. Recovering from a full browser store also keeps purchases and records saved in the other tab.
+- When one upgrade unlocks several resonances, the card preview and unlock banner show them all.
 
 ### 0.5.0 · December 11, 2026
 
