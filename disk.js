@@ -1,14 +1,18 @@
 const Disk = ((catalog) => {
   const tau = Math.PI * 2;
   const viable = e => !e.dead && !e.phased;
+  const syn = (run, id) => Boolean(run.hasSynergy?.(id));
+  const sparkCount = [1,1,2,2,3], shardCount = [3,4,5,6,6,12], novaCount = [8,10,11,12,14,20], arcCount = [3,3,4,5,6,10];
+  const pulseReach = [160,160,190,190,220,300], cometRadius = [90,105,120,120], mineLimit = [6,8,10,10];
 
-  function nearest(run, x, y, radius, excluded, priority = false) {
+  function nearest(run, x, y, radius, excluded, priority = false, excludedId = 0) {
     let found = null, best = Infinity;
+    const reach2 = radius*radius;
     for (const e of run.enemies) {
-      if (!viable(e) || excluded?.has(e.id)) continue;
+      if (!viable(e) || e.id===excludedId || excluded?.has(e.id)) continue;
       const d2 = (e.x-x)**2 + (e.y-y)**2;
-      if (d2 > radius*radius) continue;
-      const score = priority && (e.boss || e.elite) ? d2 - radius*radius : d2;
+      if (d2 > reach2) continue;
+      const score = priority && (e.boss || e.elite) ? d2 - reach2 : d2;
       if (score < best) { best = score; found = e; }
     }
     return found;
@@ -23,8 +27,11 @@ const Disk = ((catalog) => {
     }
   }
 
-  function projectile(run, x, y, angle, speed, range, damage, options) {
-    run.shots.push({ x, y, angle, speed, life: range/speed, damage, pierce: 0, ...options });
+  function projectile(run, x, y, angle, speed, range, damage, kind, color) {
+    const shot = { x, y, angle, speed, life:range/speed, damage, kind, color,
+      pierce:0, target:null, twist:0, splash:false, heading:NaN, vx:0, vy:0, hit:null };
+    run.shots.push(shot);
+    return shot;
   }
 
   function beamHits(e, x, y, dx, dy, length) {
@@ -37,45 +44,45 @@ const Disk = ((catalog) => {
     const damage = def.damage[i], color = def.color;
     const radius = stats.core + (def.outer ? 37 : 12);
     const x = run.x+Math.cos(angle)*radius, y = run.y+Math.sin(angle)*radius;
-    const syn = id => Boolean(run.hasSynergy?.(id));
     let cdMult = 1;
     switch (w.id) {
       case 'spark': {
-        const count = w.evolved ? 2 : [1,1,2,2,3][i];
+        const count = w.evolved ? 2 : sparkCount[i];
         for (let n = 0; n < count; n++) {
-          projectile(run, x, y, angle+(n-(count-1)/2)*.15, 420, 220, damage, {
-            kind:'spark', color, pierce: w.evolved ? 2 : 0, twist: w.evolved ? (n ? 1 : -1) : 0
-          });
+          const shot = projectile(run, x, y, angle+(n-(count-1)/2)*.15, 420, 220, damage, 'spark', color);
+          if (w.evolved) { shot.pierce=2; shot.twist=n ? 1 : -1; }
         }
         break;
       }
       case 'shard':
       case 'nova': {
         const shard = w.id === 'shard';
-        const count = shard ? [3,4,5,6,6,12][i] : [8,10,11,12,14,20][i];
+        const count = (shard ? shardCount : novaCount)[i];
         const target = shard ? nearest(run,x,y,210) : null;
         for (let n = 0; n < count; n++) {
           const spread = shard && !w.evolved ? (n/(count-1)-.5)*Math.PI/3 : n*tau/count;
-          projectile(run, x, y, angle+spread, shard ? 315 : 245, shard ? 200 : 180, damage,
-            { kind:w.id, color, target, splash: !shard && w.evolved });
+          const shot = projectile(run, x, y, angle+spread, shard ? 315 : 245, shard ? 200 : 180, damage, w.id, color);
+          shot.target=target; shot.splash=!shard && w.evolved;
         }
         break;
       }
       case 'lance': {
-        const dx = -Math.sin(angle), dy = Math.cos(angle), length = syn('scorchHorizon') ? 420 : 300;
+        const scorch = syn(run,'scorchHorizon');
+        const dx = -Math.sin(angle), dy = Math.cos(angle), length = scorch ? 420 : 300;
         run.fx('lance',x,y,{ x2: x+dx*length, y2: y+dy*length, color, life: .26 });
         const count = run.enemies.length;
         for (let i = 0; i < count; i++) {
           const e = run.enemies[i];
           if (viable(e) && beamHits(e,x,y,dx,dy,length)) run.hit(e,damage,false,angle+Math.PI/2);
         }
-        if (w.evolved || syn('scorchHorizon')) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: w.evolved ? 3 : 2.1, tick: .25 });
+        if (w.evolved || scorch) run.zones.push({ kind: 'burn', x, y, dx, dy, length, color, life: w.evolved ? 3 : 2.1, tick: .25 });
         break;
       }
       case 'arc':
       case 'tether': {
-        const tether = w.id === 'tether', used = new Set();
-        const count = tether ? (w.evolved ? 3 : 1) : [3,3,4,5,6,10][i];
+        const tether = w.id === 'tether', used = run.diskTargets ??= new Set();
+        used.clear();
+        const count = tether ? (w.evolved ? 3 : 1) : arcCount[i];
         let sx=x, sy=y;
         for (let n = 0; n < count; n++) {
           const e = nearest(run,sx,sy,tether ? 260 : (n ? 120 : 180),used,tether);
@@ -94,7 +101,7 @@ const Disk = ((catalog) => {
         break;
       }
       case 'pulse': {
-        const reach = [160,160,190,190,220,300][i];
+        const reach = pulseReach[i];
         run.fx('pulse',run.x,run.y,{ radius: reach, color, life: .46 });
         const count = run.enemies.length;
         for (let i = 0; i < count; i++) {
@@ -104,82 +111,95 @@ const Disk = ((catalog) => {
           if (d > reach) continue;
           e.slow = 1.5;
           if (w.evolved && !e.boss && d > 1) {
-            const shift = Math.min(120,d-1)/d;
+            const shift = Math.min(120,d-1)*e.pullScale/d;
             e.x += dx*shift; e.y += dy*shift;
           }
-          run.hit(e,damage);
+          run.hit(e,damage,'pulse');
         }
         // Synergy: Crystal Well fires 6 homing crystal shards on every pulse
-        if (syn('crystalWell')) {
+        if (syn(run,'crystalWell')) {
           const target = nearest(run,run.x,run.y,260);
+          const shardDamage = Math.round(damage*.45);
           for (let n = 0; n < 6; n++) {
-            projectile(run, run.x, run.y, angle + n*tau/6, 330, 220, Math.round(damage*.45),
-              { kind:'shard', color:'#8cecff', target });
+            projectile(run, run.x, run.y, angle + n*tau/6, 330, 220, shardDamage, 'shard', '#8cecff').target=target;
           }
         }
         break;
       }
       case 'comet': {
-        const used = new Set();
+        const used = run.diskTargets ??= new Set(), matrix = syn(run,'meteorMatrix');
+        used.clear();
         for (let n=0; n<(w.evolved ? 3 : 1); n++) {
           const e = nearest(run,run.x,run.y,400,used);
           if (!e) break;
           used.add(e.id);
-          run.zones.push({ kind:'comet', x:e.x, y:e.y, radius:[90,105,120,120][i], damage, color, life:.8, matrix: syn('meteorMatrix') });
+          run.zones.push({ kind:'comet', x:e.x, y:e.y, radius:cometRadius[i], damage, color, life:.8, matrix });
         }
         if (!used.size) return .2;
-        if (syn('meteorMatrix')) cdMult = .78;
+        if (matrix) cdMult = .78;
         break;
       }
       case 'mine': {
-        const mines = run.zones.filter(z => z.kind === 'mine' && z.life > 0);
-        if (mines.length >= [6,8,10,10][i]) mines[0].life = 0;
-        const rad = syn('gravityMine') ? 95 : 70;
-        run.zones.push({ kind:'mine', x, y, radius:rad, damage, color, life:14, arm:.5, chain:w.evolved, pull: syn('gravityMine') });
+        let first, count=0;
+        for (const z of run.zones) {
+          if (z.kind==='mine' && z.life>0) { first ??= z; count++; }
+        }
+        if (count>=mineLimit[i]) first.life=0;
+        const pull = syn(run,'gravityMine');
+        run.zones.push({ kind:'mine', x, y, radius:pull ? 95 : 70, damage, color, life:14, arm:.5, chain:w.evolved, pull });
         break;
       }
     }
     run.signal(w.id);
+    w.fired=true;
     return cdMult/(def.rate[i]*stats.rotation);
   }
 
   // Each circle occupies every 64px cell it touches. A shot checks one ordered bucket.
-  const cellKey=(x,y) => (x<<16)^(y&65535);
+  const cellSize=64, cellKey=(x,y) => (x<<16)^(y&65535);
   function indexEnemy(grid,e) {
     if (!viable(e)) return;
     const r=e.r+3;
-    for (let y=Math.floor((e.y-r)/64);y<=Math.floor((e.y+r)/64);y++) {
-      for (let x=Math.floor((e.x-r)/64);x<=Math.floor((e.x+r)/64);x++) {
+    const left=Math.floor((e.x-r)/cellSize), right=Math.floor((e.x+r)/cellSize);
+    const bottom=Math.floor((e.y+r)/cellSize);
+    for (let y=Math.floor((e.y-r)/cellSize);y<=bottom;y++) {
+      for (let x=left;x<=right;x++) {
         const key=cellKey(x,y);
         let bucket=grid.cells.get(key);
-        if (!bucket) { bucket=[]; grid.cells.set(key,bucket); }
-        if (!bucket.length) grid.used.push(bucket);
-        bucket.push(e);
+        if (!bucket) { bucket={ entries:[], length:0 }; grid.cells.set(key,bucket); }
+        if (!bucket.length) grid.used[grid.usedCount++]=bucket;
+        bucket.entries[bucket.length++]=e;
       }
     }
   }
 
   function moveShots(run, dt) {
+    if (!run.shots.length) return;
     let grid=null, indexed=run.enemies.length;
     if (indexed*run.shots.length>=2400) {
-      grid=run.shotGrid ??= { cells:new Map(), used:[] };
-      for (const bucket of grid.used) bucket.length=0;
-      grid.used.length=0;
+      grid=run.shotGrid ??= { cells:new Map(), used:[], usedCount:0 };
       for (const e of run.enemies) indexEnemy(grid,e);
     }
     const ionStorm = Boolean(run.hasSynergy?.('ionStorm'));
     for (const p of run.shots) {
+      if (p.life<=0) continue;
+      const travel=Math.min(dt,p.life);
       if (p.target && viable(p.target)) {
         const desired = Math.atan2(p.target.y-p.y,p.target.x-p.x);
         const turn = Math.atan2(Math.sin(desired-p.angle),Math.cos(desired-p.angle));
-        p.angle += Math.max(-2.5*dt,Math.min(2.5*dt,turn));
+        p.angle += Math.max(-2.5*travel,Math.min(2.5*travel,turn));
       }
-      if (p.twist) p.angle += p.twist*Math.sin(p.life*25)*dt*4;
+      if (p.twist) p.angle += p.twist*Math.sin(p.life*25)*travel*4;
       p.life -= dt;
-      p.x += Math.cos(p.angle)*p.speed*dt; p.y += Math.sin(p.angle)*p.speed*dt;
-      const candidates=grid ? grid.cells.get(cellKey(Math.floor(p.x/64),Math.floor(p.y/64))) : run.enemies;
-      if (!candidates) continue;
-      for (const e of candidates) {
+      if (p.heading!==p.angle) {
+        p.heading=p.angle; p.vx=Math.cos(p.angle)*p.speed; p.vy=Math.sin(p.angle)*p.speed;
+      }
+      p.x += p.vx*travel; p.y += p.vy*travel;
+      const bucket=grid && grid.cells.get(cellKey(Math.floor(p.x/cellSize),Math.floor(p.y/cellSize)));
+      if (grid && !bucket) continue;
+      const candidates=bucket ? bucket.entries : run.enemies;
+      for (let i=0; i<(bucket ? bucket.length : candidates.length); i++) {
+        const e=candidates[i];
         if (!viable(e) || p.hit?.has(e.id) || (p.x-e.x)**2+(p.y-e.y)**2 > (e.r+3)**2) continue;
         if (e.type === 'mirror' && run.random() < .3) {
           run.hostileOrb(e.x,e.y,Math.atan2(run.y-e.y,run.x-e.x),160,8);
@@ -189,7 +209,7 @@ const Disk = ((catalog) => {
         if (p.splash) blast(run,p.x,p.y,40,12,p.color);
         // Synergy: Ion Storm arcs chain lightning from Spark Jet impacts
         if (ionStorm && p.kind === 'spark' && run.random() < .35) {
-          const hop = nearest(run, e.x, e.y, 150, new Set([e.id]));
+          const hop = nearest(run, e.x, e.y, 150, null, false, e.id);
           if (hop) {
             run.arcHit(e.x,e.y,hop,Math.max(8,Math.round(p.damage*.65)),'#79dbff',0,.18);
           }
@@ -200,7 +220,18 @@ const Disk = ((catalog) => {
         (p.hit ??= new Set()).add(e.id);
       }
     }
-    run.shots = run.shots.filter(p => p.life > 0);
+    if (grid) {
+      // Release enemies without shrinking the bucket storage each step.
+      for (let i=0; i<grid.usedCount; i++) {
+        const bucket=grid.used[i];
+        bucket.entries.fill(null,0,bucket.length);
+        bucket.length=0;
+      }
+      grid.usedCount=0;
+    }
+    let active=0;
+    for (const p of run.shots) if (p.life>0) run.shots[active++]=p;
+    run.shots.length=active;
   }
 
   function updateZones(run, dt) {
@@ -214,12 +245,16 @@ const Disk = ((catalog) => {
           for (const e of run.enemies) if (viable(e) && beamHits(e,z.x,z.y,z.dx,z.dy,z.length)) run.hit(e,2.5,false,Math.atan2(z.dy,z.dx));
         }
       } else if (z.kind === 'mine') {
+        if (z.life <= 0) continue;
         z.arm -= dt;
         if (z.arm <= 0 && z.pull) {
           for (const e of run.enemies) {
             if (!viable(e) || e.boss) continue;
             const dx = z.x - e.x, dy = z.y - e.y, d = Math.hypot(dx, dy);
-            if (d > 10 && d < 125) { e.x += dx / d * 68 * dt; e.y += dy / d * 68 * dt; }
+            if (d > 10 && d < 125) {
+              const speed=68*e.pullScale;
+              e.x += dx / d * speed * dt; e.y += dy / d * speed * dt;
+            }
           }
         }
         if (z.arm <= 0 && nearest(run,z.x,z.y,40)) {
@@ -240,7 +275,9 @@ const Disk = ((catalog) => {
         }
       }
     }
-    run.zones = run.zones.filter(z => z.life > 0);
+    let active=0;
+    for (const z of run.zones) if (z.life>0) run.zones[active++]=z;
+    run.zones.length=active;
   }
 
   function step(run, dt, stats) {

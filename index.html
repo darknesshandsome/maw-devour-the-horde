@@ -9,14 +9,15 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23070809'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e29d48' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23ece6da'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/event-horizon.webp">
   <link rel="preload" as="image" href="./assets/stellar-cores.webp">
-  <link rel="stylesheet" href="./style.css?v=0.4.1">
-  <script defer src="./catalog.js?v=0.4.1"></script>
-  <script defer src="./i18n.js?v=0.4.1"></script>
-  <script defer src="./disk.js?v=0.4.1"></script>
-  <script defer src="./engine.js?v=0.4.1"></script>
-  <script defer src="./music.js?v=0.4.1"></script>
-  <script defer src="./scene.js?v=0.4.1"></script>
-  <script defer src="./app.js?v=0.4.1"></script>
+  <link rel="stylesheet" href="./style.css?v=0.6.0">
+  <script defer src="./catalog.js?v=0.6.0"></script>
+  <script defer src="./i18n.js?v=0.6.0"></script>
+  <script defer src="./disk.js?v=0.6.0"></script>
+  <script defer src="./engine.js?v=0.6.0"></script>
+  <script defer src="./music.js?v=0.6.0"></script>
+  <script defer src="./scene.js?v=0.6.0"></script>
+  <script defer src="./ui.js?v=0.6.0"></script>
+  <script defer src="./app.js?v=0.6.0"></script>
 </head>
 <body data-view="menu">
   <canvas id="field" aria-label="黑洞生存游戏战场">请使用支持 Canvas 的浏览器游玩。</canvas>
@@ -31,7 +32,7 @@
 
     <div id="core-stage" aria-hidden="true"><div id="stage-star"></div></div>
 
-    <nav class="menu-corner-tools" aria-label="Utility controls">
+    <nav class="menu-corner-tools" id="menu-tools">
       <button type="button" class="tool-btn" id="guide-open">
         <span data-i18n="btnGuide">玩法说明</span>
         <i class="guide-dot" id="guide-dot" hidden aria-hidden="true"></i>
@@ -40,6 +41,7 @@
         <span data-i18n="btnArchive">奇点档案</span>
         <b class="tool-badge" id="archive-badge" hidden></b>
       </button>
+      <button type="button" class="tool-btn" id="settings-open" data-i18n="btnSettings"></button>
       <button type="button" class="tool-btn icon-only-sm music-toggle" aria-pressed="true" aria-label="切换背景音乐">
         <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
         <span data-i18n="btnMusic">音乐</span>
@@ -115,104 +117,117 @@
   </div>
 
   <div id="hud" role="region" aria-label="战斗状态" hidden>
-    <div class="xp-strip" aria-hidden="true"><i id="xp-bar"></i></div>
+    <div class="hud-top">
+      <section class="vitals">
+        <i class="orb-art" id="hud-core-art" aria-hidden="true"></i>
 
-    <section class="vitals">
-      <div class="core-frame" aria-hidden="true">
-        <i class="orb-art" id="hud-core-art"></i>
-        <span class="orb-level" id="level-value">LV.1</span>
-      </div>
-
-      <div class="vitals-gauges">
-        <div class="vital-block hp-block" id="hp-block">
-          <div class="vital-head">
-            <span class="vital-label" data-i18n="hudHull">核心完整度</span>
-            <b id="hp-value">100 / 100</b>
+        <div class="vitals-gauges">
+          <div class="hp-block" id="hp-block">
+            <div class="vital-head">
+              <span class="vital-label" id="hp-label" data-i18n="hudHull" aria-live="polite">核心完整度</span>
+              <b id="hp-value">100 / 100</b>
+            </div>
+            <div class="meter hp-meter" aria-hidden="true">
+              <i id="hp-trail" class="meter-trail"></i>
+              <i id="hp-bar" class="meter-fill"></i>
+            </div>
           </div>
-          <div class="meter hp-meter">
-            <i id="hp-trail" class="meter-trail"></i>
-            <i id="hp-bar" class="meter-fill"></i>
+          <div class="xp-block">
+            <div class="vital-head">
+              <b id="level-value"></b>
+              <b id="xp-value"></b>
+            </div>
+            <div class="meter xp-meter" aria-hidden="true"><i id="xp-bar" class="meter-fill"></i></div>
+          </div>
+
+          <div class="mass-chain-row">
+            <div class="mass-figure">
+              <span class="vital-label" data-i18n="hudMass">质量</span>
+              <div class="mass-readout">
+                <strong id="mass-value">100</strong>
+                <span id="mass-trend"></span>
+              </div>
+              <small id="mass-evaporation"></small>
+            </div>
+            <div id="chain" class="chain-block" aria-label="连吞进度">
+              <div class="chain-head">
+                <span class="vital-label" data-i18n="hudChain">连吞</span>
+                <b id="chain-count">0/6</b>
+              </div>
+              <div class="chain-cells" id="chain-cells" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="chain-decay"><i id="chain-timer"></i></div>
+            </div>
           </div>
         </div>
+        <div id="buff-strip" class="buff-strip"></div>
+      </section>
 
-        <div class="mass-chain-row">
-          <div class="mass-figure">
-            <span class="vital-label" data-i18n="hudMass">质量</span>
-            <strong id="mass-value">100</strong>
-          </div>
-          <div id="chain" class="chain-block" aria-label="连吞进度">
-            <div class="chain-head">
-              <span class="vital-label" data-i18n="hudChain">连吞</span>
-              <b id="chain-count">0/6</b>
-            </div>
-            <div class="chain-cells" id="chain-cells" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <div class="chain-decay"><i id="chain-timer"></i></div>
-          </div>
-        </div>
-      </div>
-      <div id="buff-strip" class="buff-strip" aria-live="polite"></div>
-    </section>
-
-    <section class="clock-cluster">
-      <div class="clock-time-row">
+      <section class="clock-cluster">
         <b id="run-time">00:00</b>
-      </div>
-      <div class="clock-meta">
-        <span id="wave"></span>
-      </div>
-      <div class="flight-track" aria-hidden="true">
-        <i id="flight-bar"></i>
-        <span class="milestone m-knight" id="ms-knight" data-mark="45" title="脉冲骑士"></span>
-        <span class="milestone m-outer" id="ms-outer" data-mark="60" title="外环解锁"></span>
-        <span class="milestone m-dwarf" id="ms-dwarf" data-mark="85" title="白矮星"></span>
-      </div>
-
-      <div id="boss" class="boss-bar" hidden>
-        <div class="boss-head">
-          <span class="boss-tag" data-i18n="hudBossTag">首领</span>
-          <strong id="boss-name"></strong>
-          <b id="boss-hp-pct"></b>
+        <span id="wave" class="clock-meta"></span>
+        <div class="flight-track" aria-hidden="true">
+          <i id="flight-bar"></i>
+          <span class="milestone m-knight" id="ms-knight" data-mark="45" title="脉冲骑士"></span>
+          <span class="milestone m-outer" id="ms-outer" data-mark="60" title="外环解锁"></span>
+          <span class="milestone m-dwarf" id="ms-dwarf" data-mark="85" title="白矮星"></span>
         </div>
-        <div class="meter boss-meter">
-          <i id="boss-trail" class="meter-trail"></i>
-          <i id="boss-bar" class="meter-fill"></i>
-        </div>
-        <small id="boss-intent"></small>
-      </div>
+        <div id="next-event" class="next-event" hidden><span id="next-event-name"></span><b id="next-event-time"></b></div>
+      </section>
 
-      <div id="banner" role="status" hidden>
-        <div class="banner-inner">
-          <strong id="banner-title"></strong>
-          <small id="banner-sub"></small>
+      <div class="combat-tools">
+        <div class="combat-buttons">
+          <button type="button" class="sq-btn music-toggle" aria-pressed="true" aria-label="切换背景音乐">
+            <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+          </button>
+          <button type="button" class="sq-btn sound-toggle" aria-pressed="true" aria-label="切换战斗音效"><i class="audio-icon" aria-hidden="true"></i></button>
+          <button type="button" class="sq-btn" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button>
+        </div>
+        <div class="kills-readout">
+          <span data-i18n="hudKills">击破</span>
+          <b id="kills-value">0</b>
         </div>
       </div>
-    </section>
 
-    <div class="combat-tools">
-      <div class="combat-buttons">
-        <button type="button" class="sq-btn music-toggle" aria-pressed="true" aria-label="切换背景音乐">
-          <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
-        </button>
-        <button type="button" class="sq-btn sound-toggle" aria-pressed="true" aria-label="切换战斗音效"><i class="audio-icon" aria-hidden="true"></i></button>
-        <button type="button" class="sq-btn" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button>
-      </div>
-      <div class="kills-readout">
-        <span data-i18n="hudKills">击破</span>
-        <b id="kills-value">0</b>
+      <div class="hud-alerts">
+        <div id="boss" class="boss-bar" hidden>
+          <div class="boss-head">
+            <span class="boss-tag" data-i18n="hudBossTag">首领</span>
+            <strong id="boss-name"></strong>
+            <b id="boss-hp-pct"></b>
+          </div>
+          <div class="meter boss-meter" aria-hidden="true">
+            <i id="boss-trail" class="meter-trail"></i>
+            <i id="boss-bar" class="meter-fill"></i>
+          </div>
+          <small id="boss-intent"></small>
+        </div>
+        <div id="banner" role="status" hidden>
+          <div class="banner-inner">
+            <strong id="banner-title"></strong>
+            <small id="banner-sub"></small>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div id="guide" class="guide"></div>
+    <div class="hud-notices">
+      <div id="guide" class="guide"></div>
+      <div id="onboarding-toast" class="hint-toast" hidden>
+        <span id="onboarding-text" role="status"></span>
+        <button type="button" id="onboarding-dismiss" class="hint-dismiss"><i aria-hidden="true"></i></button>
+      </div>
+    </div>
 
     <section id="loadout" class="loadout" aria-label="吸积盘装备"></section>
     <section id="passives" class="passive-strip" aria-label="被动强化"></section>
 
     <button type="button" id="blink-action" hidden>
       <span class="blink-cd" id="blink-cd" aria-hidden="true"></span>
-      <span class="blink-key" data-i18n="hintActiveKey">空格</span>
       <span class="blink-text" id="blink-label"></span>
+      <span class="blink-key" data-i18n="hintActiveKey">空格</span>
+      <b class="blink-state" id="blink-state"></b>
     </button>
   </div>
 

@@ -1,7 +1,7 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
   // Keep in step with package.json and the ?v= tags in index.html.
-  const version = '0.4.1';
+  const version = '0.6.0';
   const modes = {
     survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
     rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 },
@@ -71,7 +71,10 @@ const Catalog = (() => {
     rotation: { name: '轨道加速', en: 'Orbital Velocity', color: '#ffb1d1', description: '每级提升 15% 盘速和武器射频。' },
     magnet: { name: '磁吸核心', en: 'Magnetism', color: '#96ffe0', description: '每级扩大 25% 质量微粒拾取半径。' },
     regen: { name: '吸积再生', en: 'Accretion Regen', color: '#a9efa6', description: '每级每秒额外恢复 0.6 点完整度。' },
-    efficiency: { name: '质量效率', en: 'Mass Efficiency', color: '#ffca86', description: '每级额外获得 10% 吞噬质量。' }
+    efficiency: { name: '质量效率', en: 'Mass Efficiency', color: '#ffca86', description: '每级额外获得 10% 吞噬质量。' },
+    collapseAmplifier: { name: '坍缩增幅', en: 'Collapse Amplifier', color: '#f1b879', description: '每级提高 18% 引力坍缩伤害并扩大 10% 坍缩半径。' },
+    chainKeeper: { name: '连吞维系', en: 'Chain Keeper', color: '#b2e88f', description: '每级延长 0.35 秒连吞间隔。' },
+    horizonEdge: { name: '视界锋刃', en: 'Horizon Edge', color: '#ff9aa8', description: '每级提高 20% 引力圈内的绞碎伤害。' }
   };
 
   // A synergy switches on as soon as both of its items are held.
@@ -81,7 +84,8 @@ const Catalog = (() => {
     scorchHorizon: { name: '焦土视界', req: ['lance', 'horizon'], color: '#e4b8ff', description: '光子长矛射程延长 40%，并始终留下灼烧轨迹。' },
     superCollapse: { name: '坍缩耀斑', req: ['nova', 'efficiency'], color: '#ffaac9', description: '每次六连吞引力坍缩额外喷射 12 枚灼热星弹。' },
     gravityMine: { name: '磁牵雷网', req: ['mine', 'grip'], color: '#f0a6ff', description: '暗物质雷主动牵引附近敌机，爆炸范围扩大 35%。' },
-    meteorMatrix: { name: '轨道轰炸矩阵', req: ['comet', 'rotation'], color: '#ffc288', description: '彗星轰击冷却缩短 22%，命中额外溅落质量微粒。' }
+    meteorMatrix: { name: '轨道轰炸矩阵', req: ['comet', 'rotation'], color: '#ffc288', description: '彗星轰击冷却缩短 22%，命中额外溅落质量微粒。' },
+    eventHorizonHarvest: { name: '视界收割', req: ['pulse', 'horizon'], color: '#f5ce91', description: '引力脉冲和绞碎击破敌舰时掉落全额质量微粒。' }
   };
 
   const emergency = {
@@ -94,7 +98,7 @@ const Catalog = (() => {
     horizon: { name: '宽广视界', description: '每级扩大 8% 基础引力半径', costs: [15,30,50,75,110] },
     reroll: { name: '命运重骰', description: '每级增加 1 次开局强化重骰', costs: [20,45,80] }
   };
-  // HP, speed, mass, contact damage, radius, color.
+  // HP, speed, mass, contact damage, radius, color, optional gravity pull multiplier.
   const enemies = {
     asteroid: [40,15,12,0,11,'#c7a98d'], drifter: [22,36,6,9,9,'#79d5ff'],
     swarmer: [10,64,3,6,6,'#a5f882'], splitter: [28,40,8,9,10,'#b29aff'],
@@ -102,6 +106,7 @@ const Catalog = (() => {
     leech: [34,52,12,10,9,'#c8ec79'], mirror: [32,45,10,10,10,'#c5f7ff'],
     charger: [52,46,15,18,12,'#ff776a'], wraith: [42,66,14,13,10,'#c8b5ff'],
     courier: [250,78,35,10,17,'#7cf5d6'],
+    anchor: [140,22,30,20,16,'#c3ae7b',.08], volatile: [26,48,16,8,11,'#ff6585'],
     knight: [900,50,150,24,29,'#ff885c'], dwarf: [3000,40,500,30,36,'#ddfaff']
   };
   const waves = [
@@ -109,10 +114,10 @@ const Catalog = (() => {
     { asteroid: 16, drifter: 34, swarmer: 32, splitter: 10, spitter: 8 },
     { asteroid: 12, drifter: 26, swarmer: 28, splitter: 11, spitter: 11, husk: 6, charger: 6 },
     { asteroid: 10, drifter: 20, swarmer: 24, splitter: 10, spitter: 11, husk: 9, leech: 8, charger: 8 },
-    { asteroid: 9, drifter: 17, swarmer: 22, splitter: 9, spitter: 10, husk: 9, leech: 8, charger: 8, mirror: 8 },
-    { asteroid: 8, drifter: 14, swarmer: 20, splitter: 9, spitter: 9, husk: 10, leech: 7, charger: 8, mirror: 7, wraith: 8 },
-    { asteroid: 7, drifter: 12, swarmer: 20, splitter: 9, spitter: 9, husk: 11, leech: 7, charger: 9, mirror: 8, wraith: 8 },
-    { asteroid: 6, drifter: 11, swarmer: 20, splitter: 10, spitter: 9, husk: 12, leech: 7, charger: 10, mirror: 7, wraith: 8 }
+    { asteroid: 9, drifter: 17, swarmer: 22, splitter: 9, spitter: 10, husk: 9, leech: 8, charger: 8, mirror: 8, anchor: 3, volatile: 4 },
+    { asteroid: 8, drifter: 14, swarmer: 20, splitter: 9, spitter: 9, husk: 10, leech: 7, charger: 8, mirror: 7, wraith: 8, anchor: 4, volatile: 5 },
+    { asteroid: 7, drifter: 12, swarmer: 20, splitter: 9, spitter: 9, husk: 11, leech: 7, charger: 9, mirror: 8, wraith: 8, anchor: 4, volatile: 6 },
+    { asteroid: 6, drifter: 11, swarmer: 20, splitter: 10, spitter: 9, husk: 12, leech: 7, charger: 10, mirror: 7, wraith: 8, anchor: 5, volatile: 7 }
   ];
   const rates = [60,96,136,185,240,300,360,430,500,570];
   const nearbyTargets = [0,0,0,24,38,54,78,104,132,160];

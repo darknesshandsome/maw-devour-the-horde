@@ -399,7 +399,7 @@ test('endless abyss runs 20 full minutes (1200s / 72000 frames) with scaling, re
   assert.ok(meteorsAfter600 > 0, 'endless should keep triggering meteor showers past 10:00');
   assert.ok(anomaliesSeen >= 9, `expected >=9 anomalies over 20 min, got ${anomaliesSeen}`);
   assert.ok(lateDrifterHp > baseDrifterHp * 1.8, `expected endless HP scaling past 15:00 (${lateDrifterHp} vs ${baseDrifterHp})`);
-  assert.ok(maxMotes <= 274, `motes cap should prevent unbounded growth, max was ${maxMotes}`);
+  assert.ok(maxMotes <= 260, `motes cap should prevent unbounded growth, max was ${maxMotes}`);
   assert.ok(g.kills > 1000, `expected intense combat kills over 20 min, got ${g.kills}`);
   assertFiniteRun(g, 'endless-final');
 });
@@ -503,4 +503,22 @@ test('i18n provides complete ZH/EN coverage across all catalog entities and engi
   }
 });
 
+test('the player renderer sends nonnegative chain arc radii to Canvas at minimum mass', () => {
+  const { readFileSync } = require('node:fs');
+  const { runInNewContext } = require('node:vm');
+  const sceneSource = readFileSync(require.resolve('../scene.js'), 'utf8');
+  const Scene = runInNewContext(sceneSource + '\nSpace.Scene', { Catalog: catalog });
+  const scene = Object.create(Scene.prototype);
+  scene.resetJuice();
+  scene.portraits = {};
+  const ctx = new Proxy({
+    arc(_x, _y, radius) { assert.ok(Number.isFinite(radius) && radius >= 0); },
+    createRadialGradient() { return { addColorStop() {} }; }
+  }, {
+    get: (target, key) => target[key] ?? (() => {})
+  });
+  const g = quietRun('pulsar');
+  g.mass = 0.001;
+  scene.player(ctx, g, g.stats());
+});
 

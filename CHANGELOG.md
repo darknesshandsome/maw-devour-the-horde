@@ -4,6 +4,30 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.6.0 · 2026-12-11
+
+**新手引导与战斗界面**
+
+- 首局会在相关操作出现时提示移动、吞噬、连吞、选卡和主动技。提示可关闭。主菜单的「玩法说明」补充了键盘与触屏操作、航程目标和质量蒸发规则。
+- 战斗界面显示质量净变化和蒸发速率、完整度和经验进度、下一事件倒计时及主动技冷却。首领和精英舰的离屏标记更清楚。
+
+**暂停、战报与设置**
+
+- 暂停时可查看当前构筑、重开、返回主界面或打开设置。战报显示吞噬与击毁、损伤、连吞、暗物质、航程纪录对比和最终构筑，并可复制。
+- 主菜单与暂停页共用设置，提供四档效果画质、屏幕震动、伤害数字和独立的音乐与音效音量。
+
+## 0.5.0 · 2026-12-11
+
+**敌舰与星域事件**
+
+- 第 5 潮起会遇到锚舰和爆裂体。锚舰装甲厚重，能抵抗牵引。爆裂体被击破 0.6 秒后引爆，伤及星核和附近敌舰。直接吞噬可免于引爆并获得 24 质量。
+- 质量雨会持续 15 秒，碎岩与微粒从星核附近掠过。引力潮汐持续 20 秒，引力半径扩大 35%，质量蒸发加快 50%。三种航程都有这两种事件，无尽深渊会定期重现。
+
+**升级与共鸣**
+
+- 新增坍缩增幅、连吞维系和视界锋刃。每级分别提升坍缩伤害 18% 和半径 10%、延长连吞间隔 0.35 秒、提高引力圈内的绞碎伤害 20%。
+- 引力脉冲与事件视界激活「视界收割」。引力脉冲和绞碎击破敌舰时会留下全额质量微粒。
+
 ## 0.4.1 · 2026-12-08
 
 **开局舰队**
@@ -84,6 +108,30 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.6.0 · December 11, 2026
+
+**First flight and combat HUD**
+
+- Dismissible first-run hints introduce movement, devouring, chains, upgrade cards, and core skills as they become relevant. How to Play covers keyboard and touch controls, all three modes, and the mass and evaporation loop.
+- The HUD displays net mass change, evaporation, hull, XP progress, the next scheduled event, and skill recharge. Off-screen arrows distinguish bosses and elite ships.
+
+**Pause, results, and settings**
+
+- Review your build, restart, return to the main menu, or open settings while paused. Results show devours, destroys, damage, chains, Dark Matter, mode records, and the final build. You can copy a text recap.
+- Settings are available from the main menu and pause, with four effect quality choices, screen shake and damage number toggles, and separate music and sound effects volume sliders.
+
+### 0.5.0 · December 11, 2026
+
+**Enemies and sector events**
+
+- Anchors and Volatiles arrive from wave 5 onward. Anchors are heavy ships that resist gravity. Destroyed Volatiles explode after 0.6 seconds and can damage your core and nearby ships. Swallow one to avoid the blast and earn 24 mass.
+- Mass Rain sends asteroids and motes past your core for 15 seconds. Gravity Tide widens your pull by 35% for 20 seconds while increasing mass evaporation by 50%. Both events appear in all three modes and recur in Endless.
+
+**Upgrades and resonances**
+
+- Collapse Amplifier adds 18% collapse damage and 10% radius per rank. Chain Keeper adds 0.35 seconds between chained swallows per rank. Horizon Edge adds 20% shred damage per second per rank inside the pull radius.
+- Pair Graviton Pulse with Event Horizon to activate Event Horizon Harvest. Pulse and shred kills leave full-value mass motes.
 
 ### 0.4.1 · December 8, 2026
 

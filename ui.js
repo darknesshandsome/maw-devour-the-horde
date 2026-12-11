@@ -1,0 +1,56 @@
+const MAWUI = (() => {
+  const qualities = ['auto', 'high', 'medium', 'low'];
+  const onboardingSteps = ['move', 'devour', 'chain', 'draft', 'active'];
+
+  function mergeSettings(saved, changes) {
+    const { quality, damageNumbers, musicVolume, sfxVolume } = { ...saved, ...changes };
+    const volume = n => Number.isFinite(n) ? Math.round(Math.max(0, Math.min(100, n))) : 100;
+    return {
+      quality: qualities.includes(quality) ? quality : 'auto',
+      damageNumbers: typeof damageNumbers === 'boolean' ? damageNumbers : true,
+      musicVolume: volume(musicVolume),
+      sfxVolume: volume(sfxVolume)
+    };
+  }
+
+  function mergeOnboarding(saved, updates) {
+    const prior = Array.isArray(saved?.seen) ? saved.seen : [];
+    const added = Array.isArray(updates?.seen) ? updates.seen : [];
+    const seen = onboardingSteps.filter(step => prior.includes(step) || added.includes(step));
+    return { started: saved?.started === true || updates?.started === true || seen.length > 0, seen };
+  }
+
+  function nextOnboardingHint(seen, { phase, devoured, chain, leveled, activeReady }) {
+    const next = onboardingSteps.find(step => !seen.includes(step));
+    if (phase === 'draft') return next === 'draft' && leveled ? next : null;
+    if (phase !== 'running') return null;
+    const ready = { move: true, devour: devoured, chain, draft: leveled, active: activeReady };
+    return ready[next] ? next : null;
+  }
+
+  function summarizeRun(run, record) {
+    const time = Math.floor(run.time);
+    const achieved = { bestTime: time, bestKills: run.kills, bestLevel: run.level };
+    const previous = {}, best = {};
+    for (const key of Object.keys(achieved)) {
+      previous[key] = record[key];
+      best[key] = Math.max(achieved[key], previous[key]);
+    }
+    return {
+      time, phase: run.phase, modeId: run.modeId, level: run.level, kills: run.kills,
+      collapses: run.collapses, bossKills: run.bossKills, bestVolley: run.bestVolley, ...run.metrics,
+      previous, best,
+      rewards: {
+        mass: Math.floor(run.consumed / 100), time: 2 * Math.floor(time / 60),
+        bosses: 5 * run.bossKills, bounty: run.bountyDM, total: run.reward()
+      },
+      build: {
+        coreId: run.coreId, weapons: run.weapons.map(({ id, level, evolved }) => ({ id, level, evolved })),
+        passives: { ...run.passives }, synergies: [...run.synergies]
+      }
+    };
+  }
+
+  return { qualities, mergeSettings, mergeOnboarding, nextOnboardingHint, summarizeRun };
+})();
+if (typeof module !== 'undefined') module.exports = MAWUI;
