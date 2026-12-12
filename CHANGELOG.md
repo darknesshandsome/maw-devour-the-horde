@@ -4,6 +4,23 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.6.1 · 2026-12-12
+
+**舰队与命中反馈**
+
+- 锚舰、爆裂体、运输舰、吸附型敌人、镜像敌人和白矮星有了独立造型。白矮星外环会在蓄力时变色，九种轨道武器也各有轮廓和进化标记。
+- 重击时，火花从接触点溅出，舰体沿来袭方向短暂受压。命中音效跟随目标的左右位置，连锁电弧的碎片在电弧抵达时飞出。关闭震动或启用减少动态效果后，重击不会晃动镜头。
+- 坍缩与中子星反击只命中爆发时已在场的目标。分裂后出现的幼体会继续追击，撞上中子星的运输舰会受到反击。
+
+**动态配乐**
+
+- 战斗从 130 BPM 起步。连吞接近满格时，琶音从左向右攀升。坍缩前配乐短暂收紧，爆发时低音回落。首领战切入 148 BPM 的独立乐段，暂停或选卡后继续原来的节拍。
+
+**存档与结算**
+
+- 写入失败后会重试保存奖励、设置和引导进度。多标签页下已失效的购买不会在获得新奖励后再次扣款。
+- 统一计时、奖励和战报的结算边界，修复切换语言后旧提示未更新、空选卡和静音残留等问题。
+
 ## 0.6.0 · 2026-12-11
 
 **新手引导与战斗界面**
@@ -113,6 +130,23 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.6.1 · December 12, 2026
+
+**Fleet and impact feedback**
+
+- Anchor, Volatile, Courier, Leech, Mirror, and White Dwarf each have a distinct silhouette. The Dwarf’s outer ring changes color as it charges. All nine orbital weapons have individual shapes and visible evolution marks.
+- Heavy hits throw sparks from the contact point and briefly compress the hull along the incoming trajectory. Hit sounds follow the target across the stereo field. Arc fragments wait for the bolt to arrive. Turning off shake or enabling reduced motion keeps the camera steady on impact.
+- Collapse and Neutron retaliation now strike only enemies present at the instant of impact. Newly split swarms stay in play, and a colliding Courier takes retaliation damage.
+
+**Adaptive score**
+
+- Combat opens at 130 BPM. A rising stereo arpeggio signals a nearly full chain. The music pulls back before a collapse, then brings the bass back on impact. Boss fights switch to a separate 148 BPM arrangement. Pausing or drafting preserves the beat.
+
+**Saves and results**
+
+- Failed writes for rewards, settings, and hints are retried. A purchase invalidated by another tab can no longer spend a later reward.
+- Timers, payouts, and results now agree at time boundaries. Fixed stale translated notices, empty drafts, and residual audio after muting.
 
 ### 0.6.0 · December 11, 2026
 

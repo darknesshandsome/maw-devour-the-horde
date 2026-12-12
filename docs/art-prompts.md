@@ -1,8 +1,8 @@
 # 美术生成提示词 / Art generation prompts
 
-游戏里的五张图像素材由 ImageGen 生成，这里存档当时使用的提示词，方便以后重做或替换。
+游戏里的六张美术素材由 ImageGen 生成。这里保存了提示词和新增图集的制作说明。
 
-ImageGen generated the game’s five image assets. This archive preserves the original prompts so the artwork can be recreated or replaced.
+ImageGen generated the six art assets. This archive includes the original prompts and production notes for the second fleet sheet.
 
 **事件视界 / Event Horizon**
 
@@ -15,6 +15,14 @@ ImageGen generated the game’s five image assets. This archive preserves the or
 **舰队图集 / Fleet sprite sheet**
 
 > Stylized-concept production sprite atlas for MAW, a premium dark space game. True transparent RGBA background, nine separate isolated objects, exactly three rows and three columns on a square image. Equal tile sizes, each object centered in its own cell, at least 15% transparent padding on each side, nothing touches adjacent tiles. Orthographic top-down, all spacecraft point directly RIGHT. Strong readable angular silhouettes, beveled metallic hull plates, luminous cores, subtle rim light, elegant detailed hard-surface voxel-free sci-fi game art that reads when small. Row 1 left to right: rough faceted warm-grey asteroid with amber mineral seams; cobalt and cyan triangular interceptor; emerald green curved-wing insect swarm drone. Row 2: lavender crystalline splitter with two interlocked diamonds; magenta spherical spitter gunship with a clear right-facing barrel; burnt orange hexagonal armored bulwark with heavy segmented plates. Row 3: crimson swept spearhead charger; pale violet spectral wraith with a wispy short tail; regal large golden-copper Pulsar Knight boss, six black armored radial blades around a bright red solar reactor and a pale bronze gyro ring. Consistent three-quarter lighting from upper left, crisp separate assets, transparent between all objects, no background plane, no captions, no lettering, no grid lines, no drop shadows.
+
+**深渊舰队 / Abyss fleet sprite sheet**
+
+生成要点（摘要） / Generation brief (summary)
+
+> Use fleet.webp as a reference for an original transparent 3 × 2 atlas of top-down sprites facing right. Keep the silhouettes readable at small sizes, with worn metallic armor and glowing cores. Top row from left to right — brass Anchor, crimson Volatile with six points, jade Courier. Bottom row — acid-green crescent Leech, cyan crystalline Mirror, and a white and ice-blue mechanical White Dwarf with six radial fins. Leave space around every silhouette.
+
+每格居中裁切到 256 × 256 像素，输出为 [abyss-fleet.webp](../assets/abyss-fleet.webp)。Each sprite is centered in a 256 × 256 cell in the WebP atlas.
 
 **碎月战场 / Fractured Moon battlefield**
 

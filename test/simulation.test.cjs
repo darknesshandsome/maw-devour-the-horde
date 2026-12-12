@@ -143,7 +143,7 @@ function observe(run) {
     facts.rawUnits += Math.round(value * massUnits + residue * massUnits);
     return Run.prototype.feed.call(run, value, residue);
   };
-  run.kill = (e, swallowed, delay, fullMotes) => {
+  run.kill = (e, swallowed, delay, fullMotes, angle) => {
     if (!e.dead) {
       if (e.type === 'asteroid') facts.rocks++;
       else if (swallowed && !e.boss) facts.devoured++;
@@ -160,7 +160,7 @@ function observe(run) {
         }
       }
     }
-    Run.prototype.kill.call(run, e, swallowed, delay, fullMotes);
+    Run.prototype.kill.call(run, e, swallowed, delay, fullMotes, angle);
   };
   run.hurt = (damage, knock, angle, contact) => {
     if (run.hp > 0 && run.invulnerable <= 0) facts.damage += Math.min(damage, run.hp);
@@ -413,7 +413,9 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
   const peaks = { enemies: 0, shots: 0, hostile: 0, motes: 0, particles: 0, flares: 0, effects: 0, zones: 0 };
   const target = durations[mode], frames = Math.round(target / dt);
   const unlock = mode === 'rift' ? 108 : 360;
-  const steeringCadence = Math.round(.25 / dt), skillCadence = Math.round(.5 / dt), samplingCadence = Math.round(15 / dt);
+  // Reassess the route more frequently on Rift's compressed wave clock.
+  const steeringCadence = Math.round((mode === 'rift' ? .2 : .25) / dt);
+  const skillCadence = Math.round(.5 / dt), samplingCadence = Math.round(15 / dt);
   let aim = headings[0], minHull = run.hp;
   checkpoint(run, scene, facts);
   for (let frame = 0; frame < frames; frame++) {

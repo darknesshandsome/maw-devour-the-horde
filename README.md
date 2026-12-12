@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **当前是试玩版（Demo v0.6.0），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+> **当前是试玩版（Demo v0.6.1），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
 >
-> **Demo v0.6.0 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
+> **Demo v0.6.1 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -140,8 +140,8 @@ npm test
 ## 素材与致谢
 
 - **设计与程序**：darknesshandsome
-- **美术**：[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)由 ImageGen 生成，提示词存档在 [docs/art-prompts.md](./docs/art-prompts.md)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
-- **音乐与音效**：全部由 Web Audio 实时合成，仓库里没有音频文件。
+- **美术**：[事件视界封面](./assets/event-horizon.webp)、[白矮星](./assets/white-dwarf.webp)、[舰队图集](./assets/fleet.webp)、[深渊舰队](./assets/abyss-fleet.webp)、[碎月战场](./assets/fractured-moon.webp)和[八星核立绘](./assets/stellar-cores.webp)由 ImageGen 生成，提示词存档在 [docs/art-prompts.md](./docs/art-prompts.md)。引力轨迹、波前、弹道和粒子由 Canvas 实时绘制。
+- **音乐与音效**：Web Audio 实时合成配乐与音效。连吞、狂潮和首领战会改变配器与节奏。
 
 ## English guide
 
@@ -267,5 +267,5 @@ The game uses Canvas 2D, Web Audio, and vanilla JavaScript. `catalog.js` holds c
 ### Art and credits
 
 - **Design and programming** by darknesshandsome.
-- **Art.** ImageGen generated the five image assets. Canvas draws gravity trails, wavefronts, projectiles, and particles in real time. [Event Horizon cover](./assets/event-horizon.webp) · [White Dwarf](./assets/white-dwarf.webp) · [Fleet sprite sheet](./assets/fleet.webp) · [Fractured Moon battlefield](./assets/fractured-moon.webp) · [Eight core portraits](./assets/stellar-cores.webp) · [Original art prompts](./docs/art-prompts.md)
-- **Music and sound effects.** Web Audio synthesizes all audio in real time. The repository contains no audio files.
+- **Art.** ImageGen generated the six art assets. Canvas draws gravity trails, wavefronts, projectiles, and particles in real time. [Event Horizon cover](./assets/event-horizon.webp) · [White Dwarf](./assets/white-dwarf.webp) · [Fleet sprite sheet](./assets/fleet.webp) · [Abyss fleet sprite sheet](./assets/abyss-fleet.webp) · [Fractured Moon battlefield](./assets/fractured-moon.webp) · [Eight core portraits](./assets/stellar-cores.webp) · [Original art prompts](./docs/art-prompts.md)
+- **Music and sound effects.** Web Audio synthesizes all audio in real time. Chains, surges, and boss encounters change the arrangement and tempo.

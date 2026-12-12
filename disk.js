@@ -151,7 +151,7 @@ const Disk = ((catalog) => {
       }
     }
     run.signal(w.id);
-    w.fired=true;
+    w.fired = (w.fired || 0) + 1;
     return cdMult/(def.rate[i]*stats.rotation);
   }
 

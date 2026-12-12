@@ -65,4 +65,4 @@ Node v24.22.1 runs from `/usr/lib/code-server/lib/node`. Browser-facing checks u
 | `node --check` | All 18 JavaScript and CommonJS files passed. |
 | Temporary Git index | Staging the resolved files cleared all unmerged entries and passed `git diff --cached --check`. |
 
-The working files are free of conflict markers. `git add` failed because the sandbox mounts `.git` read-only and Git could not create `.git/index.lock`. The repository index still lists `app.js` and `engine.js` as unmerged. `HEAD` is `767ec1c` and `MERGE_HEAD` is `ea1df50`.
+The original sandbox had a read-only Git index. The resolved files were committed in `6c0c5fe` for [PR #2](https://github.com/darknesshandsome/maw-devour-the-horde/pull/2).

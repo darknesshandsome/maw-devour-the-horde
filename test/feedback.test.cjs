@@ -215,6 +215,49 @@ test('cosmetic budgets adapt to frame pressure and reuse storage while preservin
   assert.equal(enemy.hp, enemy.maxHp - 5);
 });
 
+test('the strongest impact drives one directional hit, with bounded shake and reduced motion', () => {
+  const run = quietRun(), scene = makeScene();
+  const left = run.spawn('anchor', run.x - 160, run.y);
+  const right = run.spawn('anchor', run.x + 160, run.y);
+  run.hit(right, 6);
+  run.hit(left, 32);
+  run.hit(right, 12);
+  const hit = scene.sync(run, dt);
+  assert.equal(hit.hits, 3);
+  assert.equal(hit.maxDmg, 32);
+  assert.ok(hit.pan < 0 && scene.kickX > 0);
+  assert.equal(scene.flares.count, 1);
+  assert.equal(scene.flares.items[0].x, left.x + left.r);
+  const kick = scene.kickX;
+  run.hit(left, 32);
+  scene.sync(run, dt);
+  assert.ok(scene.kickX < kick);
+  assert.equal(scene.sync(run, dt).pan, 0);
+
+  scene.resetJuice();
+  scene.setReducedMotion(true);
+  run.hit(right, 32);
+  assert.ok(scene.sync(run, dt).pan > 0);
+  assert.equal(scene.kickX, 0);
+  assert.equal(scene.particles.count + scene.flares.count, 0);
+});
+
+test('delayed arc impacts wait for the bolt and keep the last hop direction on a kill', () => {
+  const run = quietRun(), scene = makeScene();
+  const enemy = run.spawn('drifter', run.x + 80, run.y);
+  run.arcHit(enemy.x, enemy.y - 50, enemy, enemy.hp, '#fff', 2);
+  const burst = run.effects.find(f => f.kind === 'burst');
+  assert.equal(burst.angle, Math.PI / 2);
+  scene.sync(run, dt);
+  assert.equal(scene.particles.count, 0);
+  burst.age = 0;
+  scene.sync(run, dt);
+  assert.ok(scene.particles.count > 0 && scene.flares.count === 1);
+  assert.ok(scene.particles.items.slice(0, scene.particles.count).every(p => p.vy > 0));
+  scene.sync(run, dt);
+  assert.equal(scene.flares.count, 1);
+});
+
 test('manual effects quality uses the adaptive caps and still honors reduced motion', () => {
   const scene = makeScene();
   for (let i = 0; i < 40; i++) scene.spawnShards(0, 0, 30, '#fff', 12, undefined, true);
@@ -293,6 +336,45 @@ test('independent audio controls and a steady hum avoid redundant gain automatio
   audio.setHum(false);
   assert.deepEqual(hum, [.045, 0]);
   assert.deepEqual(pitch, [150, 200].flatMap(mass => [55, 82.5].map(hz => hz * (1 - mass / 6000))));
+});
+
+test('the score follows hot waves and boss tempo, keeps the beat through pause and recovers from collapse', () => {
+  const { audio, music, filter } = audioTargets();
+  audio.setMusicState('combat', 0);
+  assert.equal(audio.currentBpm(), 130);
+  audio.setMusicState('combat', 1, { surge: true });
+  assert.equal(audio.currentBpm(), 144);
+  const gain = music.at(-1), cutoff = filter.at(-1);
+  audio.setCollapseDuck(true);
+  assert.ok(music.at(-1) < gain && filter.at(-1) < cutoff);
+  audio.musicFilter.frequency.cancelScheduledValues = () => {};
+  audio.musicFilter.frequency.setValueAtTime = value => filter.push(value);
+  audio.setCollapseDuck(false);
+  audio.triggerCollapseDrop();
+  assert.equal(music.at(-1), gain);
+  assert.deepEqual(filter.slice(-2), [8400, cutoff]);
+  audio.setMusicState('boss', 1);
+  assert.equal(audio.currentBpm(), 148);
+  audio.stepIndex = 77;
+  audio.setMusicState('muffled');
+  assert.equal(audio.currentBpm(), 148);
+  audio.setMusicState('boss');
+  assert.equal(audio.stepIndex, 77);
+  audio.setMusicState('combat');
+  assert.equal(audio.stepIndex, 0);
+});
+
+test('a charged chain answers the last beat with ascending stereo notes', () => {
+  const audio = new AudioEngine(), notes = [];
+  for (const kind of ['Lead','Hat','Kick','Snare','BassPulse']) audio['play' + kind] = () => {};
+  audio.playArpPluck = (freq, t, dur, vol, pan) => notes.push({ freq, pan });
+  audio.setMusicState('combat', .5, { chain: .8 });
+  for (let i = 12; i < 16; i++) audio.scheduleStep(i, i / 10, .1);
+  assert.equal(notes.length, 4);
+  for (let i = 1; i < 4; i++) {
+    assert.ok(notes[i].freq > notes[i - 1].freq);
+    assert.ok(notes[i].pan > notes[i - 1].pan);
+  }
 });
 
 test('Volatile warns at the actual blast radius with reduced motion and shares the particle pool', () => {

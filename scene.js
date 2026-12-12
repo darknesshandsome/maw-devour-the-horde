@@ -10,7 +10,17 @@ const Space = (() => {
   const manualFxLevels = { low:0, medium:1, high:2 };
   const noDash = [], pullDash = [4, 7], buffDash = [7, 7], threatDash = [8, 6], beaconDash = [8, 5], fieldDash = [5, 5], mineDash = [4, 6];
   const tideDash = [12, 5, 2, 5];
-  const mountPath = [5.8, 0, -3, 2.8, -1, 0, -3, -2.8];
+  const mounts = {
+    spark: [7,0, -4,3.6, -2,0, -4,-3.6],
+    shard: [7,0, 0,2.2, -5,5, -3,0, -5,-5, 0,-2.2],
+    lance: [10,0, -2,2.4, -6,0, -2,-2.4],
+    arc: [6,-4.5, 3,.3, -5,4.5, -2,-.3],
+    pulse: [5,0, 2.5,4.3, -2.5,4.3, -5,0, -2.5,-4.3, 2.5,-4.3],
+    nova: [6,0, 2,2, 0,6, -2,2, -6,0, -2,-2, 0,-6, 2,-2],
+    comet: [6,0, 2,4, -7,2.5, -4,0, -7,-2.5, 2,-4],
+    tether: [6,4, -2,3.5, -5,0, -2,-3.5, 6,-4, 2,0],
+    mine: [5,0, 3,2, 4,5, 0,3, -4,5, -3,2, -5,0, -3,-2, -4,-5, 0,-3, 4,-5, 3,-2]
+  };
   const drifterPath = [1.17, 0, -.82, .78, -.37, 0, -.82, -.78];
   const chargerPath = [1.55, 0, -.8, .83, -.35, .19, -1.13, 0, -.35, -.19, -.8, -.83];
   const anchorHull = [.98, -.34, .55, -.52, .67, -.91, -.68, -.91, -.98, -.61, -.98, .61, -.68, .91, .67, .91, .55, .52, .98, .34];
@@ -563,6 +573,20 @@ const Space = (() => {
       this.stats = {}; this.bounds = {};
       this.coronas = {};
       for (const [id, core] of Object.entries(Catalog.cores)) this.coronas[id] = halo(core.color);
+      this.mounts = {};
+      for (const [id, shape] of Object.entries(mounts)) {
+        const tile = surface(96, 64), c = tile.getContext('2d'), tint = Catalog.weapons[id].color;
+        c.translate(48, 32); c.scale(4, 4);
+        const metal = c.createLinearGradient(-1, -4, 1, 4);
+        metal.addColorStop(0, '#e2edff'); metal.addColorStop(.38, tint);
+        metal.addColorStop(.48, '#263554'); metal.addColorStop(.8, '#0e1327'); metal.addColorStop(1, tint);
+        path(c, shape, true);
+        c.lineJoin = 'round'; c.lineWidth = 2.5; c.strokeStyle = '#080d20'; c.stroke();
+        c.fillStyle = metal; c.fill(); c.lineWidth = .9; c.strokeStyle = tint; c.stroke();
+        c.fillStyle = '#10182a'; circle(c, 0, 0, 2.05);
+        c.fillStyle = '#fff9de'; circle(c, 0, 0, 1.23);
+        this.mounts[id] = tile;
+      }
       for (const kind of ['spark', 'shard', 'nova']) this.bolts[kind] = boltTexture(kind, Catalog.weapons[kind].color);
       this.auras = {};
       this.mote = surface(10, 10);
@@ -597,27 +621,20 @@ const Space = (() => {
         const halo = surface(64, 64);
         glow(halo.getContext('2d'), 32, 32, 32, stats[5], '3a'); this.auras[type] = halo;
       }
-      const portrait = new Image();
-      portrait.onload = () => {
-        const sprite = surface(160, 160), c = sprite.getContext('2d'), box = portrait.naturalHeight * .61;
-        c.drawImage(portrait, portrait.naturalWidth * .737 - box / 2, portrait.naturalHeight * .475 - box / 2, box, box, 0, 0, 160, 160);
-        c.globalCompositeOperation = 'destination-in';
-        const fade = c.createRadialGradient(80, 80, 49, 80, 80, 80);
-        fade.addColorStop(0, '#fff'); fade.addColorStop(1, 'transparent'); c.fillStyle = fade; c.fillRect(0, 0, 160, 160);
-        this.dwarfSprite = sprite;
-        const dw = surface(160, 160), dwc = dw.getContext('2d');
-        dwc.drawImage(sprite, 0, 0);
-        dwc.globalCompositeOperation = 'source-in';
-        dwc.fillStyle = '#ffffff';
-        dwc.fillRect(0, 0, 160, 160);
-        this.dwarfWhite = dw;
-      };
-      portrait.src = './assets/white-dwarf.webp';
+      this.loadFleet('fleet', ['asteroid', 'drifter', 'swarmer', 'splitter', 'spitter', 'husk', 'charger', 'wraith', 'knight']);
+      this.loadFleet('abyss-fleet', ['anchor', 'volatile', 'courier', 'leech', 'mirror', 'dwarf']);
+      this.loadCores();
+      const galaxy = new Image();
+      galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); };
+      this.resize();
+      galaxy.src = './assets/fractured-moon.webp';
+    }
+
+    loadFleet(name, order) {
       const fleet = new Image();
       fleet.onload = () => {
-        const order = ['asteroid', 'drifter', 'swarmer', 'splitter', 'spitter', 'husk', 'charger', 'wraith', 'knight'];
         order.forEach((type, i) => {
-          const px = type === 'knight' ? 192 : 80, tex = surface(px, px), c = tex.getContext('2d');
+          const px = type === 'knight' || type === 'dwarf' ? 192 : 80, tex = surface(px, px), c = tex.getContext('2d');
           c.drawImage(this.auras[type], 0, 0, px, px);
           c.drawImage(fleet, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, px * .09, px * .09, px * .82, px * .82);
           const flash = surface(px, px), fc = flash.getContext('2d');
@@ -631,7 +648,10 @@ const Space = (() => {
           this.sprites[type] = { tex, flash, white };
         });
       };
-      fleet.src = './assets/fleet.webp';
+      fleet.src = './assets/' + name + '.webp';
+    }
+
+    loadCores() {
       const roster = new Image();
       roster.onload = () => {
         const cell = roster.naturalWidth / 4;
@@ -642,15 +662,12 @@ const Space = (() => {
         });
       };
       roster.src = './assets/stellar-cores.webp';
-      const galaxy = new Image();
-      galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); };
-      this.resize();
-      galaxy.src = './assets/fractured-moon.webp';
     }
 
     resetJuice() {
       this.leadX = 0; this.leadY = 0;
       this.kickX = 0; this.kickY = 0;
+      this.lastImpactKick = -Infinity;
       this.zoomBoost = 0;
       this.swallowPulse = 0;
       this.hurtFlash = 0;
@@ -740,7 +757,8 @@ const Space = (() => {
       const e = f.victim, major = e.elite || e.boss;
       const size = Math.min(14, Math.round(3 + e.r * .55));
       const count = e.boss ? size + 22 : e.elite ? size + 9 : size;
-      this.spawnShards(f.x, f.y, count, f.color, e.r, major ? undefined : e.impact?.angle, major);
+      this.spawnShards(f.x, f.y, f.delayed ? Math.max(8, count) : count, f.color, e.r, major ? undefined : (f.angle ?? e.impact?.angle), major);
+      if (f.delayed && !major) this.spawnFlare(f.x, f.y, '#fff3d6', e.r * 1.45 + 10, .16);
       if (major) {
         this.spawnFlare(f.x, f.y, '#fff3d6', e.r * 1.3 + 10, e.boss ? .25 : .16);
         this.kickCamera(run.x - f.x, run.y - f.y, e.boss ? 12 : 4);
@@ -753,6 +771,20 @@ const Space = (() => {
       const summary = this.summary;
       summary.hits = run.impactCount; summary.maxDmg = run.impactDamage;
       run.impactCount = 0; run.impactDamage = 0;
+      summary.pan = 0;
+      if (summary.hits) {
+        const p = run.impactPoint, heavy = summary.maxDmg >= 24;
+        summary.pan = MAW.clamp((p.x - run.x) / 330, -.72, .72);
+        const sparks = this.budget.detail.sparks;
+        if (sparks && summary.maxDmg >= 3 && (p.x - run.x) ** 2 + (p.y - run.y) ** 2 < 600 ** 2) {
+          this.spawnSparks(p.x, p.y, p.angle + Math.PI, 2.4, sparks * (heavy ? 2 : 1), p.color, 72, heavy ? 245 : 148, heavy ? 2 : 1.3, .14);
+          if (heavy) this.spawnFlare(p.x, p.y, '#fff4cc', 17, .105);
+        }
+        if (heavy && !this.budget.reduced && run.time - this.lastImpactKick >= .14) {
+          this.lastImpactKick = run.time;
+          this.kickCamera(-Math.cos(p.angle), -Math.sin(p.angle), Math.min(2.4, summary.maxDmg / 22));
+        }
+      }
       summary.kills = run.kills - this.prevKills;
       summary.eliteKill = run.eliteKills > this.prevEliteKills;
       summary.bossKill = run.bossKills > this.prevBossKills;
@@ -768,8 +800,8 @@ const Space = (() => {
       }
 
       for (const w of run.weapons) {
-        if (w.fired) {
-          w.fired = false; w.recoil = 1;
+        if (w.fired > (w.shownFires || 0)) {
+          w.shownFires = w.fired; w.recoil = 1;
           const detail = this.budget.detail, def = Catalog.weapons[w.id];
           const a = (def.outer ? run.outerAngle : run.angle) + w.slot * tau / 6;
           const r = run.coreRadius + (def.outer ? 37 : 12);
@@ -919,10 +951,13 @@ const Space = (() => {
         if (detail.trails > 2) { c.globalAlpha = .19; c.lineWidth = 4.5; c.stroke(); }
         c.globalAlpha = .65; c.lineWidth = 1.05; c.stroke(); c.globalAlpha = 1;
       }
-      const sprite = this.sprites[e.type === 'courier' ? 'husk' : e.type];
+      const sprite = this.sprites[e.type];
       let a = e.angle + spin;
+      const motion = this.budget.reduced ? 0 : e.age;
       if (sprite && e.type === 'asteroid') a += e.seed + e.age * .18;
-      if (sprite && e.type === 'knight') a = e.age * .35 + spin;
+      if (sprite && e.type === 'knight') a = motion * .35 + spin;
+      if (sprite && e.type === 'dwarf') a = -motion * .22 + spin;
+      if (sprite && e.type === 'volatile') a = motion * .85 + spin;
       let squash = 0;
       if (!infall && !this.budget.reduced && e.flash > 0 && e.impact) {
         squash = (e.flash / .12) * Math.min(1, .4 + e.impact.amount / 75);
@@ -931,12 +966,36 @@ const Space = (() => {
       }
       const radius = e.r * scale;
       c.save(); c.translate(x, y); c.rotate(a);
-      c.scale(radius * (1 + squash * .14), radius * (1 - squash * .11));
+      if (squash) {
+        const axis = e.impact.angle - a;
+        c.rotate(axis); c.scale(1 - squash * .16, 1 + squash * .13); c.rotate(-axis);
+      }
+      c.scale(radius, radius);
       c.globalAlpha = opacity * (e.phased ? .18 : 1);
       if (sprite) {
         const side = e.boss ? 4.1 : 3.48;
         const img = e.flash > .074 && !this.budget.reduced ? sprite.white : e.flash > 0 ? sprite.flash : sprite.tex;
         c.drawImage(img, -side / 2, -side / 2, side, side);
+        if (e.type === 'dwarf') {
+          c.rotate(motion * .68);
+          c.strokeStyle = e.windup > 0 ? '#ff9475' : '#a1edffcc'; c.lineWidth = .04;
+          for (let i = 0; i < 6; i++) {
+            c.rotate(tau / 6); c.beginPath(); c.arc(0, 0, 1.46, -.33, .33); c.stroke();
+            c.fillStyle = '#fff4cb'; circle(c, 1.46, 0, .055);
+          }
+        } else if (e.type === 'volatile' || e.type === 'mirror') {
+          c.globalAlpha *= .57 + Math.sin(motion * 9 + e.seed) * .31;
+          c.fillStyle = e.type === 'volatile' ? '#fff0a0' : '#aafaff';
+          circle(c, 0, 0, e.type === 'volatile' ? .23 : .14);
+        } else if (e.type === 'courier' || e.type === 'anchor') {
+          const aft = e.type === 'courier' ? .12 : .32;
+          const length = (e.type === 'courier' ? .68 : .33) * (1 + .17 * Math.sin(motion * 26));
+          c.fillStyle = e.type === 'courier' ? '#9efff5' : '#ffbf68';
+          for (let j = -1; j <= 1; j += 2) {
+            c.beginPath(); c.moveTo(-1.07, j * aft - .055); c.lineTo(-1.07 - length, j * aft);
+            c.lineTo(-1.07, j * aft + .055); c.fill();
+          }
+        }
       } else this.vectorEnemy(c, e);
       if (e.elite) c.drawImage(this.eliteHalo, -1.84, -1.84, 3.68, 3.68);
       c.restore();
@@ -980,9 +1039,7 @@ const Space = (() => {
         case 'dwarf':
           c.rotate(-e.angle + e.age * .15); polygon(c, 20, 1.26, .85); c.fill(); c.stroke();
           for (let i = 0; i < 3; i++) ellipse(c, 0, 0, 1.42, .62, i * Math.PI / 3);
-          if (this.dwarfSprite) {
-            c.drawImage(white && this.dwarfWhite ? this.dwarfWhite : this.dwarfSprite, -1.23, -1.23, 2.46, 2.46);
-          } else { c.fillStyle = white ? '#ffffff' : '#e1f8ff'; circle(c, 0, 0, .62); }
+          c.fillStyle = white ? '#ffffff' : '#e1f8ff'; circle(c, 0, 0, .62);
           break;
       }
     }
@@ -1084,9 +1141,15 @@ const Space = (() => {
         const r = s.core + (def.outer ? 37 : 12);
         c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r);
         c.rotate(w.id === 'lance' ? a + Math.PI / 2 : a); c.translate(-rec * 4.5, 0);
-        c.fillStyle = rec > .5 ? '#fff8e8' : def.color;
-        const sc = 1 + rec * .35; c.scale(sc, sc);
-        path(c, mountPath, true); c.fill(); c.restore();
+        const sc = (w.evolved ? 1.3 : 1.08) + rec * .25; c.scale(sc, sc);
+        c.drawImage(this.mounts[w.id], -12, -8, 24, 16);
+        if (w.evolved) {
+          c.strokeStyle = def.color; c.lineWidth = 1;
+          c.beginPath(); c.arc(0, 0, 6.5, .87, 2.28); c.stroke();
+          c.beginPath(); c.arc(0, 0, 6.5, -.87, -2.28, true); c.stroke();
+        }
+        if (rec > .5) { c.fillStyle = '#fff8e8'; circle(c, 0, 0, rec * 2.65); }
+        c.restore();
       }
 
       if (run.invulnerable > .25) {
@@ -1353,6 +1416,10 @@ const Space = (() => {
         c.moveTo(f.x + co * r * .68, f.y + si * r * .68); c.lineTo(f.x + co * r, f.y + si * r);
       }
       c.stroke();
+      if (!major && f.delayed && f.age < .28) {
+        c.lineWidth = 2.6 * (1 - f.age / .28);
+        circle(c, f.x, f.y, (e.r * 2.1) * f.age / .28, false);
+      }
       if (major) {
         c.lineWidth = e.boss ? 4.2 : 2.6; circle(c, f.x, f.y, radiating, false);
         c.strokeStyle = e.boss ? '#e9faff' : '#fff1ba'; c.lineWidth = 1.35;

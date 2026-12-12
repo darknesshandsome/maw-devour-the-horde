@@ -1,7 +1,7 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
   // Keep in step with package.json and the ?v= tags in index.html.
-  const version = '0.6.0';
+  const version = '0.6.1';
   const modes = {
     survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
     rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 },

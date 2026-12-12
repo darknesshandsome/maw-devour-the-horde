@@ -1097,8 +1097,8 @@ a.primary-btn, a.ghost { text-decoration: none; }
       linear-gradient(90deg, rgba(7, 8, 9, 0.4), transparent 70%);
   }
 
-  #core-stage { inset: 3rem 0.4rem auto 44%; height: clamp(7.5rem, 23svh, 12.5rem); }
-  #stage-star { width: clamp(7rem, 21svh, 11.5rem); }
+  #core-stage { inset: 2.6rem 0.4rem auto 52%; height: clamp(6.8rem, 19svh, 10.5rem); }
+  #stage-star { width: clamp(6.5rem, 18.5svh, 10rem); }
 
   #menu { width: 100%; gap: 1.3rem; }
   .wordmark { width: clamp(10.5rem, 44vw, 14rem); }
@@ -1192,7 +1192,7 @@ a.primary-btn, a.ghost { text-decoration: none; }
   .stat-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 620px) and (orientation: portrait), (max-width: 420px) {
+@media (max-width: 620px) {
   .hud-top {
     grid-template-columns: minmax(0, 1fr) minmax(8.2rem, 41%);
     grid-template-rows: max-content max-content auto;

@@ -172,13 +172,16 @@
     if (run.phase === 'running') {
       const hasBoss = boss === undefined ? run.enemies.some(e => e.boss && !e.dead) : Boolean(boss);
       const intensity = Math.min(1, run.waveTime / 540);
-      audio.setMusicState(hasBoss ? 'boss' : 'combat', intensity);
+      const chain = run.collapse ? 1 : Math.min(1, run.chain / run.chainGoal);
+      const surge = run.waveTime < run.surgeEnd || run.time < run.overdriveUntil || run.time < run.frenzyUntil;
+      const shrink = run.waveTime >= 540;
+      audio.setMusicState(hasBoss ? 'boss' : 'combat', intensity, { chain, surge, shrink });
       audio.setHum(true, run.mass);
     } else if (run.phase === 'paused' || run.phase === 'draft') {
       audio.setMusicState('muffled');
       audio.setHum(false);
     } else {
-      audio.setMusicState('result', 0);
+      audio.setMusicState('result', 0, { won: run.phase === 'won' });
       audio.setHum(false);
     }
   }
@@ -1033,6 +1036,7 @@
 
   async function settle() {
     const finished = run;
+    audio.setWeaponDucked(false); audio.setCollapseDuck(false);
     await bankRun();
     if (run === finished) resultPanel();
   }
@@ -1111,6 +1115,7 @@
   function playRunSounds() {
     const c = run.collapse;
     audio.setWeaponDucked(Boolean(c && !c.fired && c.age >= MAW.CHAIN.charge - .18));
+    audio.setCollapseDuck(Boolean(c && !c.fired && c.age >= MAW.CHAIN.charge - .26));
     for (const event of run.sounds) {
       if (typeof event === 'string') audio.sfx(event);
       else audio.sfx(event.id, event);
@@ -1166,7 +1171,7 @@
 
     const feedback = scene.sync(run, realDt);
     playRunSounds();
-    if (feedback.hits > 0) audio.sfx('hit', { dmg: feedback.maxDmg });
+    if (feedback.hits > 0) audio.sfx('hit', { dmg: feedback.maxDmg, pan: feedback.pan });
     if (feedback.kills > 0 && !feedback.bossKill) audio.sfx('kill', { elite: feedback.eliteKill });
 
     if (!reduced) {
@@ -1187,6 +1192,7 @@
   function start() {
     dialogClose(); menuBackdrop.stop();
     audio.init();
+    audio.setWeaponDucked(false); audio.setCollapseDuck(false);
     audio.ui('launch');
     document.body.dataset.view = 'game'; hud.hidden = false;
     refreshProgress();
@@ -1213,7 +1219,7 @@
     clearFrame(); dialogClose();
     run = null; scene?.resetCamera(); hud.hidden = true; document.body.dataset.view = 'menu';
     if (!recap) result = null;
-    audio.setWeaponDucked(false);
+    audio.setWeaponDucked(false); audio.setCollapseDuck(false);
     syncMusicState();
     menuState(); menuBackdrop.resize(); menuBackdrop.start();
     if (openArchiveAfter) archive();
@@ -1222,7 +1228,8 @@
 
   function pause() {
     if (run?.phase !== 'running') return;
-    run.phase = 'paused'; clearFrame(); updateOnboarding(); pausePanel();
+    run.phase = 'paused'; audio.setWeaponDucked(false); audio.setCollapseDuck(false);
+    clearFrame(); updateOnboarding(); pausePanel();
   }
 
   function resume() {

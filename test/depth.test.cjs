@@ -498,6 +498,16 @@ test('i18n provides complete ZH/EN coverage across all catalog entities and engi
     assert.equal(g.activeBuff()[0].name, 'OVERDRIVE');
     g.time = 359.99; g.step(0.02);
     assert.equal(g.banner.title, 'OUTER RING ONLINE');
+
+    // Live banner re-translation when switching language mid-run (e.g. Resonance)
+    g.addWeapon('lance');
+    g.phase = 'draft';
+    g.choices = [{ kind: 'passive', id: 'horizon' }];
+    g.choose(0);
+    assert.equal(g.banner.title, 'RESONANCE · Scorch Horizon');
+    I18n.setLang('zh');
+    assert.equal(g.banner.title, '星轨共鸣 · 焦土视界');
+    assert.match(g.banner.sub, /光子长矛/);
   } finally {
     I18n.setLang('zh');
   }
@@ -522,3 +532,49 @@ test('the player renderer sends nonnegative chain arc radii to Canvas at minimum
   scene.player(ctx, g, g.stats());
 });
 
+test('active skill multikills record bestVolley and spawn volley fx', () => {
+  const g = quietRun('quasar');
+  for (let i = 0; i < 8; i++) g.spawn('swarmer', g.x + 80 + i * 5, g.y);
+  assert.equal(g.triggerActive(), true);
+  assert.equal(g.kills, 8);
+  assert.equal(g.bestVolley, 8);
+  assert.equal(g.effects.filter(f => f.kind === 'volley').length, 1);
+});
+
+test('splitter children survive collapse detonation and neutron retaliation, and courier triggers neutron recoil', () => {
+  // Collapse detonation must snapshot enemy list so freshly spawned splitter swarmers survive
+  const g = quietRun('singularity');
+  const sp = g.spawn('splitter', g.x + 50, g.y);
+  sp.hp = 10;
+  g.collapse = { x: g.x, y: g.y, radius: 180, age: CHAIN.charge, fired: false };
+  g.updateCollapse(1 / 60, g.stats());
+  assert.equal(sp.dead, true);
+  assert.equal(g.enemies.filter(e => e.type === 'swarmer' && !e.dead).length, 3);
+
+  // Neutron retaliation snapshots splitter children and damages colliding bounty courier
+  const n = quietRun('neutron');
+  const sp2 = n.spawn('splitter', n.x + 40, n.y);
+  sp2.hp = 10;
+  const courier = n.spawn('courier', n.x + 30, n.y);
+  const courierHp = courier.hp;
+  n.hurt(10, 0, 0, courier);
+  assert.equal(sp2.dead, true);
+  assert.equal(n.enemies.filter(e => e.type === 'swarmer' && !e.dead).length, 3);
+  assert.equal(courier.hp, courierHp - 16);
+});
+
+test('target-seeking weapons only increment w.fired when a target is actually engaged', () => {
+  for (const id of ['arc', 'tether', 'comet']) {
+    const g = quietRun('singularity');
+    g.time = 400;
+    g.addWeapon(id);
+    const w = g.weapons[0];
+    w.cooldown = 0;
+    disk.step(g, 1 / 60, g.stats());
+    assert.equal(w.fired || 0, 0, `${id} must not mark fired with no targets in range`);
+    g.spawn('husk', g.x + 90, g.y);
+    w.cooldown = 0;
+    disk.step(g, 1 / 60, g.stats());
+    assert.equal(w.fired, 1, `${id} must increment fired when engaging a target`);
+  }
+});

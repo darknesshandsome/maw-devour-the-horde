@@ -73,6 +73,7 @@ const MAW = ((catalog, disk, i18n) => {
       this.effectCounts={ hitLabel:0, infall:0, burst:0 };
       this.stepStats={}; this.worldBounds={};
       this.impactCount=0; this.impactDamage=0; this.eliteKills=0;
+      this.impactPoint={ x:0,y:0,angle:0,color:'' };
       this.damageFx={ time:-Infinity, strength:0, angle:0, contact:false };
       this.chain=0; this.chainUntil=0; this.lastSwallowAt=0; this.collapse=null; this.collapseReady=0; this.collapses=0;
       this.bossWaves=[]; this.volatileFuses=[];
@@ -222,7 +223,7 @@ const MAW = ((catalog, disk, i18n) => {
         slot=0;
         while (this.weapons.some(w => w.slot===slot && Boolean(catalog.weapons[w.id].outer)===outer)) slot++;
       }
-      this.weapons.push({ id, slot, level:1, evolved:false, cooldown:.35, fired:false, recoil:0 });
+      this.weapons.push({ id, slot, level:1, evolved:false, cooldown:.35, fired:0, shownFires:0, recoil:0 });
     }
 
     blink(mx=this.facingX,my=this.facingY) {
@@ -761,7 +762,9 @@ const MAW = ((catalog, disk, i18n) => {
       if (!c.fired) {
         const fire=c.age>=CHAIN.charge;
         const damage=fire ? (22+s.shred*1.2)*(1+.18*(this.passives.collapseAmplifier||0)) : 0;
-        for (const e of this.enemies) {
+        const count=this.enemies.length;
+        for (let i=0; i<count; i++) {
+          const e=this.enemies[i];
           if (e.dead || e.phased) continue;
           const dx=e.x-c.x, dy=e.y-c.y, d=Math.hypot(dx,dy);
           if (d>c.radius) continue;
@@ -812,7 +815,7 @@ const MAW = ((catalog, disk, i18n) => {
       }
     }
 
-    kill(e, swallowed, delay=0, fullMotes=false) {
+    kill(e, swallowed, delay=0, fullMotes=false, angle) {
       if (e.dead) return;
       e.dead=true; this.kills++;
       if (e.type!=='asteroid') {
@@ -830,7 +833,7 @@ const MAW = ((catalog, disk, i18n) => {
       const major=e.boss || e.elite;
       if (major || (!swallowed && this.effectCounts.burst<FX_LIMITS.burst)) {
         this.fx('burst',e.x,e.y,{ color:e.elite ? '#ffcc7f' : e.color, life:major ? .67 : .45,
-          age:-delay,victim:e },major ? '' : 'burst');
+          age:-delay,victim:e,angle,delayed:delay>0 },major ? '' : 'burst');
       }
       if (e.boss) {
         this.bossKills++; this.rerolls++;
@@ -876,7 +879,13 @@ const MAW = ((catalog, disk, i18n) => {
       impact.angle=angle ?? Math.atan2(e.y-this.y,e.x-this.x);
       if (e.hp>0) {
         this.impactCount++;
-        this.impactDamage=Math.max(this.impactDamage,amount);
+        if (amount>this.impactDamage) {
+          this.impactDamage=amount;
+          const point=this.impactPoint;
+          point.x=e.x-Math.cos(impact.angle)*e.r;
+          point.y=e.y-Math.sin(impact.angle)*e.r;
+          point.angle=impact.angle; point.color=e.color;
+        }
       }
     }
 
@@ -903,7 +912,7 @@ const MAW = ((catalog, disk, i18n) => {
         const harvest=(source==='pulse' || shred) && this.hasSynergy('eventHorizonHarvest');
         // Existing enemies are credited as devoured when the well shreds them to death.
         // Volatiles can only be devoured on contact.
-        this.kill(e,e.type!=='volatile' && (swallowed || (shred && !harvest)),delay,harvest);
+        this.kill(e,e.type!=='volatile' && (swallowed || (shred && !harvest)),delay,harvest,angle);
       }
     }
 
@@ -946,8 +955,10 @@ const MAW = ((catalog, disk, i18n) => {
       if (this.coreId==='neutron' && this.time>=this.recoilReady) {
         this.recoilReady=this.time+1.6;
         this.fx('pulse',this.x,this.y,{ radius:95,color:this.core.color,life:.38 });
-        for (const e of this.enemies) {
-          if (e===contact && !e.boss && e.type!=='husk') continue;
+        const count=this.enemies.length;
+        for (let i=0; i<count; i++) {
+          const e=this.enemies[i];
+          if (e===contact && !e.boss && e.type!=='husk' && e.type!=='courier') continue;
           if ((e.x-this.x)**2+(e.y-this.y)**2<=95**2) this.hit(e,16);
         }
       }
