@@ -87,6 +87,31 @@ test('a lost run stops and dark matter derives from banked gameplay totals',() =
   const time=g.time; step(g,120,1,0); assert.equal(g.time,time); assert.equal(g.hp,0);
 });
 
+test('fixed steps reach each mode deadline and bank the exact elapsed minutes', () => {
+  for (const [mode, dt, seconds, phase, reward] of [
+    ['survival', 1 / 60, 600, 'won', 20],
+    ['survival', .025, 600, 'won', 20],
+    ['rift', .1, 180, 'won', 6],
+    ['rift', 1 / 49, 180, 'won', 6],
+    ['endless', 1 / 49, 60, 'running', 2],
+    ['endless', 1 / 60, 1200, 'running', 40]
+  ]) {
+    const run = new Run('singularity', {}, () => .5, mode);
+    run.weapons.length = run.enemies.length = 0;
+    run.director = () => {};
+    run.updateSectorEvents = () => {};
+    const frames = Math.round(seconds / dt);
+    for (let i = 1; i < frames; i++) run.step(dt);
+    assert.equal(run.phase, 'running', mode);
+    assert.ok(run.time < seconds, mode);
+    run.step(dt);
+    assert.equal(run.phase, phase, mode);
+    if (phase === 'won') assert.equal(run.time, seconds, mode);
+    else assert.ok(Math.abs(run.time - seconds) < 1e-10, mode);
+    assert.equal(run.reward(), reward, mode);
+  }
+});
+
 test('all eight selectable cores start with their advertised loadout; binary upgrades fill free mounts',() => {
   assert.equal(Object.keys(catalog.cores).length,8);
   for (const [id,core] of Object.entries(catalog.cores)) {
@@ -443,6 +468,110 @@ test('invalid time, movement, active aim and draft indices leave the run usable'
   assert.equal(g.choose(0), true);
 });
 
+test('large finite diagonal input preserves movement and blink direction', () => {
+  const g = quietRun('wormhole'), { x, y } = g, amount = Number.MAX_VALUE;
+  step(g, 1, -amount, amount);
+  assert.ok(g.x < x && g.y > y);
+  assert.ok(Math.abs((x - g.x) - (g.y - y)) < 1e-9);
+  const before = [g.x, g.y];
+  assert.equal(g.triggerActive(-amount, amount), true);
+  assert.ok(g.x < before[0] && g.y > before[1]);
+  assert.ok(Math.abs(Math.hypot(g.x - before[0], g.y - before[1]) - 120) < 1e-9);
+});
+
+test('zero, negative and nonfinite combat amounts cannot poison hull, XP or drops', () => {
+  const g = quietRun(), foe = g.spawn('husk', g.x + 200, g.y);
+  const { hp, mass } = g;
+  for (const amount of [0, -10, NaN, Infinity, -Infinity, '20']) {
+    g.hurt(amount);
+    g.hit(foe, amount);
+    g.drop(g.x, g.y, amount);
+    assert.equal(g.feed(amount), 0);
+  }
+  assert.equal(g.hp, hp);
+  assert.equal(g.mass, mass);
+  assert.equal(g.xp, 0);
+  assert.equal(g.metrics.damageTaken, 0);
+  assert.equal(foe.hp, foe.maxHp);
+  assert.equal(g.motes.length, 0);
+  assert.equal(g.effects.length, 0);
+  const { x, y } = g;
+  g.hurt(10, Infinity, NaN);
+  assert.equal(g.metrics.damageTaken, 10);
+  assert.equal(g.x, x);
+  assert.equal(g.y, y);
+});
+
+test('empty drafts leave the run playable with XP banked, and maxed builds get emergency cards', () => {
+  const g = quietRun();
+  g.time = 361;
+  g.xp = xpNeeded(1);
+  const realPools = g.draftPools;
+  g.draftPools = () => ({ weapon: [], passive: [], emergency: [] });
+  g.checkDraft();
+  assert.equal(g.phase, 'running');
+  assert.equal(g.level, 1);
+  assert.equal(g.xp, xpNeeded(1));
+  assert.deepEqual(g.choices, []);
+
+  g.draftPools = realPools;
+  g.weapons.length = 0;
+  for (const [id, def] of Object.entries(catalog.weapons)) {
+    g.addWeapon(id);
+    Object.assign(g.weapons.at(-1), { level: def.damage.length - 1, evolved: true });
+  }
+  for (const id of Object.keys(catalog.passives)) g.passives[id] = 5;
+  g.checkDraft();
+  assert.equal(g.phase, 'draft');
+  assert.deepEqual(g.choices.map(card => card.id).sort(), ['repair', 'snack']);
+  assert.equal(g.rerollDraft(), false);
+  assert.equal(g.choose(0), true);
+  assert.equal(g.phase, 'running');
+  assert.equal(g.level, 2);
+});
+
+test('lethal fleet damage ends a White Hole run even when a collapse lands in the same step', () => {
+  const g = quietRun('whitehole');
+  g.hp = 1;
+  g.beginCollapse();
+  g.collapse.age = CHAIN.charge;
+  g.fronts.push({ x: g.x, y: g.y, a: 0, at: 0, launched: true, hit: false });
+  g.step(1 / 60);
+  assert.equal(g.collapse.fired, true);
+  assert.equal(g.hp, 0);
+  assert.equal(g.phase, 'lost');
+  assert.ok(g.metrics.damageTaken >= 1 && g.metrics.damageTaken < 1.01);
+
+  for (const core of Object.keys(catalog.cores)) {
+    const alreadyEmpty = quietRun(core);
+    alreadyEmpty.hp = 0;
+    alreadyEmpty.passives.regen = 5;
+    const { x, y } = alreadyEmpty;
+    assert.equal(alreadyEmpty.triggerActive(1, 0), false, core);
+    alreadyEmpty.step(1 / 60, 1);
+    assert.deepEqual([alreadyEmpty.phase, alreadyEmpty.hp, alreadyEmpty.time, alreadyEmpty.x, alreadyEmpty.y],
+      ['lost', 0, 0, x, y], core);
+  }
+});
+
+test('contact followed by a hostile orb and a Volatile blast accepts one hit for each core', () => {
+  for (const core of Object.keys(catalog.cores)) {
+    for (const hp of [1, 20]) {
+      const run = quietRun(core);
+      run.hp = hp;
+      const ship = run.spawn('drifter', run.x + 1, run.y);
+      run.hostileOrb(run.x, run.y, 0, 0, 25);
+      run.volatileFuses.push({ x: run.x, y: run.y, until: 0 });
+      run.step(1 / 60);
+      const hit = Math.min(hp + run.stepStats.regen / 60, ship.damage);
+      assert.ok(Math.abs(run.metrics.damageTaken - hit) < 1e-9, core);
+      assert.equal(run.phase, hp === 1 ? 'lost' : 'running', core);
+      assert.equal(run.damageFx.contact, true, core);
+      assert.equal(run.hostile.length + run.volatileFuses.length, 0, core);
+    }
+  }
+});
+
 test('salvage respects the mote cap even when a large drop fills the last slot', () => {
   const g = quietRun();
   for (let i = 0; i < 259; i++) g.drop(g.x, g.y, 1);
@@ -464,6 +593,30 @@ test('projectiles stop at their last reachable point and expired mines cannot de
   assert.deepEqual(g.shots, []);
   assert.deepEqual(g.zones, []);
   assert.ok(Math.abs(shot.x - (g.x + 2.1)) < 1e-9);
+});
+
+test('hostile shots cannot hit beyond their remaining lifetime', () => {
+  const g = quietRun(), distance = g.coreRadius + 3 + 5;
+  const orb = { x: g.x + distance, y: g.y, vx: -600, vy: 0, life: .003, damage: 99 };
+  g.hostile.push(orb);
+  g.step(1 / 60);
+  assert.equal(g.hp, g.maxHp);
+  assert.equal(g.hostile.length, 0);
+  assert.ok(Math.abs(orb.x - (g.x + distance - 1.8)) < 1e-9);
+});
+
+test('the last finite-mode step cannot take damage after the timer ends', () => {
+  for (const mode of ['survival', 'rift']) for (const dt of [1 / 120, 1 / 60, .05, .1]) {
+    const g = new Run('singularity', {}, () => .5, mode);
+    g.enemies.length = g.weapons.length = 0;
+    g.nextElite = g.nextPulse = g.nextFleet = g.nextAnomaly = Infinity;
+    g.time = g.mode.duration - .004;
+    g.hostile.push({ x: g.x + g.coreRadius + 11, y: g.y, vx: -1000, vy: 0, life: 1, damage: 999 });
+    g.step(dt);
+    assert.equal(g.hp, g.maxHp);
+    assert.equal(g.time, g.mode.duration);
+    assert.equal(g.phase, 'won');
+  }
 });
 
 test('catalog.js, package.json and the index.html cache tags carry the same version', () => {

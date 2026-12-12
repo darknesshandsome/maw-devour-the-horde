@@ -24,7 +24,9 @@
   }
 
   function readStored(key) {
-    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    let value;
+    try { value = localStorage.getItem(key); } catch { return undefined; }
+    try { return JSON.parse(value); } catch { return null; }
   }
 
   function writeStored(key, value) {
@@ -56,19 +58,22 @@
       muted: raw.muted === true,
       musicMuted: raw.musicMuted === true,
       guideSeen: raw.guideSeen === true,
-      shake: typeof raw.shake === 'boolean' ? raw.shake : !reduced
+      shake: typeof raw.shake === 'boolean' ? raw.shake : undefined
     };
   }
   const progress = MAWProgress.create(loadSave, next => writeStored(saveKey, next), MAWProgress.writerLock(saveKey));
   const save = { ...progress.current() };
   I18n.setLang(save.lang);
   const recordFor = (mode, profile = save) => mode === 'rift' ? profile.riftRecord : mode === 'endless' ? profile.endlessRecord : profile;
+  const shakeEnabled = () => save.shake ?? !reduced;
   const hasRecords = () => Object.keys(Catalog.modes).some(mode => {
     const { bestTime, bestKills, bestLevel } = recordFor(mode);
     return bestTime || bestKills || bestLevel;
   });
   let settings = MAWUI.mergeSettings(readStored(settingsKey)), pendingSettings = {};
-  let onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey));
+  const volumeKeys = ['musicVolume', 'sfxVolume'];
+  let volumePreview = {};
+  let onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey)), pendingOnboarding = false;
   let onboardingRun = false, activeHint = null, nextHintAt = 0;
 
   function refreshProgress() {
@@ -76,25 +81,64 @@
     const latest = progress.current();
     const { dm, bestTime, bestKills, bestLevel, upgrades, riftRecord, endlessRecord, guideSeen } = latest;
     Object.assign(save, { dm, bestTime, bestKills, bestLevel, upgrades, riftRecord, endlessRecord, guideSeen });
-    return latest;
+  }
+
+  function flushSettingsAndOnboarding() {
+    if (Object.keys(pendingSettings).length) {
+      refreshSettings();
+      if (writeStored(settingsKey, settings)) pendingSettings = {};
+    }
+    if (pendingOnboarding) {
+      onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey), onboarding);
+      pendingOnboarding = !writeStored(onboardingKey, onboarding);
+    }
+  }
+
+  function flushPendingSaves(update) {
+    const writing = update ? progress.change(update) : progress.flush();
+    if (writing) return writing.then(outcome => {
+      flushSettingsAndOnboarding();
+      return outcome;
+    });
+    flushSettingsAndOnboarding();
   }
 
   function persist(changes) {
     Object.assign(save, changes);
-    return progress.change(latest => ({ ...latest, ...changes }));
+    return flushPendingSaves(latest => ({ ...latest, ...changes }));
   }
 
   function persistSettings(changes) {
-    settings = MAWUI.mergeSettings({ ...settings, ...readStored(settingsKey), ...pendingSettings }, changes);
-    pendingSettings = writeStored(settingsKey, settings) ? {} : { ...pendingSettings, ...changes };
-    audio.setVolumes(settings.sfxVolume / 100, settings.musicVolume / 100);
-    scene?.setPresentation(settings.quality, settings.damageNumbers);
+    Object.assign(pendingSettings, changes);
+    refreshSettings();
+    flushPendingSaves();
+  }
+
+  function refreshSettings() {
+    const previous = settings, stored = readStored(settingsKey);
+    settings = MAWUI.mergeSettings(stored === undefined ? previous : stored, pendingSettings);
+    applyVolumes();
+    if (settings.quality !== previous.quality || settings.damageNumbers !== previous.damageNumbers) {
+      scene?.setPresentation(settings.quality, settings.damageNumbers);
+      redrawFrozenField();
+    }
+    syncSettingsControls();
+  }
+
+  function applyVolumes() {
+    audio.setVolumes((volumePreview.sfxVolume ?? settings.sfxVolume) / 100, (volumePreview.musicVolume ?? settings.musicVolume) / 100);
+  }
+
+  function clearVolumePreview() {
+    if (!Object.keys(volumePreview).length) return;
+    volumePreview = {};
+    applyVolumes();
   }
 
   function persistOnboarding(changes) {
-    const latest = MAWUI.mergeOnboarding(readStored(onboardingKey), onboarding);
-    onboarding = MAWUI.mergeOnboarding(latest, changes);
-    writeStored(onboardingKey, onboarding);
+    onboarding = MAWUI.mergeOnboarding(onboarding, changes);
+    pendingOnboarding = true;
+    flushPendingSaves();
   }
 
   function canAffordArchive() {
@@ -117,7 +161,7 @@
   window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
   window.addEventListener('pointerdown', event => {
     if (event.pointerType) hintForTouch = event.pointerType === 'touch';
-  }, { passive: true });
+  }, { capture: true, passive: true });
 
   function syncMusicState(boss) {
     if (!run) {
@@ -139,7 +183,7 @@
     }
   }
 
-  let run = null, scene = null, stick = null, frameId = 0, lastStamp = 0, accum = 0, hitstop = 0;
+  let run = null, scene = null, stick = null, frameId = 0, lastStamp = null, accum = 0, hitstop = 0;
   let hudTick = -1, loadoutKey = '', result = null, banking = null, upcoming = null;
   let hpTrail = 1, hpTrailHold = 0, prevMass = 100, massPopUntil = 0;
   let massSampleTime = 0, massSample = 0, massRate = 0;
@@ -147,10 +191,19 @@
   let lastDamageAt = -Infinity, hullKey = '', chainPulse = 0, lastBanner, buffMarkup = '';
   const hudStats = {};
 
+  function redrawFrozenField() {
+    if (run && run.phase !== 'running') scene?.draw(run, stick, false);
+  }
+
   motion.addEventListener?.('change', event => {
     reduced = event.matches;
     if (reduced) hitstop = 0;
+    menuBackdrop.setReducedMotion(reduced);
     scene?.setReducedMotion(reduced);
+    hudTick = -1;
+    if (run && run.phase !== 'running') updateHud(true);
+    redrawFrozenField();
+    syncSettingsControls();
   });
 
   const menuBackdrop = new Space.MenuBackdrop(el('menu-canvas'));
@@ -221,7 +274,11 @@
       loadoutKey = '';
       lastBanner = undefined;
       hullKey = '';
+      for (const effect of run.effects) {
+        if (effect.kind === 'volley') effect.text = tr('volleyText', { n: effect.count });
+      }
       updateHud(true);
+      scene.draw(run, stick, false);
     }
     if (dialog.open) {
       const kind = dialog.dataset.kind;
@@ -364,7 +421,7 @@
       if (label) label.textContent = save.musicMuted ? tr('btnMusicOff') : tr('btnMusic');
     });
     audio.setMuted(save.muted, save.musicMuted);
-    syncSettingsButtons();
+    syncSettingsControls();
     syncMusicState();
   }
 
@@ -406,6 +463,7 @@
 
   function dialogShow(kind, html) {
     clearInput();
+    clearVolumePreview();
     syncMusicState();
     dialog.dataset.kind = kind;
     content.innerHTML = html;
@@ -422,6 +480,7 @@
     dialog.focus({ preventScroll: true });
   }
   function dialogClose() {
+    clearVolumePreview();
     delete dialog.dataset.kind;
     if (dialog.open) dialog.close();
   }
@@ -446,6 +505,8 @@
   let settingsFromPause = false;
   function settingsPanel(fromPause = false) {
     settingsFromPause = fromPause;
+    clearVolumePreview();
+    refreshSettings();
     const back = fromPause ? 'back-pause' : 'close';
     const toggle = (act, label) =>
       '<button type="button" class="rocker-toggle" data-action="' + act + '"><span>' + tr(label) + '</span><b></b></button>';
@@ -466,12 +527,21 @@
       volume('sfxVolume', 'optSfxVolume') + toggle('sound', 'optSfx') +
       '<button type="button" class="rocker-toggle" data-action="lang"><span>' + tr('optLang') + '</span><b>' + tr('settingsLanguageValue') + '</b></button>' +
       '</div><div class="dialog-actions">' + action(back, fromPause ? tr('btnBackPause') : tr('btnBackMenu'), true) + '</div></div>');
-    syncSettingsButtons();
+    syncSettingsControls();
   }
 
-  function syncSettingsButtons() {
+  function syncVolumeControl(input, value) {
+    const percent = tr('volumePercent', { n: value });
+    if (input.valueAsNumber !== value) input.value = String(value);
+    input.setAttribute('aria-valuetext', percent);
+    setText(el(input.id + '-value'), percent);
+  }
+
+  function syncSettingsControls() {
     if (dialog.dataset.kind !== 'settings') return;
-    for (const [name, on] of [['shake', save.shake], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]]) {
+    el('quality').value = settings.quality;
+    for (const key of volumeKeys) syncVolumeControl(el(key), volumePreview[key] ?? settings[key]);
+    for (const [name, on] of [['shake', shakeEnabled()], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]]) {
       const button = content.querySelector('[data-action="' + name + '"]');
       button.setAttribute('aria-pressed', String(on));
       setText(button.querySelector('b'), tr(on ? 'stateOn' : 'stateOff'));
@@ -628,7 +698,7 @@
     switch (id) {
       case 'move': return tr(hintForTouch ? 'guideStartTouch' : 'guideStartKey');
       case 'devour': return tr('guideDevourTip');
-      case 'chain': return tr('guideChainTip');
+      case 'chain': return tr('guideChainTip', { goal: run.chainGoal, seconds: Number(run.chainWindow.toFixed(2)) });
       case 'draft': return tr(hintForTouch ? 'guideDraftTipTouch' : 'guideDraftTipKey');
       case 'active': return tr(hintForTouch ? 'guideActiveTouch' : 'guideActiveKey', { name: I18n.core(run.coreId).activeName });
     }
@@ -733,7 +803,7 @@
     setText(el('xp-value'), tr('hudXP', { n: Math.min(xpNeeded, Math.floor(run.xp)), max: xpNeeded }));
     el('xp-bar').style.transform = 'scaleX(' + xpFrac.toFixed(4) + ')';
 
-    setText(el('run-time'), timeText(run.time));
+    setText(el('run-time'), timeText(run.elapsedSeconds));
     const waveNum = 1 + Math.floor(run.waveTime / 60);
     const modeName = I18n.mode(run.modeId).name;
     setText(el('wave'), run.mode.endless
@@ -880,16 +950,16 @@
 
     const innerCount = run.weapons.filter(w => !Catalog.weapons[w.id].outer).length;
     const outerCount = run.weapons.filter(w => Catalog.weapons[w.id].outer).length;
-    const maxedReroll = run.rerolls > 0 && !run.canReroll();
+    const canReroll = run.canReroll(), maxedReroll = run.rerolls > 0 && !canReroll;
     const statusStrip =
       '<div class="draft-status-strip">' +
       '<span>' + tr('stripHull') + '<b>' + Math.ceil(run.hp) + ' / ' + run.maxHp + '</b></span>' +
       '<span>' + tr('stripMass') + '<b>' + Math.floor(run.mass) + '</b></span>' +
       '<span>' + tr('stripInner') + '<b>' + innerCount + ' / 6</b></span>' +
       '<span>' + tr('stripOuter') + '<b>' + (run.outerUnlocked ? outerCount + ' / 6' : tr('stripLocked')) + '</b></span>' +
-      '<button type="button" class="reroll-btn" data-action="reroll"' + (run.canReroll() ? '' : ' disabled') +
+      '<button type="button" class="reroll-btn" data-action="reroll"' + (canReroll ? '' : ' disabled') +
       (maxedReroll ? ' title="' + tr('rerollMaxedTitle') + '"' : '') + '>' +
-      (maxedReroll ? tr('rerollMaxed') : tr('rerollLabel') + ' ' + (hintForTouch ? '' : '<kbd>R</kbd>') + ' <em>' + run.rerolls + '</em>') + '</button>' +
+      (maxedReroll ? tr('rerollMaxed') : tr('rerollLabel') + ' ' + (!hintForTouch && canReroll ? '<kbd>R</kbd>' : '') + ' <em>' + run.rerolls + '</em>') + '</button>' +
       '</div>';
 
     const draftHint = activeHint?.id === 'draft'
@@ -952,8 +1022,8 @@
   function bankRun() {
     if (banking) return banking;
     const finished = run, mode = finished.modeId, reward = finished.reward();
-    const score = { bestTime: Math.floor(finished.time), bestKills: finished.kills, bestLevel: finished.level };
-    banking = progress.change(latest => MAWProgress.credit(latest, mode, score, reward)).then(({ before }) => {
+    const score = { bestTime: finished.elapsedSeconds, bestKills: finished.kills, bestLevel: finished.level };
+    banking = flushPendingSaves(latest => MAWProgress.credit(latest, mode, score, reward)).then(({ before }) => {
       if (run !== finished) return;
       result = MAWUI.summarizeRun(finished, recordFor(mode, before));
       refreshProgress();
@@ -971,6 +1041,7 @@
     const { time, phase, modeId, level, rewards, build, previous, best } = result;
     const [title, badge, badgeCls] = outcomeKeys[phase];
     const mode = I18n.mode(modeId), core = I18n.core(build.coreId);
+    const hasPrevious = Object.values(previous).some(Boolean);
 
     const cells = [
       ['resTime', timeText(time)], ['resLevel', level], ['resMass', resultNumber(result.massDevoured)],
@@ -984,7 +1055,7 @@
       ['resLevel', level, 'bestLevel', String]
     ].map(([key, value, metric, format]) => '<tr><th scope="row">' + tr(key) + '</th><td>' + value +
       (best[metric] > previous[metric] ? ' <span class="record-flag">' + tr('newRecord') + '</span>' : '') +
-      '</td><td>' + (previous[metric] ? format(previous[metric]) : '—') + '</td></tr>').join('');
+      '</td><td>' + (hasPrevious ? format(previous[metric]) : '—') + '</td></tr>').join('');
 
     dialogShow('result',
       '<div class="dialog-pad">' +
@@ -1034,7 +1105,7 @@
     }
   }
 
-  function clearFrame() { if (frameId) cancelAnimationFrame(frameId); frameId = 0; lastStamp = 0; accum = 0; hitstop = 0; }
+  function clearFrame() { if (frameId) cancelAnimationFrame(frameId); frameId = 0; lastStamp = null; accum = 0; hitstop = 0; }
   function schedule() { clearFrame(); frameId = requestAnimationFrame(frame); }
 
   function playRunSounds() {
@@ -1070,7 +1141,7 @@
     frameId = 0;
     if (!run || run.phase !== 'running') return;
     const startWork = performance.now();
-    const frameMs = lastStamp ? stamp - lastStamp : 0;
+    const frameMs = lastStamp === null ? 0 : stamp - lastStamp;
     const realDt = Math.min(.10, frameMs / 1000);
     lastStamp = stamp;
 
@@ -1078,7 +1149,7 @@
       hitstop = Math.max(0, hitstop - realDt);
       scene.stepFx(realDt * .38, run.collapse);
       stepDamageTrails(realDt, findBoss());
-      scene.draw(run, stick, save.shake);
+      scene.draw(run, stick, shakeEnabled());
       scene.sampleFrame(performance.now() - startWork, frameMs);
       frameId = requestAnimationFrame(frame);
       return;
@@ -1106,7 +1177,7 @@
     const boss = findBoss();
     updateHud(run.phase !== 'running', boss);
     stepDamageTrails(realDt, boss);
-    scene.draw(run, stick, save.shake);
+    scene.draw(run, stick, shakeEnabled());
     scene.sampleFrame(performance.now() - startWork, frameMs);
     if (run.phase === 'running') frameId = requestAnimationFrame(frame);
     else if (run.phase === 'draft') draft();
@@ -1205,19 +1276,18 @@
   content.addEventListener('input', event => {
     const input = event.target, key = input.dataset.volume;
     if (!key) return;
-    const percent = tr('volumePercent', { n: input.valueAsNumber });
-    input.setAttribute('aria-valuetext', percent);
-    setText(el(key + '-value'), percent);
-    audio.setVolumes(
-      (key === 'sfxVolume' ? input.valueAsNumber : settings.sfxVolume) / 100,
-      (key === 'musicVolume' ? input.valueAsNumber : settings.musicVolume) / 100
-    );
+    volumePreview[key] = input.valueAsNumber;
+    syncVolumeControl(input, input.valueAsNumber);
+    applyVolumes();
   });
 
   content.addEventListener('change', event => {
     const input = event.target;
     if (input.id === 'quality') persistSettings({ quality: input.value });
-    else if (input.dataset.volume) persistSettings({ [input.dataset.volume]: input.valueAsNumber });
+    else if (input.dataset.volume) {
+      delete volumePreview[input.dataset.volume];
+      persistSettings({ [input.dataset.volume]: input.valueAsNumber });
+    }
   });
 
   function backToPause() {
@@ -1232,7 +1302,7 @@
     if (b.dataset.buy) {
       const id = b.dataset.buy, rank = Number(b.dataset.rank), cost = Catalog.archive[id].costs[rank];
       b.disabled = true;
-      const { before, after } = await progress.change(latest => MAWProgress.purchase(latest, id, rank, cost));
+      const { before, after } = await flushPendingSaves(latest => MAWProgress.purchase(latest, id, rank, cost));
       if (before !== after) audio.ui('buy');
       if (dialog.open && dialog.dataset.kind === 'archive') archive();
       if (!run) menuState();
@@ -1252,8 +1322,8 @@
       case 'restart': leavePausedRun(true); break;
       case 'quit': leavePausedRun(false); break;
       case 'dismiss-hint': dismissOnboarding(); draft(); break;
-      case 'shake': persist({ shake: !save.shake }); audio.ui('tick'); syncSettingsButtons(); break;
-      case 'damage-numbers': persistSettings({ damageNumbers: !settings.damageNumbers }); syncSettingsButtons(); audio.ui('tick'); break;
+      case 'shake': persist({ shake: !shakeEnabled() }); audio.ui('tick'); syncSettingsControls(); redrawFrozenField(); break;
+      case 'damage-numbers': persistSettings({ damageNumbers: !settings.damageNumbers }); audio.ui('tick'); break;
       case 'sound': toggleSound(); break;
       case 'music': toggleMusic(); break;
       case 'lang':
@@ -1272,7 +1342,9 @@
   }
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismissPanel(); });
   dialog.addEventListener('click', event => {
-    if (event.target === dialog) dismissPanel();
+    if (event.target !== dialog) return;
+    const { left, top, right, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) dismissPanel();
   });
   dialog.addEventListener('close', () => {
     // A queued close event can arrive after another panel has opened.
@@ -1284,6 +1356,7 @@
     } else if (run && (run.phase === 'won' || run.phase === 'lost' || run.phase === 'retired')) {
       settle();
     } else {
+      clearVolumePreview();
       delete dialog.dataset.kind;
     }
   });
@@ -1305,28 +1378,41 @@
     }
     if (movement.has(code) && run?.phase === 'running') { hintForTouch = false; event.preventDefault(); keys.add(code); return; }
     if (event.repeat) return;
-    if (code === 'Space' && run?.phase === 'running' && !event.target.closest('#onboarding-dismiss')) {
+    if (code === 'Space' && run?.phase === 'running' && !event.target.closest('#hud button:focus-visible:not(#blink-action)')) {
       hintForTouch = false; event.preventDefault(); activateSkill(); return;
     }
     if (code === 'KeyM') { event.preventDefault(); toggleMasterMute(); return; }
     if ((code === 'KeyP' || code === 'Escape') && run?.phase === 'running') { event.preventDefault(); pause(); return; }
     if (code === 'KeyP' && run?.phase === 'paused') { event.preventDefault(); resume(); return; }
-    if (run?.phase === 'draft' && code === 'KeyR') { event.preventDefault(); reroll(); return; }
-    if (run?.phase === 'draft' && /^(Digit|Numpad)[1-3]$/.test(code)) { event.preventDefault(); pick(Number(code.slice(-1)) - 1); }
+    if (run?.phase === 'draft' && code === 'KeyR') { hintForTouch = false; event.preventDefault(); reroll(); return; }
+    if (run?.phase === 'draft' && /^(Digit|Numpad)[1-3]$/.test(code)) { hintForTouch = false; event.preventDefault(); pick(Number(code.slice(-1)) - 1); }
     if (code === 'Enter' && !run && !dialog.open && (!event.target.closest('button') || event.target.closest('[aria-pressed="true"][data-core],[aria-pressed="true"][data-mode]'))) {
       event.preventDefault(); start();
     }
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
   window.addEventListener('blur', clearInput);
+  window.addEventListener('storage', event => {
+    if (event.storageArea !== localStorage) return;
+    if (event.key === settingsKey || event.key === null) refreshSettings();
+    else if (event.key === onboardingKey) onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey), onboarding);
+  });
   document.addEventListener('visibilitychange', () => {
     audio.setSuspended(document.hidden);
     if (document.hidden) pause();
   });
-  window.addEventListener('resize', () => {
+  function resizeView() {
     menuBackdrop.resize();
     if (scene && run) { scene.resize(); scene.draw(run, stick, false); }
-  });
+  }
+  function watchPixelRatio() {
+    matchMedia('(resolution: ' + (devicePixelRatio || 1) + 'dppx)').addEventListener?.('change', () => {
+      resizeView();
+      watchPixelRatio();
+    }, { once: true });
+  }
+  window.addEventListener('resize', resizeView);
+  watchPixelRatio();
   field.addEventListener('pointerdown', event => {
     if (run?.phase !== 'running' || stick || event.button !== 0) return;
     stick = { id: event.pointerId, x: event.clientX, y: event.clientY, mx: 0, my: 0, radius: 35 };

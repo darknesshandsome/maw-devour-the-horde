@@ -40,6 +40,17 @@ const Space = (() => {
     c.closePath();
   }
   function surface(w, h) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; return canvas; }
+  function screenScale(w, h, preferred) {
+    return Math.min(preferred, 8192 / Math.max(w, h), Math.sqrt(16_777_216 / (w * h)));
+  }
+  function sizeScreen(canvas, w, h, scale) {
+    const width = w ? Math.max(1, Math.floor(w * scale)) : 0;
+    const height = h ? Math.max(1, Math.floor(h * scale)) : 0;
+    // Shrink before growing so a change of aspect ratio also stays within the cap.
+    if (height < canvas.height) canvas.height = height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+  }
   function randomSource(seed) {
     return () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; };
   }
@@ -400,10 +411,16 @@ const Space = (() => {
     }
     resize() {
       this.w = window.innerWidth; this.h = window.innerHeight;
-      this.dpr = Math.min(devicePixelRatio || 1, 2);
-      this.canvas.width = Math.round(this.w * this.dpr);
-      this.canvas.height = Math.round(this.h * this.dpr);
+      this.dpr = screenScale(this.w, this.h, Math.min(devicePixelRatio || 1, 2));
+      sizeScreen(this.canvas, this.w, this.h, this.dpr);
       if (this.reduced) this.render(0);
+    }
+    setReducedMotion(reduced) {
+      if (this.reduced === reduced) return;
+      const active = this.active;
+      this.stop();
+      this.reduced = reduced;
+      if (active) this.start();
     }
     setAccent(color) { this.accent = color || '#f4b563'; if (this.reduced) this.render(0); }
     setPointer(nx, ny) { this.mouseX = nx; this.mouseY = ny; }
@@ -428,7 +445,7 @@ const Space = (() => {
       if (!w || !h) return;
       this.px += (this.mouseX - this.px) * .045;
       this.py += (this.mouseY - this.py) * .045;
-      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
       c.clearRect(0, 0, w, h);
       const mobile = w <= 780;
       const fx = w * (mobile ? .5 : .73) + this.px * 14;
@@ -627,8 +644,8 @@ const Space = (() => {
       roster.src = './assets/stellar-cores.webp';
       const galaxy = new Image();
       galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); };
-      galaxy.src = './assets/fractured-moon.webp';
       this.resize();
+      galaxy.src = './assets/fractured-moon.webp';
     }
 
     resetJuice() {
@@ -850,13 +867,16 @@ const Space = (() => {
     }
 
     resize() {
-      this.width = window.innerWidth; this.height = window.innerHeight;
-      this.dpr = Math.min(devicePixelRatio || 1, 2);
-      this.canvas.width = Math.round(this.width * this.dpr); this.canvas.height = Math.round(this.height * this.dpr);
+      const w = window.innerWidth, h = window.innerHeight;
+      const dpr = screenScale(w, h, Math.min(devicePixelRatio || 1, 2));
+      const changedSize = w !== this.width || h !== this.height;
+      if (!changedSize && dpr === this.dpr) return;
+      this.width = w; this.height = h; this.dpr = dpr;
+      sizeScreen(this.canvas, w, h, dpr);
       this.scale = MAW.clamp(Math.min(this.width / 880, this.height / 560), .82, 1.6);
-      if (this.width && this.height) {
-        const w = this.width, h = this.height, edge = Math.hypot(w, h) * .52;
-        this.c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (w && h) {
+        const edge = Math.hypot(w, h) * .52;
+        this.c.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
         this.damageVignette = this.c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .29, w / 2, h / 2, edge);
         this.damageVignette.addColorStop(0, '#ef374900');
         this.damageVignette.addColorStop(.72, '#ef374955');
@@ -865,18 +885,21 @@ const Space = (() => {
         this.massVignette.addColorStop(0, '#6d42bd00');
         this.massVignette.addColorStop(1, '#6d42bd40');
       }
-      if (this.galaxy) this.prepareSky();
+      if (changedSize && this.galaxy) this.prepareSky();
     }
     prepareSky() {
-      const w = this.width + 64, h = this.height + 64, tex = surface(w, h), c = tex.getContext('2d');
+      const w = this.width + 64, h = this.height + 64;
+      const tex = this.backplate ??= surface(0, 0);
+      sizeScreen(tex, w, h, screenScale(w, h, 1));
+      const c = tex.getContext('2d');
+      c.setTransform(tex.width / w, 0, 0, tex.height / h, 0, 0);
       const factor = Math.max(w / this.galaxy.width, h / this.galaxy.height);
       const dw = this.galaxy.width * factor, dh = this.galaxy.height * factor;
       c.drawImage(this.galaxy, (w - dw) * (w < h ? .93 : .56), (h - dh) * .35, dw, dh);
-      this.backplate = tex;
     }
     background(cx, cy) {
       const c = this.c;
-      if (this.backplate) c.drawImage(this.backplate, -8 - 48 * cx / MAW.WIDTH, -8 - 48 * cy / MAW.HEIGHT);
+      if (this.backplate) c.drawImage(this.backplate, -8 - 48 * cx / MAW.WIDTH, -8 - 48 * cy / MAW.HEIGHT, this.width + 64, this.height + 64);
       for (let i = this.backplate ? 2 : 0; i < this.layers.length; i++) {
         const layer = this.layers[i];
         const tile = layer.image, size = tile.width;
@@ -1482,7 +1505,8 @@ const Space = (() => {
       this.leadX += (run.facingX * 14 - this.leadX) * .06;
       this.leadY += (run.facingY * 14 - this.leadY) * .06;
       const cx = run.x + this.leadX, cy = run.y + this.leadY;
-      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.background(cx, cy);
+      c.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
+      this.background(cx, cy);
       c.save(); c.translate(w / 2, h / 2);
       const sx = shake ? MAW.clamp(Math.sin(t * 124) * run.shake * 13 + this.kickX, -14, 14) : 0;
       const sy = shake ? MAW.clamp(Math.cos(t * 107) * run.shake * 11 + this.kickY, -14, 14) : 0;

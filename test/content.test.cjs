@@ -189,6 +189,65 @@ test('Chain Keeper extends a live chain and resets its window after the next swa
   assert.equal(run.chain, 0);
 });
 
+test('Frenzy only converts a still-live chain into a collapse on the pickup step', () => {
+  for (const offset of [-.001, 0, .001]) {
+    const run = quietRun('whitehole');
+    for (let i = 0; i < 3; i++) run.kill(run.spawn('asteroid', run.x, run.y), true);
+    const expiry = run.chainUntil;
+    run.time = expiry + offset - .05;
+    run.anomaly = { x: run.x, y: run.y, kind: 'frenzy', until: expiry + 1 };
+    run.step(.05);
+    assert.equal(run.anomaly, null);
+    assert.equal(run.chainGoal, 3);
+    assert.equal(run.collapses, offset < 0 ? 1 : 0, 'pickup time relative to chain expiry: ' + offset);
+    assert.equal(run.chain, 0);
+    assert.equal(run.metrics.longestChain, 3);
+  }
+});
+
+test('Frenzy respects the fixed-step chain deadline after live Chain Keeper upgrades', () => {
+  for (const ranks of [0, 1, 2, 5]) for (const offset of [-1, 0, 1]) {
+    const run = quietRun('whitehole');
+    for (let i = 0; i < 4; i++) run.step(dt);
+    for (let i = 0; i < 3; i++) run.chainSwallow();
+    for (let i = 0; i < 170; i++) run.step(dt);
+    for (let i = 0; i < ranks; i++) pick(run, 'passive', 'chainKeeper');
+    const steps = Math.round(run.chainWindow / dt) + offset;
+    for (let i = 170; i < steps - 1; i++) run.step(dt);
+    run.anomaly = { x: run.x, y: run.y, kind: 'frenzy', until: run.time + 1 };
+    run.step(dt);
+    assert.equal(run.anomaly, null);
+    assert.equal(run.chainGoal, 3);
+    assert.equal(run.collapses, offset < 0 ? 1 : 0, `rank ${ranks}, step offset ${offset}`);
+    assert.equal(run.chain, 0);
+    assert.equal(run.metrics.longestChain, 3);
+  }
+});
+
+test('an expired Frenzy cannot collapse a live chain and collapse cooldown ends on its fixed step', () => {
+  const run = quietRun();
+  run.anomaly = { x: run.x, y: run.y, kind: 'frenzy', until: 1 };
+  run.step(dt);
+  for (let i = 0; i < 500; i++) run.step(dt);
+  run.chainSwallow();
+  run.chainSwallow();
+  pick(run, 'passive', 'chainKeeper');
+  for (let i = 500; i < 600; i++) run.step(dt);
+  assert.equal(run.chainGoal, 6);
+  assert.equal(run.activeBuff().some(buff => buff.id === 'frenzy'), false);
+  assert.equal(run.chainSwallow(), false);
+  assert.equal(run.chain, 3);
+  assert.equal(run.collapses, 0);
+
+  const cooldown = quietRun();
+  for (let i = 0; i < 4; i++) cooldown.step(dt);
+  for (let i = 0; i < 6; i++) cooldown.chainSwallow();
+  for (let i = 0; i < 180; i++) cooldown.step(dt);
+  assert.equal(cooldown.chainSwallow(), false);
+  assert.equal(cooldown.chain, 1);
+  assert.equal(cooldown.collapses, 1);
+});
+
 test('Collapse Amplifier scales collapse radius and damage, and Horizon Edge scales only local shred', () => {
   const run = quietRun();
   run.passives = { collapseAmplifier: 2, horizonEdge: 3 };
@@ -286,6 +345,62 @@ test('new events use each mode’s elapsed clock, give bilingual warnings, and l
   } finally {
     I18n.setLang(previous);
   }
+});
+
+test('Rift keeps the Dwarf arrival above a later pincer and clears it for the correct wave', () => {
+  const run = quietRun('singularity', 'rift');
+  cross(run, 81);
+  cross(run, 153);
+  const introduction = run.visibleBanner;
+  assert.equal(introduction.title, I18n.t('bossDwarf'));
+  run.nextPulse = 523;
+  run.sounds.length = 0;
+  cross(run, 156.9);
+  assert.equal(run.visibleBanner, introduction);
+  assert.ok(run.sounds.includes('warning'));
+  assert.equal(run.fronts.length, 2);
+
+  const dwarf = run.enemies.find(e => e.type === 'dwarf');
+  run.kill(dwarf, false);
+  assert.ok(run.enemies.some(e => !e.dead && e.type === 'knight'));
+  assert.equal(run.visibleBanner.title, I18n.t('bannerPincerTitle'));
+});
+
+test('sector notices retain their remaining display time behind fleet warnings', () => {
+  const run = quietRun('singularity', 'endless');
+  run.nextPulse = 710;
+  run.nextEndlessBoss = 810;
+  cross(run, 710);
+  const pincer = run.visibleBanner;
+  cross(run, 711);
+  assert.equal(run.gravityTideActive, true);
+  assert.equal(run.visibleBanner, pincer);
+  run.announce('routine update');
+  run.time = pincer.until;
+  assert.equal(run.visibleBanner.title, I18n.t('bannerGravityTideTitle'));
+});
+
+test('a two-boss Endless introduction clears only after its second boss and hidden warnings expire on time', () => {
+  const run = quietRun('singularity', 'endless');
+  const olderBoss = run.spawn('dwarf', run.x + 300, run.y);
+  run.nextEndlessBoss = 960;
+  cross(run, 960);
+  const introduction = run.visibleBanner;
+  const wave = run.enemies.filter(enemy => enemy.boss && enemy !== olderBoss);
+  assert.equal(wave.length, 2);
+  run.warn('sector', '', { sector: true });
+  run.warn('fleet');
+  run.announce('routine');
+  assert.equal(run.visibleBanner, introduction);
+  run.kill(wave[0], false);
+  assert.equal(run.visibleBanner, introduction);
+  run.time = introduction.until - .1;
+  assert.equal(run.visibleBanner, introduction);
+  run.kill(wave[1], false);
+  assert.equal(olderBoss.dead, false);
+  assert.equal(run.visibleBanner.title, I18n.t('bannerBossDownTitle'));
+  run.time = run.visibleBanner.until;
+  assert.equal(run.visibleBanner, null);
 });
 
 test('Mass Rain sends ten batches of drifting feed past the core and uses available mote slots', () => {

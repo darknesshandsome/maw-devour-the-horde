@@ -76,3 +76,19 @@ test('a stale renderer starts from the previous transaction and keeps its newer 
   assert.deepEqual(handoff.upgrades, { mass: 1, hull: 1 });
   assert.equal(b.current().dm, 75);
 });
+
+test('a pending purchase gets its first decision from the writer’s newer balance', async () => {
+  const cached = { dm: 0, ...record(), upgrades: { mass: 0 } };
+  let committed, turn = Promise.resolve();
+  const exclusive = work => (turn = turn.then(() => { committed = work(committed) || committed; }));
+  const tab = () => Progress.create(() => structuredClone(cached), () => true, exclusive);
+  const a = tab(), b = tab();
+  await a.change(save => Progress.credit(save, 'survival', record(), 20));
+
+  const buying = b.change(mass);
+  assert.equal(b.current().dm, 0);
+  const { before, after } = await buying;
+  assert.equal(before.dm, 20);
+  assert.equal(after.dm, 10);
+  assert.equal(committed.upgrades.mass, 1);
+});
