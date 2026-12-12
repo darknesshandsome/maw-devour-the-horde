@@ -181,7 +181,7 @@ const AudioKit = (() => {
       this.mode = 'menu'; // 'menu' | 'combat' | 'boss' | 'muffled' | 'result'
       this.lastActiveMode = 'menu';
       this.intensity = 0; // 0..1 wave intensity
-      this.meta = { chain: 0, surge: false, shrink: false, won: false };
+      this.meta = { chain: 0, surge: false, shrink: false, finalPhase: false, won: false };
       this.stepIndex = 0;
       this.nextStepTime = 0;
       this.schedulerId = 0;
@@ -530,6 +530,7 @@ const AudioKit = (() => {
         const bStep = step % 256;
         const bar = Math.floor(bStep / 16);
         const chord = BOSS_CHORDS[Math.floor(bStep / 32) % BOSS_CHORDS.length];
+        const finale = this.mode === 'boss' && this.meta.finalPhase;
 
         if (phraseStep === 0) {
           this.playPadChord(chord.pad, t, stepDur * 32.4, 0.065);
@@ -553,8 +554,11 @@ const AudioKit = (() => {
           const accent = (barStep % 4 === 0) ? 1 : 0.78;
           this.playBassPulse(hz(chord.bass + octaveUp), t, stepDur * 1.45, 0.19 * accent, true);
         }
-        // Relentless 16th-note stereo arp
-        if (barStep % 2 === 0 || barStep === 3 || barStep === 11) {
+        // The last beat answers the riff with a rising run, leaving the drum fills clear.
+        if (finale && bar % 4 === 1 && barStep >= 12) {
+          const n = barStep - 12;
+          this.playArpPluck(hz(chord.arp[n] + 12), t, stepDur * 1.45, .045, .48 - n * .32);
+        } else if (barStep % 2 === 0 || barStep === 3 || barStep === 11) {
           const note = chord.arp[(bStep + bar) % chord.arp.length];
           this.playArpPluck(hz(note), t, stepDur * 1.6, 0.048, (bStep % 2) ? 0.42 : -0.42);
         }
@@ -564,8 +568,8 @@ const AudioKit = (() => {
           const [midi, len, vel] = lead;
           this.playLead(hz(midi), t, len * stepDur * 0.94, 0.088 * vel, true);
         }
-        // Four-on-the-floor kick + gated snare + fills on bar 7 & 15
-        const isFill = (bar === 7 || bar === 15) && barStep >= 10;
+        // Halve the gap between fills as the boss runs low on health.
+        const isFill = (bar + 1) % (finale ? 4 : 8) === 0 && barStep >= 10;
         const pickup = bar % 2 === 1 && (barStep === 6 || barStep === 14);
         if (!isFill && (barStep % 4 === 0 || pickup)) {
           this.playKick(t, pickup ? .21 : .31);
@@ -586,8 +590,8 @@ const AudioKit = (() => {
           this.playHat(t, .047, !isFill, .26);
         } else if (barStep % 2 === 1) {
           this.playHat(t, .026, false, barStep % 4 === 1 ? -.22 : .22);
-        } else if (barStep % 4 === 2) {
-          this.playHat(t, 0.046, true, 0.24);
+        } else if (finale && !isFill) {
+          this.playHat(t, .028, false, -.26);
         }
         return;
       }
@@ -1163,6 +1167,12 @@ const AudioKit = (() => {
         return;
       }
 
+      if (id === 'ready') {
+        this.tone(587.33, 587.33, .075, .07, 'sine');
+        this.tone(880, 880, .14, .06, 'sine', .055);
+        return;
+      }
+
       if (id === 'warp') {
         this.tone(180, 920, 0.1, 0.13, 'sine');
         this.tone(940, 190, 0.17, 0.13, 'triangle', 0.07);
@@ -1213,9 +1223,25 @@ const AudioKit = (() => {
       }
 
       if (id === 'active') {
-        this.tone(180, 520, 0.16, 0.17, 'triangle');
-        this.tone(110, 42, 0.28, 0.24, 'sine');
-        this.noiseBurst(0.16, 0.18, 'bandpass', 1400, 1.2);
+        switch (meta.core) {
+          case 'pulsar':
+            this.tone(1175, 294, .13, .12, 'triangle');
+            this.tone(294, 1175, .11, .09, 'triangle', .045); break;
+          case 'quasar': this.tone(740, 82, .29, .16, 'sawtooth'); break;
+          case 'magnetar':
+            for (let n = 0; n < 3; n++) this.tone(880 + n * 220, 146, .065, .1, 'square', n * .052);
+            break;
+          case 'binary':
+            this.tone(220, 440, .095, .15, 'triangle');
+            this.tone(330, 660, .14, .13, 'triangle', .085); break;
+          case 'whitehole':
+            this.tone(440, 587.33, .23, .12, 'sine');
+            this.tone(659.25, 880, .26, .1, 'sine', .05); break;
+          case 'neutron': this.tone(220, 36, .18, .22, 'triangle'); break;
+          default: this.tone(180, 520, .16, .17, 'triangle');
+        }
+        this.tone(110, 42, .28, .24, 'sine');
+        this.noiseBurst(.16, .15, 'bandpass', meta.core === 'neutron' ? 560 : 1400, 1.2);
         return;
       }
 

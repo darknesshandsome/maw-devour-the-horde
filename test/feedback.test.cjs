@@ -32,6 +32,19 @@ function swallow(run, offset = 16) {
   return rock;
 }
 
+test('equipment glyphs stay distinguishable without relying on color', () => {
+  const icon = runInNewContext(sceneSource + '\nSpace.icon', { MAW, Catalog, I18n });
+  const shapes = new Map();
+  for (const id of [...Object.keys(Catalog.weapons), ...Object.keys(Catalog.passives)]) {
+    const drawing = [];
+    const ctx = new Proxy({}, { get: (_, name) => (...args) => drawing.push([name, ...args]) });
+    icon({ getContext: () => ctx }, id, '#ffffff');
+    const key = JSON.stringify(drawing);
+    assert.ok(!shapes.has(key), id + ' shares its icon with ' + shapes.get(key));
+    shapes.set(key, id);
+  }
+});
+
 test('devours merge the mass actually awarded and restart the number on the merge boundary', () => {
   const run = quietRun();
   run.passives.efficiency = 2;
@@ -105,6 +118,7 @@ test('scaled hit feedback records accepted damage, distinguishes contact, and fl
   scene.sync(run, 0);
   const light = run.damageFx.strength, lightKick = Math.hypot(scene.kickX, scene.kickY);
   assert.equal(run.damageFx.contact, false);
+  assert.equal(run.damageFx.directed, false);
   assert.equal(run.hp, 96);
   run.time += .1;
   run.hurt(35);
@@ -119,11 +133,49 @@ test('scaled hit feedback records accepted damage, distinguishes contact, and fl
   assert.ok(run.damageFx.strength > light);
   assert.ok(Math.hypot(scene.kickX, scene.kickY) > lightKick);
   assert.equal(run.damageFx.contact, true);
+  assert.equal(run.damageFx.directed, true);
   assert.equal(run.damageFx.angle, -Math.PI / 2);
   assert.equal(run.hp, 24);
   assert.equal(run.lowHull, true);
   run.hp = 30;
   assert.equal(run.lowHull, false);
+});
+
+test('ranged hits indicate where the attack came from, including waves and explosions', () => {
+  const scene = makeScene(), run = quietRun();
+  run.hostileOrb(run.x + 19, run.y, Math.PI, 130, 10);
+  run.step(dt);
+  assert.equal(run.damageFx.directed, true);
+  assert.equal(run.damageFx.contact, false);
+  assert.ok(Math.abs(run.damageFx.angle) < 1e-6);
+  scene.sync(run, 0);
+  assert.ok(scene.kickX < 0 && Math.abs(scene.kickY) < 1e-6);
+  const nova = quietRun();
+  nova.bossWaves.push({ x: nova.x, y: nova.y - 60, radius: 59, opening: 0 });
+  nova.step(dt);
+  assert.equal(nova.damageFx.directed, true);
+  assert.equal(nova.damageFx.angle, -Math.PI / 2);
+  const blast = quietRun();
+  blast.volatileFuses.push({ x: blast.x, y: blast.y + 25, until: 0 });
+  blast.step(dt);
+  assert.equal(blast.damageFx.directed, true);
+  assert.equal(blast.damageFx.angle, Math.PI / 2);
+});
+
+test('recharge sounds once per cooldown and stays quiet for the opening and queued casts', () => {
+  const run = quietRun();
+  run.step(dt);
+  assert.ok(!run.sounds.includes('ready'));
+  run.triggerActive();
+  run.time = run.activeReady - .02;
+  for (let i = 0; i < 30; i++) run.step(dt);
+  assert.equal(run.sounds.filter(id => id === 'ready').length, 1);
+  run.triggerActive();
+  run.time = run.activeReady - .02;
+  run.triggerActive(); run.sounds.length = 0;
+  run.step(dt); run.step(dt);
+  assert.ok(run.sounds.includes('active'));
+  assert.ok(!run.sounds.includes('ready'));
 });
 
 test('fleet and boss warnings reach the banner and audio queue during a crowded frame in both languages', () => {
@@ -373,6 +425,51 @@ test('the score follows hot waves and boss tempo, keeps the beat through pause a
   assert.equal(audio.stepIndex, 77);
   audio.setMusicState('combat');
   assert.equal(audio.stepIndex, 0);
+});
+
+test('boss finales answer the riff and add drum fills without changing tempo or playing over pause', () => {
+  const audio = new AudioEngine(), notes = [], drums = [];
+  for (const kind of ['PadChord','Lead','Hat','Kick','Crash','SubDrop','BrassFifth','Snare','BassPulse']) audio['play' + kind] = () => {};
+  audio.triggerSidechain = () => {};
+  audio.playArpPluck = (freq, t, dur, vol, pan) => notes.push({ freq, pan });
+  audio.playTom = (t, freq) => drums.push(freq);
+  const phrase = () => {
+    notes.length = drums.length = 0;
+    for (let i = 0; i < 64; i++) audio.scheduleStep(i, i / 10, .1);
+  };
+  audio.setMusicState('boss', 1, { finalPhase: false });
+  phrase();
+  const baseline = notes.length;
+  assert.equal(drums.length, 0);
+  audio.setMusicState('boss', 1, { finalPhase: true });
+  phrase();
+  assert.equal(audio.currentBpm(), 148);
+  assert.deepEqual(drums, [250, 190, 145]);
+  assert.ok(notes.length > baseline);
+  audio.setMusicState('muffled');
+  phrase();
+  assert.equal(drums.length, 0);
+  assert.equal(notes.length, baseline);
+});
+
+test('active cues have a distinct attack per core and respect the effects mute switch', () => {
+  const audio = new AudioEngine(), tones = [], attacks = new Set();
+  audio.ac = { currentTime: 0 };
+  audio.tone = (...args) => tones.push(args);
+  audio.noiseBurst = () => {};
+  for (const core of Object.keys(Catalog.cores)) {
+    tones.length = 0;
+    audio.sfx(core === 'wormhole' ? 'warp' : 'active', { core });
+    assert.ok(tones.length >= 2);
+    attacks.add(tones[0].join('/'));
+  }
+  assert.equal(attacks.size, 8);
+  tones.length = 0;
+  audio.sfx('ready');
+  assert.equal(tones.length, 2);
+  audio.sfxMuted = true;
+  audio.sfx('ready'); audio.sfx('active', { core: 'binary' });
+  assert.equal(tones.length, 2);
 });
 
 test('a charged chain answers the last beat with ascending stereo notes', () => {

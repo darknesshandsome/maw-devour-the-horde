@@ -301,6 +301,7 @@ test('draft rerolls scale with archive upgrade, reward boss kills, avoid repeats
     maxed.weapons[maxed.weapons.length - 1].evolved = true;
   }
   for (const id of Object.keys(catalog.passives)) maxed.passives[id] = 5;
+  maxed.hp -= 30;
   maxed.phase = 'draft';
   maxed.choices = maxed.makeDraft();
   assert.equal(maxed.choices.length, 2, 'only 2 emergency cards remain when fully maxed');

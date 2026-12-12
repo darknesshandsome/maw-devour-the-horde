@@ -275,7 +275,7 @@ const Disk = ((catalog) => {
       } else if (z.life <= 0) {
         if (z.kind === 'meteor') {
           run.fx('ring',z.x,z.y,{ radius:z.radius, color:z.color, life:.45 });
-          if (Math.hypot(z.x-run.x,z.y-run.y) < z.radius) run.hurt(15);
+          if (Math.hypot(z.x-run.x,z.y-run.y) < z.radius) run.hurt(15,0,Math.atan2(z.y-run.y,z.x-run.x));
         } else {
           blast(run,z.x,z.y,z.radius,z.damage,z.color);
           if (z.matrix) run.drop(z.x, z.y, 10);

@@ -159,7 +159,7 @@ test('wormhole buffers one aimed blink in the final 80 ms and cancels it on paus
   g.time=g.blinkReady-.081;
   assert.equal(g.acceptsActiveInput,false);
   g.triggerActive(1,0);
-  assert.equal(g.bufferedBlink,null);
+  assert.equal(g.bufferedActive,null);
 
   g.time=g.blinkReady-.08;
   assert.equal(g.acceptsActiveInput,true);
@@ -171,7 +171,7 @@ test('wormhole buffers one aimed blink in the final 80 ms and cancels it on paus
   assert.equal(g.y,y);
   step(g,2);
   assert.equal(g.x,x); assert.equal(g.y,y-120);
-  assert.equal(g.bufferedBlink,null);
+  assert.equal(g.bufferedActive,null);
   step(g,8);
   assert.equal(g.sounds.filter(sound=>sound==='warp').length,2);
 
@@ -179,9 +179,52 @@ test('wormhole buffers one aimed blink in the final 80 ms and cancels it on paus
   g.triggerActive(0,1);
   g.phase='paused'; step(g,1); g.phase='running'; step(g,6);
   assert.equal(g.y,y-120);
-  const pulsar=quietRun('pulsar');
-  pulsar.triggerActive(); pulsar.time=pulsar.activeReady-.04;
-  assert.equal(pulsar.acceptsActiveInput,false);
+});
+
+test('every core buffers one active in the last 80 ms, keeps the first aim and never fires early',() => {
+  for (const id of Object.keys(catalog.cores)) {
+    const g=quietRun(id);
+    assert.equal(g.triggerActive(),true,id);
+    const deadline=g.activeReady;
+    g.time=deadline-.081;
+    assert.equal(g.acceptsActiveInput,false,id);
+    g.triggerActive(0,1);
+    assert.equal(g.bufferedActive,null);
+    g.time=deadline-.08;
+    assert.equal(g.acceptsActiveInput,true);
+    g.triggerActive(0,-1); g.triggerActive(1,0);
+    assert.deepEqual(g.bufferedActive,{mx:0,my:-1});
+    g.sounds.length=0;
+    step(g,4);
+    assert.equal(g.activeReady,deadline);
+    step(g,2);
+    assert.ok(g.activeReady>deadline);
+    assert.equal(g.bufferedActive,null);
+    assert.equal(g.sounds.filter(s=>s==='active'||s==='warp').length,1);
+    g.time=g.activeReady-.06; g.triggerActive();
+    g.xp=xpNeeded(g.level); g.checkDraft();
+    assert.equal(g.bufferedActive,null);
+  }
+});
+
+test('full hull excludes repair on every draft and reroll, even if only food is left',() => {
+  const g=quietRun();
+  assert.ok(!g.draftPools().emergency.includes('repair'));
+  for(let i=0;i<32;i++) assert.ok(g.makeDraft().every(c=>c.id!=='repair'));
+  g.hp-=.25;
+  assert.ok(!g.draftPools().emergency.includes('repair'));
+  g.hp-=.75;
+  assert.ok(g.draftPools().emergency.includes('repair'));
+  g.hp=g.maxHp; g.time=370;
+  for(const id of Object.keys(catalog.weapons)) { g.addWeapon(id);g.weapons.at(-1).evolved=true; }
+  for(const id of Object.keys(catalog.passives)) g.passives[id]=5;
+  g.xp=xpNeeded(1);g.checkDraft();
+  assert.deepEqual(g.choices,[{kind:'emergency',id:'snack'}]);
+  assert.equal(g.rerollDraft(),false);
+  const mass=g.mass;
+  assert.equal(g.choose(0),true);
+  assert.equal(g.mass,mass+40);
+  assert.equal(g.phase,'running');
 });
 
 test('lance recoil follows the beam and arc contacts light in order while damage lands immediately',() => {
@@ -581,6 +624,7 @@ test('empty drafts leave the run playable with XP banked, and maxed builds get e
     Object.assign(g.weapons.at(-1), { level: def.damage.length - 1, evolved: true });
   }
   for (const id of Object.keys(catalog.passives)) g.passives[id] = 5;
+  g.hp-=30;
   g.checkDraft();
   assert.equal(g.phase, 'draft');
   assert.deepEqual(g.choices.map(card => card.id).sort(), ['repair', 'snack']);

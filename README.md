@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **本分支是 v0.7.1 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
+> **本分支是 v0.8.0 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
 >
-> **This branch is the v0.7.1 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
+> **This branch is the v0.8.0 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -28,9 +28,12 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 | --- | --- | --- |
 | 移动 | WASD 或方向键 | 在战场任意位置按住并拖动 |
 | 星核主动技 | 空格 | 轻触右下角的主动技按钮，可边拖动边施放 |
-| 三选一升级 | 1 / 2 / 3，或点击卡片 | 轻触卡片 |
+| 选择升级 | 按卡片编号或点击卡片，R 重骰 | 轻触卡片或重骰按钮 |
 | 暂停 | P 或 Esc | 右上角暂停键 |
+| 全屏 | F | 浏览器支持时，在设置中切换 |
 | 静音 | M | 右上角音乐或音效按钮 |
+
+主动技冷却结束前的 80 毫秒内可以提前按一次。系统会记住这次的方向，冷却结束时施放。虫洞的单箭头指示折跃方向，脉冲星的两个箭头指示双束方向。暂停或进入选卡会取消预按，切出窗口会自动暂停。
 
 首局会出现可关闭的玩法提示。主菜单和暂停页都可以打开「玩法说明」和「设置」。设置可调效果画质、屏幕震动、伤害数字、音乐与音效音量。
 
@@ -104,8 +107,8 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 按优先顺序排列：
 
-1. **设置与操作**：全屏、按键改绑、手柄支持，以及存档的重置与导出。
-2. **图标与敌人表现**：每种武器和被动换成各自独立的图标（现在有几种共用同一个图形）；敌人从单帧贴图改成带动画的表现。
+1. **设置与操作** 计划支持按键改绑、手柄操作以及存档的重置与导出。
+2. **敌人表现** 为目前使用单帧贴图的敌人增加动画。
 3. **数值与节奏**：根据试玩反馈调整开局前三分钟的节奏、各星核之间的强度差距和后期敌群密度。每次改动的具体数字都会写进更新记录。
 4. **音频**：用正式的曲目和音效替换现在的实时合成音频。
 
@@ -159,9 +162,12 @@ Choose a core and a flight mode, then select **Launch Run**. The dashed circle m
 | --- | --- | --- |
 | Move | WASD or arrow keys | Touch and drag anywhere on the battlefield |
 | Use the core skill | Space | Tap the skill button at the bottom right, with a second finger if steering |
-| Pick one of three upgrades | Press 1, 2, or 3, or click a card | Tap a card |
+| Pick an upgrade | Press the card number or click a card. Press R to reroll. | Tap a card or the reroll button |
 | Pause | P or Esc | Tap the pause button at the top right |
+| Fullscreen | F | Toggle in Settings where supported |
 | Mute | M | Tap Music or SFX at the top right |
+
+Press the skill button up to 80 ms early to queue one cast in the direction you were aiming. A single arrow shows Wormhole’s heading. Two arrows mark Pulsar’s beam directions. Pausing or opening an upgrade draft cancels the queued cast. Switching away from the game pauses the run.
 
 Dismissible hints appear during your first run. Open **How to Play** or **Settings** from the main menu or pause. Settings include effects quality, screen shake, damage numbers, and separate music and sound effects volume.
 
@@ -233,8 +239,8 @@ The demo will keep receiving updates. Player feedback may change both the priori
 
 These are listed in priority order.
 
-1. **Settings and controls.** Add fullscreen, key rebinding, gamepad support, and options to reset or export a save.
-2. **Icons and enemy animation.** Give every weapon and passive its own icon. Several currently share one. Animate enemies that currently use a single sprite frame.
+1. **Settings and controls.** Add key rebinding, gamepad support, and options to reset or export a save.
+2. **Enemy animation.** Animate enemies that currently use a single sprite frame.
 3. **Balance and pacing.** Use playtest feedback to tune the opening three minutes, the differences in strength between cores, and late-game fleet density. Record the exact numbers in the changelog with each adjustment.
 4. **Audio.** Replace the current real-time synthesis with finished music tracks and sound effects.
 

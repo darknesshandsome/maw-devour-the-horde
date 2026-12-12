@@ -89,9 +89,14 @@ const GravityGL = (() => {
         local.y *= 36.0 / 80.0;
       } else if (kind >= ${tileKind.anchor}.0) {
         if (local.x < 0.0) corner.x = local.x = -1.1;
-        tint.r = 1.0 + .17 * sin(color.r * 26.0);
+        tint.r = 1.0 + .17 * sin(color.r);
       } else if (kind >= ${tileKind.volatile}.0) {
-        tint.r = .57 + .31 * sin(color.r * 9.0 + color.g);
+        tint.r = .57 + .31 * sin(color.r);
+      }
+      // Recover along the impact axis, independent of the ship's heading.
+      if (kind >= 3.0 && kind < ${tileKind.spark}.0 && color.b > 0.0) {
+        vec2 hit = vec2(cos(color.g), sin(color.g));
+        corner += color.b * (.13 * corner - .29 * dot(hit, corner) * hit);
       }
       vec2 axis = rotationKind.xy;
       vec2 offset = mat2(axis, vec2(-axis.y, axis.x)) * (corner * rect.zw);
@@ -113,7 +118,13 @@ const GravityGL = (() => {
         pixel = texture(fleet, (tile + .5 + local * (40.0 / 96.0)) / 4.0, bias) * tint.a;
         if (kind >= ${tileKind.spark}.0) {
           pixel.a = 0.0;
-        } else if (kind >= ${tileKind.anchor}.0) {
+          return;
+        }
+        if (tint.b > 0.0) {
+          float luma = dot(pixel.rgb, vec3(.213, .715, .072));
+          pixel.rgb = min(vec3(pixel.a), 1.9 * mix(vec3(luma), pixel.rgb, .6));
+        }
+        if (kind >= ${tileKind.anchor}.0) {
           bool courier = kind == ${tileKind.courier}.0;
           float aft = (-local.x * 1.74 - 1.07) / (tint.r * (courier ? .68 : .33));
           float side = abs(abs(local.y) * 1.74 - (courier ? .12 : .32));
@@ -332,11 +343,13 @@ const GravityGL = (() => {
       this.tinted(f.x, f.y, r, r, 0, -1, parseInt(f.color.slice(1), 16), opacity);
     }
 
-    ship(e, angle, motion) {
+    ship(e, x, y, angle, motion, squash) {
       const kind = this.slots.get(e.type);
       if (kind === undefined) return false;
-      // Hulls carry their animation time and seed in the unused tint channels.
-      this.push(e.x, e.y, e.r * 1.74, e.r * 1.74, angle, kind, e.phased ? .18 : 1, motion, e.seed);
+      // Hulls use the particle tint channels for animation phase and hit response.
+      const phase = kind === tileKind.volatile || kind === tileKind.mirror ? motion * 9 + e.seed : motion * 26;
+      this.push(x, y, e.r * 1.74, e.r * 1.74, angle, kind, e.phased ? .18 : 1,
+        phase, squash ? e.impact.angle - angle : 0, squash);
       return true;
     }
 

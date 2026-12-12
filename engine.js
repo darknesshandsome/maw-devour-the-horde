@@ -19,7 +19,7 @@ const MAW = ((catalog, disk, i18n) => {
     { id:'speedBoost', until:'speedBoostUntil', key:'buffSpeed', color:'#79c9dc' }
   ];
   const bodyRadius = size => 10+6*size;
-  const BLINK_BUFFER = .08;
+  const ACTIVE_BUFFER = .08;
   const MAX_STEP = .1;
   const OPENING_DURATION = 45;
   const MILESTONES = { swarm:OPENING_DURATION, secondSwarm:115, fleet:180, knight:270, outer:360, dwarf:510, shrink:540 };
@@ -75,11 +75,11 @@ const MAW = ((catalog, disk, i18n) => {
       this.stepStats={}; this.worldBounds={};
       this.impactCount=0; this.impactDamage=0; this.eliteKills=0;
       this.impactPoint={ x:0,y:0,angle:0,color:'' };
-      this.damageFx={ time:-Infinity, strength:0, angle:0, contact:false };
+      this.damageFx={ time:-Infinity, strength:0, angle:0, contact:false, directed:false };
       this.chain=0; this.chainUntil=0; this.lastSwallowAt=0; this.collapse=null; this.collapseReady=0; this.collapses=0;
       this.bossWaves=[]; this.volatileFuses=[];
       this.facingX=1; this.facingY=0; this.blinkReady=0; this.activeReady=0; this.recoilReady=0;
-      this.bufferedBlink=null;
+      this.bufferedActive=null;
       this.shredBoostUntil=0; this.speedBoostUntil=0; this.overdriveUntil=0; this.siphonUntil=0; this.magnetBoostUntil=0; this.frenzyUntil=0;
       this.anomaly=null; this.nextAnomaly=95; this.nextEndlessBoss=ENDLESS_BOSS_START; this.nextEndlessBreach=630;
       this.massRain=null; this.gravityTideUntil=0;
@@ -238,7 +238,7 @@ const MAW = ((catalog, disk, i18n) => {
       const x=clamp(oldX+120*(mx/length),b.left+r,b.right-r), y=clamp(oldY+120*(my/length),b.top+r,b.bottom-r);
       if (Math.hypot(x-oldX,y-oldY)<1) return false;
       this.x=x; this.y=y;
-      this.bufferedBlink=null;
+      this.bufferedActive=null;
       this.blinkReady=this.time+3; this.activeReady=this.blinkReady;
       this.invulnerable=Math.max(this.invulnerable,.18);
       this.fx('warp',oldX,oldY,{ x2:this.x,y2:this.y,color:this.core.color,life:.36 });
@@ -252,8 +252,8 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     get acceptsActiveInput() {
-      const readyAt = this.coreId==='wormhole' ? this.blinkReady-BLINK_BUFFER : this.activeReady;
-      return this.phase==='running' && this.hp>0 && this.time>=readyAt;
+      const readyAt=this.coreId==='wormhole' ? this.blinkReady : this.activeReady;
+      return this.phase==='running' && this.hp>0 && !this.bufferedActive && this.time>=readyAt-ACTIVE_BUFFER;
     }
 
     triggerActive(mx=this.facingX,my=this.facingY) {
@@ -263,11 +263,11 @@ const MAW = ((catalog, disk, i18n) => {
       if (scale > 1) { mx /= scale; my /= scale; }
       if (Math.hypot(mx, my) < .001) { mx = this.facingX; my = this.facingY; }
       if (Math.hypot(mx, my) < .001) { mx = 1; my = 0; }
-      if (this.coreId==='wormhole') {
-        if (this.time>=this.blinkReady) return this.blink(mx,my);
-        this.bufferedBlink ??= { mx, my };
+      if (this.activeRemaining>0) {
+        this.bufferedActive={ mx, my };
         return false;
       }
+      if (this.coreId==='wormhole') return this.blink(mx,my);
       const s=this.stats(), b=this.bounds(this.worldBounds), col=this.core.color, cd=this.core.active?.cd || 6, killsBefore=this.kills;
       this.activeReady=this.time+cd;
       switch (this.coreId) {
@@ -513,7 +513,7 @@ const MAW = ((catalog, disk, i18n) => {
         const dx=f.x-this.x, dy=f.y-this.y, cos=Math.cos(f.a), sin=Math.sin(f.a);
         const along=dx*cos+dy*sin, side=Math.abs(dy*cos-dx*sin), core=this.coreRadius;
         if (!f.hit && along>=distance-FLEET.speed*dt-core && along<=Math.min(distance,FLEET.reach)+core && side<=FLEET.width+core) {
-          f.hit=true; this.hurt(FLEET.damage);
+          f.hit=true; this.hurt(FLEET.damage,0,f.a);
         }
       }
       this.fronts.length=active;
@@ -947,8 +947,9 @@ const MAW = ((catalog, disk, i18n) => {
       fuses.length=active;
     }
 
-    hurt(amount,knock=0,angle=0,contact=null) {
+    hurt(amount,knock=0,angle=null,contact=null) {
       if (!Number.isFinite(amount) || amount<=0 || this.hp<=0 || this.invulnerable>0) return;
+      const directed=Boolean(contact) || Number.isFinite(angle);
       if (!Number.isFinite(angle)) angle=0;
       const before=this.hp;
       this.hp=Math.max(0,this.hp-amount); this.invulnerable=.6;
@@ -957,6 +958,7 @@ const MAW = ((catalog, disk, i18n) => {
       damage.time=this.time;
       damage.strength=clamp(.25+(before-this.hp)/34,0,1);
       damage.contact=Boolean(contact);
+      damage.directed=directed;
       damage.angle=contact ? Math.atan2(contact.y-this.y,contact.x-this.x) : angle;
       this.shake=Math.max(this.shake,.08+damage.strength*.14);
       if (Number.isFinite(knock) && knock>0) {
@@ -1008,7 +1010,7 @@ const MAW = ((catalog, disk, i18n) => {
         const previous=w.radius; w.radius+=NOVA.speed*dt;
         const dx=this.x-w.x, dy=this.y-w.y, d=Math.hypot(dx,dy);
         if (!w.hit && d>=previous-NOVA.width-core && d<=w.radius+NOVA.width+core &&
-            !inNovaGap(Math.atan2(dy,dx),w.opening)) { this.hurt(NOVA.damage); w.hit=true; }
+            !inNovaGap(Math.atan2(dy,dx),w.opening)) { this.hurt(NOVA.damage,0,Math.atan2(-dy,-dx)); w.hit=true; }
         if (w.radius<NOVA.reach) this.bossWaves[active++]=w;
       }
       this.bossWaves.length=active;
@@ -1137,7 +1139,7 @@ const MAW = ((catalog, disk, i18n) => {
       return {
         weapon: weaponIds,
         passive: Object.keys(catalog.passives).filter(id => (this.passives[id]||0) < 5),
-        emergency: Object.keys(catalog.emergency)
+        emergency: Object.keys(catalog.emergency).filter(id => id!=='repair' || Math.ceil(this.hp)<this.maxHp)
       };
     }
 
@@ -1194,6 +1196,7 @@ const MAW = ((catalog, disk, i18n) => {
       const choices=this.makeDraft();
       if (!choices.length) return;
       this.xp-=xpNeeded(this.level); this.level++; this.phase='draft';
+      this.bufferedActive=null;
       this.choices=choices; this.signal('level');
     }
 
@@ -1210,32 +1213,34 @@ const MAW = ((catalog, disk, i18n) => {
         this.passives[card.id]=(this.passives[card.id]||0)+1;
         if (card.id==='chainKeeper' && this.chainLive) this.chainUntil=this.lastSwallowAt+this.chainWindow;
       }
-      else if (card.id === 'repair') this.hp=Math.min(this.maxHp,this.hp+30);
-      else this.mass+=40;
+      else if (card.id === 'repair') this.hp=Math.min(this.maxHp,this.hp+catalog.emergency.repair.amount);
+      else this.mass+=catalog.emergency.snack.amount;
       this.syncSynergies(false);
       this.choices=[]; this.phase='running'; this.checkDraft();
       return true;
     }
 
     step(dt,mx=0,my=0) {
-      if (this.phase !== 'running') { this.bufferedBlink=null; return; }
+      if (this.phase !== 'running') { this.bufferedActive=null; return; }
       // The frame loop advances the simulation in short steps.
       if (!Number.isFinite(dt) || dt<=0 || dt>MAX_STEP) return;
       if (this.hp<=0) { this.phase='lost'; return; }
       if (this.time>=this.mode.duration) { this.phase='won'; this.signal('win'); return; }
       if (!Number.isFinite(mx)) mx=0;
       if (!Number.isFinite(my)) my=0;
-      const before=this.time, killsBefore=this.kills;
+      const before=this.time;
       // Carry rounding error so complete fixed-step minutes reach their deadlines.
       const elapsedStep=dt-this.timeError, elapsed=before+elapsedStep;
       this.timeError=(elapsed-before)-elapsedStep;
       this.time=reached(elapsed,this.mode.duration) ? this.mode.duration : elapsed;
       if (this.time===this.mode.duration) dt=Math.min(dt,this.time-before);
-      if (this.bufferedBlink && this.time>=this.blinkReady) {
-        const aim=this.bufferedBlink;
-        this.bufferedBlink=null;
-        this.blink(aim.mx,aim.my);
+      if (this.bufferedActive && !this.activeRemaining) {
+        const aim=this.bufferedActive;
+        this.bufferedActive=null;
+        this.triggerActive(aim.mx,aim.my);
       }
+      if (before<this.activeReady && this.time>=this.activeReady) this.signal('ready');
+      const killsBefore=this.kills;
       // Apply Gravity Tide before sampling stats for this step.
       this.updateSectorEvents(before);
       const s=this.stats(this.stepStats), b=this.bounds(this.worldBounds);
@@ -1261,7 +1266,9 @@ const MAW = ((catalog, disk, i18n) => {
         if (p.life<=0) continue;
         const travel=Math.min(dt,p.life);
         p.life-=dt; p.x+=p.vx*travel; p.y+=p.vy*travel;
-        if ((p.x-this.x)**2+(p.y-this.y)**2<contactRadius2) { this.hurt(p.damage); p.life=0; }
+        if ((p.x-this.x)**2+(p.y-this.y)**2<contactRadius2) {
+          this.hurt(p.damage,0,Math.atan2(-p.vy,-p.vx)); p.life=0;
+        }
         if (p.life>0) this.hostile[active++]=p;
       }
       this.hostile.length=active;

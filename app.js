@@ -172,12 +172,13 @@
       return;
     }
     if (run.phase === 'running') {
-      const hasBoss = boss === undefined ? run.enemies.some(e => e.boss && !e.dead) : Boolean(boss);
+      if (boss === undefined) boss = findBoss();
+      const finalPhase = Boolean(boss && boss.hp <= boss.maxHp * .3);
       const intensity = Math.min(1, run.waveTime / 540);
       const chain = run.collapse ? 1 : Math.min(1, run.chain / run.chainGoal);
       const surge = run.waveTime < run.surgeEnd || run.time < run.overdriveUntil || run.time < run.frenzyUntil;
       const shrink = run.waveTime >= 540;
-      audio.setMusicState(hasBoss ? 'boss' : 'combat', intensity, { chain, surge, shrink });
+      audio.setMusicState(boss ? 'boss' : 'combat', intensity, { chain, surge, shrink, finalPhase });
       audio.setHum(true, run.mass);
     } else if (run.phase === 'paused' || run.phase === 'draft') {
       audio.setMusicState('muffled');
@@ -477,7 +478,7 @@
     const pointerId = stick?.id;
     stick = null;
     if (pointerId !== undefined && field.hasPointerCapture(pointerId)) field.releasePointerCapture(pointerId);
-    if (run) run.bufferedBlink = null;
+    if (run) run.bufferedActive = null;
   }
 
   function dialogShow(kind, html) {
@@ -522,6 +523,22 @@
   }
 
   let settingsFromPause = false;
+  function canFullscreen() {
+    return document.fullscreenEnabled && document.documentElement.requestFullscreen && document.exitFullscreen;
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      const label = content.querySelector('[data-action="fullscreen"] b');
+      if (label) setText(label, tr('fullscreenDenied'));
+    }
+  }
+
+  document.addEventListener('fullscreenchange', syncSettingsControls);
+
   function settingsPanel(fromPause = false) {
     settingsFromPause = fromPause;
     clearVolumePreview();
@@ -541,6 +558,7 @@
       '<div class="dialog-pad"><div class="modal-header"><div class="modal-title-group"><h2 id="dialog-title">' + tr('btnSettings') + '</h2></div>' +
       closeButton(back, tr('ariaClose')) + '</div><div class="settings-rows">' +
       '<label class="settings-quality" for="quality"><span>' + tr('optQuality') + '</span><select id="quality">' + qualityOptions + '</select></label>' +
+      (canFullscreen() ? toggle('fullscreen', 'optFullscreen') : '') +
       toggle('webgl', 'optWebGL') + toggle('shake', 'optShake') + toggle('damage-numbers', 'optDamage') +
       volume('musicVolume', 'optMusicVolume') + toggle('music', 'optMusic') +
       volume('sfxVolume', 'optSfxVolume') + toggle('sound', 'optSfx') +
@@ -560,7 +578,9 @@
     if (dialog.dataset.kind !== 'settings') return;
     el('quality').value = settings.quality;
     for (const key of volumeKeys) syncVolumeControl(el(key), volumePreview[key] ?? settings[key]);
-    for (const [name, on] of [['webgl', settings.webgl], ['shake', shakeEnabled()], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]]) {
+    const toggles = [['webgl', settings.webgl], ['shake', shakeEnabled()], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]];
+    if (canFullscreen()) toggles.push(['fullscreen', Boolean(document.fullscreenElement)]);
+    for (const [name, on] of toggles) {
       const button = content.querySelector('[data-action="' + name + '"]');
       button.setAttribute('aria-pressed', String(on));
       setText(button.querySelector('b'), tr(on ? 'stateOn' : 'stateOff'));
@@ -689,6 +709,9 @@
       '" style="--accent:' + color + '">' + glyph(id, color) + '<b>' + (evolved ? '★' : level) + '</b></span>';
   }
 
+  const outerSlots = Object.values(Catalog.weapons).filter(def => def.outer).length;
+  const innerSlots = Object.keys(Catalog.weapons).length - outerSlots;
+
   function equipment() {
     // Choosing an upgrade invalidates this key, including multiple pending drafts.
     const outer = run.outerUnlocked, key = save.lang + '-' + outer;
@@ -700,7 +723,7 @@
       const ringName = ring ? tr('hudOuter') : tr('hudInner');
       html += '<div class="ring-row">' + (outer ? '<span class="ring-tag">' + ringName + '</span>' : '') +
         '<div class="slot-row" aria-label="' + ringName + '">';
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < (ring ? outerSlots : innerSlots); i++) {
         const w = mounted.find(item => item.slot === i), def = w && Catalog.weapons[w.id], wt = w && I18n.weapon(w.id);
         html += w ? slot(w.id, w.level, def.color, w.evolved ? wt.evo : wt.name, w.evolved ? wt.evolved : wt.description, w.evolved) : slot();
       }
@@ -891,10 +914,12 @@
     const act = run.activeStatus();
     const actReady = act.remaining <= 0;
     blinkAction.classList.toggle('is-ready', actReady);
-    // Keep pointer input available between HUD ticks. The engine validates cooldown and the blink buffer.
+    blinkAction.classList.toggle('is-queued', Boolean(run.bufferedActive));
+    // Keep pointer input available between HUD ticks. The engine validates cooldown and the input buffer.
     blinkAction.setAttribute('aria-disabled', String(!run.acceptsActiveInput));
     setText(el('blink-label'), act.name);
-    setText(el('blink-state'), act.remaining ? tr('hudSeconds', { n: Math.max(.1, act.remaining).toFixed(1) }) : tr('hudReady'));
+    setText(el('blink-state'), run.bufferedActive ? tr('hudQueued') :
+      act.remaining ? tr('hudSeconds', { n: Math.max(.1, act.remaining).toFixed(1) }) : tr('hudReady'));
     el('blink-cd').style.transform = 'scaleX(' + (1 - MAW.clamp(act.remaining / act.max, 0, 1)) + ')';
 
     setText(el('kills-value'), run.kills);
@@ -968,6 +993,9 @@
       } else {
         const et = I18n.emergency(card.id);
         name = et.name; desc = et.description;
+        stat += ' · ' + (card.id === 'repair'
+          ? Math.ceil(run.hp) + ' → ' + Math.min(run.maxHp, Math.ceil(run.hp + def.amount))
+          : Math.floor(run.mass) + ' → ' + Math.floor(run.mass + def.amount));
       }
       const synergies = card.kind === 'emergency' ? [] : run.previewSynergies(card.id);
       const synHtml = synergies.map(syn => {
@@ -981,7 +1009,8 @@
         '<div class="card-stage">' + visual + '<span class="card-key">' + (i + 1) + '</span></div>' +
         '<div class="card-meta"><span class="card-type">' + tag + '</span>' + pips + '</div>' +
         '<strong>' + name + '</strong><p>' + desc + '</p>' + synHtml +
-        '<div class="card-foot"><span class="card-stat">' + stat + '</span></div></button>';
+        '<div class="card-foot"><span class="card-stat">' + stat + '</span>' +
+        (card.kind === 'emergency' ? '' : glyph(card.id, def.color)) + '</div></button>';
     }).join('');
 
     const innerCount = run.weapons.filter(w => !Catalog.weapons[w.id].outer).length;
@@ -991,24 +1020,27 @@
       '<div class="draft-status-strip">' +
       '<span>' + tr('stripHull') + '<b>' + Math.ceil(run.hp) + ' / ' + run.maxHp + '</b></span>' +
       '<span>' + tr('stripMass') + '<b>' + Math.floor(run.mass) + '</b></span>' +
-      '<span>' + tr('stripInner') + '<b>' + innerCount + ' / 6</b></span>' +
-      '<span>' + tr('stripOuter') + '<b>' + (run.outerUnlocked ? outerCount + ' / 6' : tr('stripLocked')) + '</b></span>' +
+      '<span>' + tr('stripInner') + '<b>' + innerCount + ' / ' + innerSlots + '</b></span>' +
+      '<span>' + tr('stripOuter') + '<b>' + (run.outerUnlocked ? outerCount + ' / ' + outerSlots : tr('stripLocked')) + '</b></span>' +
       '<button type="button" class="reroll-btn" data-action="reroll"' + (canReroll ? '' : ' disabled') +
       (maxedReroll ? ' title="' + tr('rerollMaxedTitle') + '"' : '') + '>' +
       (maxedReroll ? tr('rerollMaxed') : tr('rerollLabel') + ' ' + (!hintForTouch && canReroll ? '<kbd>R</kbd>' : '') + ' <em>' + run.rerolls + '</em>') + '</button>' +
       '</div>';
 
+    let xp = run.xp, nextLevel = run.level;
+    while (xp >= MAW.xpNeeded(nextLevel)) xp -= MAW.xpNeeded(nextLevel++);
+    const pending = nextLevel > run.level ? ' · ' + tr('draftPending', { n: nextLevel - run.level }) : '';
     const draftHint = activeHint?.id === 'draft'
       ? '<div class="hint-toast draft-onboarding"><span role="status">' + onboardingText('draft') + '</span>' + dismissHintButton() + '</div>'
-      : '<span class="draft-hint">' + (hintForTouch ? tr('draftHintTouch') : tr('draftHintKey')) + '</span>';
+      : '<span class="draft-hint">' + (hintForTouch ? tr('draftHintTouch') : tr('draftHintKey', { keys: run.choices.map((_, i) => i + 1).join(' / ') })) + '</span>';
 
     dialogShow('draft',
       '<div class="draft-stage">' +
       '<div class="draft-head">' +
-      '<div class="draft-title-row"><span class="draft-lv-tag">LV.' + run.level + '</span><h2 id="dialog-title">' + tr('draftTitle') + '</h2></div>' +
+      '<div class="draft-title-row"><span class="draft-lv-tag">LV.' + run.level + pending + '</span><h2 id="dialog-title">' + tr('draftTitle') + '</h2></div>' +
       draftHint +
       '</div>' +
-      '<div class="draft-grid">' + cards + '</div>' +
+      '<div class="draft-grid" style="--choices:' + run.choices.length + '">' + cards + '</div>' +
       statusStrip + '</div>');
   }
 
@@ -1151,7 +1183,8 @@
     audio.setWeaponDucked(Boolean(c && !c.fired && c.age >= MAW.CHAIN.charge - .18));
     audio.setCollapseDuck(Boolean(c && !c.fired && c.age >= MAW.CHAIN.charge - .26));
     for (const event of run.sounds) {
-      if (typeof event === 'string') audio.sfx(event);
+      if (event === 'active') audio.sfx(event, { core: run.coreId });
+      else if (typeof event === 'string') audio.sfx(event);
       else audio.sfx(event.id, event);
     }
     run.sounds.length = 0;
@@ -1305,8 +1338,8 @@
     const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (stick?.mx || 0);
     const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (stick?.my || 0);
     const fired = (mx || my) ? run?.triggerActive(mx, my) : run?.triggerActive();
-    if (!fired) return;
-    playRunSounds();
+    if (!fired && !run?.bufferedActive) return;
+    if (fired) playRunSounds();
     updateHud(true);
   }
   el('blink-action').addEventListener('pointerdown', event => {
@@ -1362,6 +1395,7 @@
       case 'reroll': reroll(); break;
       case 'guide': audio.ui('open'); guideModal(true); break;
       case 'settings': audio.ui('open'); settingsPanel(true); break;
+      case 'fullscreen': toggleFullscreen(); break;
       case 'back-pause': audio.ui('tick'); backToPause(); break;
       case 'restart': leavePausedRun(true); break;
       case 'quit': leavePausedRun(false); break;
@@ -1427,6 +1461,7 @@
       hintForTouch = false; event.preventDefault(); activateSkill(); return;
     }
     if (code === 'KeyM') { event.preventDefault(); toggleMasterMute(); return; }
+    if (code === 'KeyF' && canFullscreen()) { event.preventDefault(); toggleFullscreen(); return; }
     if ((code === 'KeyP' || code === 'Escape') && run?.phase === 'running') { event.preventDefault(); pause(); return; }
     if (code === 'KeyP' && run?.phase === 'paused') { event.preventDefault(); resume(); return; }
     if (run?.phase === 'draft' && code === 'KeyR') { hintForTouch = false; event.preventDefault(); reroll(); return; }
@@ -1436,7 +1471,7 @@
     }
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
-  window.addEventListener('blur', clearInput);
+  window.addEventListener('blur', () => { clearInput(); pause(); });
   window.addEventListener('storage', event => {
     if (event.storageArea !== localStorage) return;
     if (event.key === settingsKey || event.key === null) refreshSettings();

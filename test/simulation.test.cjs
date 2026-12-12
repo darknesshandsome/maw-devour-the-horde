@@ -106,7 +106,9 @@ function checkDraft(run) {
   for (const id of Object.keys(Catalog.passives)) {
     if ((run.passives[id] ?? 0) < 5) valid.add('passive/' + id);
   }
-  for (const id of Object.keys(Catalog.emergency)) valid.add('emergency/' + id);
+  for (const id of Object.keys(Catalog.emergency)) {
+    if (id !== 'repair' || Math.ceil(run.hp) < run.maxHp) valid.add('emergency/' + id);
+  }
   const keys = new Set(run.choices.map(cardKey));
   assert.equal(keys.size, run.choices.length, 'duplicate cards');
   assert.equal(keys.size, Math.min(3, valid.size), 'draft size');
@@ -567,6 +569,7 @@ test('each catalog card can be chosen from a normal engine draft', () => {
     for (const id of Object.keys(cards)) {
       const run = new Run('singularity', {}, seeded(42));
       run.time = 360;
+      if (id === 'repair') run.hp -= 30;
       run.xp = xpCost(1);
       run.checkDraft();
       let index = run.choices.findIndex(card => card.kind === kind && card.id === id);

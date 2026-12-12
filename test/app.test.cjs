@@ -771,6 +771,89 @@ test('first flight follows live controls and chain rules, and records each hint 
   assert.equal(reloaded.$('#onboarding-toast').hidden, true);
 });
 
+test('fullscreen follows browser state, handles denied entry and leaves saves untouched', async () => {
+  const app = makeApp(stored(saveKey, { lang: 'en' }));
+  app.tap('#settings-open');
+  const button = () => app.$('[data-action="fullscreen"]');
+  assert.equal(button(), null);
+  app.action('close');
+  const doc = app.document;
+  doc.fullscreenEnabled = true;
+  doc.documentElement.requestFullscreen = async () => { doc.fullscreenElement = doc.documentElement; emit(doc, 'fullscreenchange'); };
+  doc.exitFullscreen = async () => { doc.fullscreenElement = null; emit(doc, 'fullscreenchange'); };
+  app.tap('#settings-open');
+  const writes = app.storageWrites;
+  assert.equal(button().getAttribute('aria-pressed'), 'false');
+  app.action('fullscreen');
+  assert.equal(button().getAttribute('aria-pressed'), 'true');
+  app.key('KeyF');
+  assert.equal(button().getAttribute('aria-pressed'), 'false');
+  doc.documentElement.requestFullscreen = async () => { throw Error('denied'); };
+  app.action('fullscreen');
+  await Promise.resolve();
+  assert.equal(button().getAttribute('aria-pressed'), 'false');
+  assert.equal(app.storageWrites, writes);
+});
+
+test('drafts show pending picks, actual supply outcomes and only the three obtainable outer slots', () => {
+  const app = makeApp(stored(saveKey, { lang: 'en' }));
+  app.tap('#start');
+  const run = app.run;
+  quiet(run);
+  run.time = 370;
+  run.hp = 87.5;
+  run.mass = 111.5;
+  run.xp = 16 + 24 + 34;
+  run.makeDraft = () => [{ kind: 'emergency', id: 'repair' }, { kind: 'emergency', id: 'snack' }];
+  app.frame(0); app.frame(34);
+  assert.match(app.$('.draft-lv-tag').textContent, /2 more/);
+  assert.match(app.$('[data-pick="0"]').textContent, /88 → 100/);
+  assert.match(app.$('[data-pick="1"]').textContent, /111 → 151/);
+  assert.match(app.$('.draft-status-strip').textContent, /0 \/ 3/);
+  assert.equal(app.$('#loadout').querySelectorAll('.slot').length, 9);
+  app.key('Digit1');
+  assert.match(app.$('.draft-lv-tag').textContent, /1 more/);
+  app.key('Digit2');
+  assert.doesNotMatch(app.$('.draft-lv-tag').textContent, /more/);
+});
+
+test('boss music follows the displayed target into its last 30 percent and out of battle', () => {
+  const app = makeApp();
+  app.tap('#start');
+  quiet(app.run);
+  const boss = app.run.spawn('knight', app.run.x + 260, app.run.y);
+  app.frame(0); app.frame(100);
+  assert.equal(app.audio.mode, 'boss');
+  assert.equal(app.audio.meta.finalPhase, false);
+  boss.hp = boss.maxHp * .3;
+  app.frame(200);
+  assert.equal(app.audio.meta.finalPhase, true);
+  app.key('KeyP'); app.key('KeyP');
+  assert.equal(app.audio.meta.finalPhase, true);
+  boss.dead = true;
+  app.frame(300); app.frame(400);
+  assert.equal(app.audio.mode, 'combat');
+  assert.equal(app.audio.meta.finalPhase, false);
+});
+
+test('a queued ability shows immediately, survives one input, and clears on focus loss', () => {
+  const app = makeApp(stored(saveKey, { core: 'pulsar', lang: 'en' }));
+  app.tap('#start');
+  quiet(app.run);
+  app.run.activeReady = .05;
+  app.key('KeyW');
+  app.key('Space');
+  assert.equal(app.$('#blink-state').textContent, 'Queued');
+  assert.equal(app.run.bufferedActive.my, -1);
+  emit(app.window, 'blur');
+  assert.equal(app.run.phase, 'paused');
+  assert.equal(app.run.bufferedActive, null);
+  app.action('resume');
+  app.frame(0); app.frame(90);
+  assert.equal(app.run.activeRemaining, 0);
+  assert.equal(app.$('#blink-state').textContent, 'Ready');
+});
+
 test('a 55 ms collapse stop leaves the rest of a slow frame playable', () => {
   const app = makeApp();
   app.tap('#start');
@@ -941,6 +1024,33 @@ test('ordinary ships and friendly shots share a batch but hostile shots and boss
   scene.draw(run, null, false);
   assert.equal(batches.length, 0);
   for (const img of Object.values(scene.bolts)) assert.ok(drawn.includes(img));
+});
+
+test('recovering hulls stay in the GPU batch with directional recoil and readable boss details', () => {
+  let data;
+  const { app, batches } = startWebGL({ bufferSubData: (target, offset, values, from, n) => { data = values.slice(from, from + n); } });
+  const { run, scene } = app, drawn = [];
+  quiet(run);
+  const unit = run.spawn('drifter', run.x + 120, run.y);
+  run.flashHit(unit, 45, 0);
+  unit.flash = .06;
+  const boss = run.spawn('knight', run.x - 150, run.y);
+  run.flashHit(boss, 45, Math.PI);
+  run.hostileOrb(run.x, run.y + 60, 0, 130, 10);
+  scene.c.drawImage = image => drawn.push(image);
+  batches.length = 0;
+  scene.draw(run, null, false);
+  assert.deepEqual(batches, [[4, 1]]);
+  assert.ok(Math.abs(data[0] - unit.x - 2.2) < .001);
+  assert.equal(data[1], unit.y);
+  assert.ok(!drawn.includes(scene.sprites.drifter.flash));
+  assert.ok(drawn.includes(scene.sprites.knight.flash));
+  assert.equal(drawn.at(-1), scene.hostileBolt);
+  scene.setPresentation('high', true, false);
+  drawn.length = batches.length = 0;
+  scene.draw(run, null, false);
+  assert.ok(drawn.includes(scene.sprites.drifter.flash));
+  assert.equal(drawn.at(-1), scene.hostileBolt);
 });
 
 test('the 2D sky exists only during fallback and hidden screens release their full-size canvases', async () => {

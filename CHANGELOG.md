@@ -4,6 +4,14 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.8.0 · WebGL 预览版 · 2026-12-12
+
+- 8 个星核都能在冷却结束前 80 毫秒预按一次主动技。虫洞和脉冲星会显示施放方向。切出窗口自动暂停，暂停和选卡都会清除预按。
+- 敌弹带深色轮廓，绘制在光束和爆炸上方。核心边缘标出受击方向。首领受击时仍能看清舰体，宽屏上的夹击预警移到右上方。普通敌舰的受击余光和后坐变形由 WebGL 批量绘制。
+- 完整度显示为满时不再出现修复卡。选卡页显示补给前后的数值、待选次数及实际可用的 3 个外环槽位。9 种武器和 11 种被动都有独立图标。
+- 每个星核有不同的主动技音效，冷却结束有短提示音。首领剩余 30% 血量时加入上行琶音，鼓组加花间隔从 8 小节缩短到 4 小节。
+- 支持全屏的浏览器可用 F 键或设置切换。手机横屏将航程和开始按钮放在右侧，小屏幕缩短选卡布局。
+
 ## 0.7.1 · WebGL 预览版 · 2026-12-12
 
 - 13 种普通舰船和 3 种玩家弹体共用一张图集，减少密集战斗时的绘制次数。首领、敌弹、受击动画和攻击预警保留在前景，战斗判定不变。
@@ -157,6 +165,14 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.8.0 · WebGL preview · December 12, 2026
+
+- All eight cores can queue a skill in the last 80 ms of its cooldown. Wormhole and Pulsar show the cast direction. Switching away pauses the run. Pausing or drafting cancels queued input.
+- Outlined enemy shots stay visible over beams and explosions. A rim marker points toward incoming damage. Bosses retain hull detail on hit. On wide screens, pincer warnings move to the upper right during boss fights. WebGL batches hit afterglow and recoil for ordinary ships.
+- Hull Patch no longer appears when the hull gauge reads full. Drafts show supply outcomes, pending picks, and the three available outer slots. Each of the nine weapons and eleven passives has a distinct icon.
+- Each core has its own skill sound. A short chime signals a fresh charge. When a boss reaches 30% health, rising arpeggios join the score and drum fills come every four bars instead of eight.
+- Toggle fullscreen with F or in Settings on supported browsers. Landscape phones keep flight modes and the launch button on the right. Small screens use a compact draft layout.
 
 ### 0.7.1 · WebGL preview · December 12, 2026
 

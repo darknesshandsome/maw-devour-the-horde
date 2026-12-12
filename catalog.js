@@ -1,7 +1,7 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
   // Keep in step with package.json and the ?v= tags in index.html.
-  const version = '0.7.1';
+  const version = '0.8.0';
   const modes = {
     survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
     rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 },
@@ -89,8 +89,8 @@ const Catalog = (() => {
   };
 
   const emergency = {
-    snack: { name: '应急进食', en: 'Snack', color: '#ffca86', description: '立即补充 40 质量。' },
-    repair: { name: '核心修复', en: 'Repair', color: '#a9efa6', description: '立即恢复 30 点完整度。' }
+    snack: { name: '应急进食', en: 'Snack', color: '#ffca86', amount: 40, description: '立即补充 40 质量。' },
+    repair: { name: '核心修复', en: 'Repair', color: '#a9efa6', amount: 30, description: '立即恢复 30 点完整度。' }
   };
   const archive = {
     mass: { name: '原初质量', description: '每级增加 25 初始质量', costs: [10,20,35,55,80] },

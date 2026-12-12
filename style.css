@@ -741,6 +741,7 @@ body[data-lang="en"] .guide.surge { letter-spacing: 0.3em; text-indent: 0.3em; }
 .blink-key, .blink-state { font: 600 0.78rem/1 var(--num); color: var(--ink-2); }
 .blink-state { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .is-ready .blink-state { color: var(--core-color, var(--amber)); }
+.is-queued .blink-state { color: var(--amber); }
 
 .loadout, .passive-strip { position: absolute; bottom: var(--hud-bottom); max-width: 46%; display: flex; flex-direction: column; gap: 0.35rem; }
 .loadout { left: var(--hud-left); }
@@ -857,7 +858,13 @@ a.primary-btn, a.ghost { text-decoration: none; }
 .draft-lv-tag { font: 600 1.25rem/1 var(--num); color: var(--amber); }
 .draft-hint { font-family: var(--label); font-size: 0.9rem; color: var(--ink-2); }
 
-.draft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.draft-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--choices), minmax(0, 1fr));
+  gap: 1rem;
+  width: min(100%, calc(var(--choices) * 20rem));
+  align-self: center;
+}
 
 .draft-card {
   position: relative;
@@ -907,7 +914,8 @@ a.primary-btn, a.ghost { text-decoration: none; }
 .card-synergy { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 1rem; font-family: var(--label); font-size: 0.85rem; font-weight: 700; color: var(--amber); }
 .card-synergy span { font-family: var(--sans); font-size: 0.82rem; font-weight: 400; line-height: 1.5; color: var(--ink-2); }
 
-.card-foot { margin-top: auto; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: .3rem; margin-top: auto; }
+.card-foot canvas { width: 1.35rem; height: 1.35rem; }
 .card-stat { font: 600 1rem/1.3 var(--num); color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .draft-status-strip {
@@ -1161,6 +1169,7 @@ a.primary-btn, a.ghost { text-decoration: none; }
   .modal-badge { font-size: 1.6rem; }
 
   .draft-grid { grid-template-columns: 1fr; gap: 0.7rem; }
+  .draft-title-row { gap: .55rem; flex-wrap: wrap-reverse; justify-content: flex-end; }
   .draft-card { min-height: 0; padding: 0 1.1rem 1rem; }
   .card-stage { height: 3.6rem; margin: 0 -1.1rem 0.2rem; }
   .card-stage canvas.weapon-sketch { height: 3.2rem; }
@@ -1315,6 +1324,124 @@ a.primary-btn, a.ghost { text-decoration: none; }
 @media (max-height: 620px) and (min-width: 781px) {
   .control-whisper { margin-top: -1.1rem; }
   .keyboard-hints, .touch-hint { display: none; }
+}
+
+@media (max-width: 780px) and (max-height: 760px) {
+  #menu-shell { --menu-y: .65rem; padding-top: calc(3.5rem + var(--safe-top)); }
+  #menu { gap: .8rem; }
+  .title-subline, .dossier-metrics, .dossier-active { margin-top: .6rem; }
+  .core-dossier { padding-top: .7rem; }
+  .launch-row { gap: .7rem; }
+  .launch { min-height: 3.2rem; }
+  .draft-stage, .draft-grid { gap: .58rem; }
+  .draft-head { gap: .3rem .7rem; }
+  .draft-head h2 { font-size: 1.22rem; }
+  .draft-lv-tag { font-size: 1rem; }
+  .draft-card { padding: .72rem .95rem; }
+  .card-stage { position: absolute; inset: .3rem .6rem auto auto; width: 29%; height: 2.8rem; margin: 0; }
+  .card-stage canvas.weapon-sketch { height: 2.7rem; }
+  .card-key { left: auto; right: 0; top: 0; }
+  .card-meta, .draft-card strong { margin-right: 31%; }
+  .draft-card strong { margin-top: .13rem; }
+  .draft-card p, .card-synergy span { line-height: 1.35; }
+  .draft-card p, .card-synergy { margin-bottom: .36rem; }
+  .draft-status-strip { gap: .25rem .9rem; }
+}
+
+/* Keep all eight cores and the launch button in reach on landscape phones. */
+@media (min-width: 560px) and (max-height: 540px) and (orientation: landscape) {
+  #menu-shell {
+    --menu-x: clamp(1rem, 3vw, 3rem);
+    --menu-y: .6rem;
+    padding-top: calc(.6rem + var(--safe-top));
+    align-items: center;
+  }
+  #menu { display: grid; width: min(100%, 64rem); grid-template-columns: minmax(0, 1fr) minmax(13rem, 33%); gap: .5rem 3vw; }
+  .menu-corner-tools { top: calc(.45rem + var(--safe-top)); right: calc(var(--menu-x) + var(--safe-right)); gap: .9rem; }
+  .menu-corner-tools .icon-only-sm, .title-subline, .keyboard-hints, .touch-hint { display: none; }
+  .title-block { grid-column: 1 / -1; min-height: 40px; display: flex; align-items: center; }
+  .wordmark { width: 8rem; }
+  .hangar-block { grid-row: span 2; }
+  .core-option { padding: 0 0 .3rem; }
+  .core-option strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .core-art { width: min(5.7vw, 3rem); height: min(5.7vw, 3rem); }
+  .core-dossier { padding-top: .6rem; }
+  #dossier-name { font-size: 1.5rem; }
+  .dossier-metrics { gap: .6rem; }
+  .dossier-metrics, .dossier-active { margin-top: .6rem; }
+  .metric-item b { font-size: 1.2rem; }
+  #core-detail, .dossier-active p { margin-top: .22rem; font-size: .86rem; line-height: 1.4; }
+  .bg-horizon, .bg-space { height: 100%; }
+  .bg-scrim { background: linear-gradient(100deg, #06070be8, #06070b61); }
+  #menu-shell[data-preview="true"] #core-stage { opacity: .28; }
+  .launch-row { align-self: end; gap: .7rem; background: #06070b9e; padding: 0 .8rem .8rem; }
+  .flight-options { grid-template-columns: 1fr; padding-bottom: 2.65rem; }
+  .flight-top { flex-direction: row; justify-content: space-between; gap: .35rem; }
+  .flight-btn { padding: .35rem 0; }
+  .flight-btn[aria-pressed="true"] .flight-meta { gap: .3rem; }
+  .launch { min-height: 3rem; }
+  .control-whisper { margin: 0; justify-content: flex-end; }
+  .build-tag { position: static; padding: 0; }
+  .draft-stage { gap: .55rem; }
+  .draft-grid { grid-template-columns: repeat(var(--choices), minmax(0, 1fr)); gap: .65rem; }
+  .draft-head h2 { font-size: 1.3rem; }
+  .draft-card { min-height: 0; padding: .3rem .8rem .65rem; }
+  .card-stage { position: relative; inset: auto; height: 3.2rem; width: 100%; margin: 0; }
+  .card-stage canvas.weapon-sketch { height: 3rem; }
+  .card-key { top: .25rem; left: 0; }
+  .card-meta, .draft-card strong { margin-right: 0; }
+  .draft-card strong { font-size: 1.1rem; }
+  .draft-card p, .card-synergy span { font-size: .85rem; line-height: 1.35; }
+  .draft-card p, .card-synergy { margin: .25rem 0 .45rem; }
+  .draft-status-strip { gap: .35rem 1rem; }
+}
+
+@media (max-width: 350px) and (max-height: 640px) {
+  :root { font-size: 14px; }
+  #menu-shell { --menu-x: .7rem; }
+  #menu, .draft-stage, .draft-grid { gap: .45rem; }
+  .title-subline { display: none; }
+  .core-options { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .core-art { width: 2.15rem; height: 2.15rem; }
+  #dossier-name { font-size: 1.5rem; }
+  .dossier-head, .dossier-identity, .control-whisper { gap: .4rem; }
+  .dossier-active, .dossier-metrics, #core-detail { margin-top: .35rem; }
+  .draft-card { padding: .6rem .8rem; }
+}
+
+@media (max-height: 350px) and (min-width: 560px) {
+  :root { font-size: 14px; }
+  #menu-shell { --menu-y: .2rem; padding-top: calc(.2rem + var(--safe-top)); }
+  #menu { row-gap: .2rem; }
+  .flight-options { padding-bottom: 2rem; }
+  .launch-row { padding-bottom: .45rem; gap: .5rem; }
+  .draft-card { padding: .6rem .7rem; }
+  .card-stage { display: none; }
+}
+
+/* Keep fleet warnings out of the boss's approach lane. */
+#boss:not([hidden]) + #banner.is-warning:not(.is-boss) { order: -1; }
+#boss:not([hidden]) + #banner.is-warning:not(.is-boss) .banner-inner {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .08rem .65rem;
+  padding: .25rem 1rem;
+}
+#boss:not([hidden]) + #banner.is-warning:not(.is-boss) strong { font-size: .95rem; letter-spacing: 0; }
+#boss:not([hidden]) + #banner.is-warning:not(.is-boss) small { margin: 0; }
+@media (min-width: 621px), (min-width: 520px) and (orientation: landscape) {
+  #boss:not([hidden]) + #banner.is-warning:not(.is-boss) {
+    position: absolute;
+    right: 0;
+    top: 5rem;
+    max-width: 32%;
+  }
+}
+
+@media (max-width: 620px) and (max-height: 620px) and (orientation: portrait) {
+  .hud-top:has(#boss:not([hidden]) + #banner.is-warning:not(.is-boss, [hidden])) .clock-meta { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

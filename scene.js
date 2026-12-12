@@ -124,26 +124,62 @@ const Space = (() => {
     canvas.width = 72; canvas.height = 72;
     const c = canvas.getContext('2d');
     c.translate(36, 36); c.scale(29, 29); c.strokeStyle = color; c.fillStyle = color;
-    c.lineWidth = .078; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.lineWidth = .108; c.lineCap = 'round'; c.lineJoin = 'round';
     switch (id) {
-      case 'singularity': case 'quasar': case 'horizon': case 'efficiency':
+      case 'singularity': case 'quasar': case 'horizon':
         circle(c, 0, 0, .45, false); ellipse(c, 0, 0, .93, .20, -.38); ellipse(c, 0, 0, .64, .62, 0, 3.44, 5.82);
-        if (id === 'quasar' || id === 'efficiency') ellipse(c, 0, 0, 1, .34, -.4, .3, 2.9);
+        if (id === 'quasar') ellipse(c, 0, 0, 1, .34, -.4, .3, 2.9);
         break;
-      case 'pulsar': case 'nova': case 'rotation':
+      case 'efficiency':
+        polygon(c, 6, .72); c.stroke(); circle(c, 0, 0, .22);
+        for (let i = 0; i < 3; i++) { c.rotate(tau / 3); circle(c, 0, -.92, .1); } break;
+      case 'pulsar': case 'nova':
         c.rotate(-.28); polygon(c, 12, .95, .33); c.stroke(); circle(c, 0, 0, .21); break;
-      case 'spark': case 'comet': case 'speed':
+      case 'rotation':
+        circle(c, 0, 0, .2);
+        for (let i = 0; i < 2; i++) {
+          c.rotate(Math.PI); ellipse(c, 0, 0, .72, .72, 0, .22, 2.92);
+          path(c, [-.87, -.16, -.71, .18, -.44, -.07]); c.stroke();
+        } break;
+      case 'speed':
+        for (const x of [-.68, -.07]) { path(c, [x, -.59, x + .57, 0, x, .59]); c.stroke(); } break;
+      case 'comet':
+        c.rotate(-.55); circle(c, .4, 0, .36, false); circle(c, .4, 0, .14);
+        for (const y of [-.24, 0, .24]) line(c, y ? -.68 : -.95, y, -.08, y); break;
+      case 'spark':
         path(c, [-.82, .76, -.34, -.02, .88, -.77, .44, .07, -.3, .46, -.82, .76]); c.stroke();
         path(c, [-.62, .44, .35, -.32]); c.stroke(); break;
-      case 'shard': case 'mine':
+      case 'mine':
+        circle(c, 0, 0, .54, false); circle(c, 0, 0, .18);
+        for (let i = 0; i < 8; i++) { c.rotate(tau / 8); line(c, .54, 0, .86, 0); } break;
+      case 'shard':
         polygon(c, 4, .66, .42); c.stroke(); c.rotate(.65); polygon(c, 4, .87, .23); c.stroke(); break;
-      case 'lance': case 'tether': case 'magnet':
+      case 'tether':
+        c.rotate(-.55); circle(c, -.72, 0, .2, false); circle(c, .72, 0, .2, false);
+        line(c, -.52, 0, .52, 0); circle(c, 0, 0, .12); break;
+      case 'magnet':
+        c.rotate(.44);
+        for (const r of [.34, .74]) ellipse(c, 0, .08, r, r, 0, 0, Math.PI);
+        for (const sign of [-1, 1]) {
+          path(c, [.34 * sign, .08, .34 * sign, -.67, .74 * sign, -.67, .74 * sign, .08]); c.stroke();
+          line(c, .34 * sign, -.42, .74 * sign, -.42);
+        } break;
+      case 'lance':
         for (const d of [-.28, 0, .28]) { path(c, [-.68, .48 + d, .65, -.48 + d]); c.stroke(); }
         circle(c, -.45, .3, .21, false); circle(c, .46, -.32, .18, false); break;
-      case 'arc': case 'grip':
+      case 'grip':
+        circle(c, 0, 0, .19);
+        for (let i = 0; i < 4; i++) {
+          c.rotate(Math.PI / 2); line(c, 0, -.92, 0, -.38);
+          path(c, [-.22, -.6, 0, -.38, .22, -.6]); c.stroke();
+        } break;
+      case 'arc':
         path(c, [-.75, .55, -.3, -.12, .02, .16, .65, -.68, .28, .05, .02, -.1]); c.stroke();
         circle(c, -.75, .55, .13); circle(c, .66, -.68, .13); break;
-      case 'pulse': case 'shield':
+      case 'shield':
+        path(c, [0, -.87, .71, -.6, .61, .38, 0, .9, -.61, .38, -.71, -.6], true); c.stroke();
+        path(c, [-.33, -.09, -.08, .2, .34, -.27]); c.stroke(); break;
+      case 'pulse':
         for (const r of [.25, .55, .86]) ellipse(c, 0, 0, r, r * .73, -.35, .2, 5.85); break;
       case 'regen': case 'repair':
         path(c, [-.7, 0, .7, 0]); c.stroke(); path(c, [0, -.7, 0, .7]); c.stroke(); circle(c, 0, 0, .84, false); break;
@@ -281,7 +317,22 @@ const Space = (() => {
         for (const r of [18, 30]) { ellipse(c, cx - 26, cy, r, r * .75, 0); ellipse(c, cx + 26, cy, r, r * .75, 0); }
         c.fillStyle = '#07080f'; circle(c, cx, cy, 9); c.stroke();
         break;
-      case 'regen': case 'repair':
+      case 'regen':
+        c.lineWidth = 1.8;
+        ellipse(c, cx, cy, 29, 29, 0, -.72, 4.94);
+        path(c, [cx - 3, cy - 34, cx + 8, cy - 28, cx + 2, cy - 18]); c.stroke();
+        path(c, [cx - 36, cy, cx - 14, cy, cx - 6, cy - 11, cx + 3, cy + 14, cx + 10, cy, cx + 36, cy]); c.stroke();
+        break;
+      case 'snack':
+        c.lineWidth = 1.7;
+        circle(c, cx + 24, cy, 17, false); circle(c, cx + 24, cy, 8);
+        for (let i = -1; i <= 1; i++) {
+          const y = cy + i * 23;
+          circle(c, cx - 48, y, 3);
+          path(c, [cx - 39, y, cx - 26, y, cx - 5, cy + i * 9]); c.stroke();
+        }
+        break;
+      case 'repair':
         c.lineWidth = 1.6; circle(c, cx, cy, 26, false);
         c.strokeStyle = color + '55'; circle(c, cx, cy, 34, false);
         c.strokeStyle = color; c.lineWidth = 2.4;
@@ -597,11 +648,12 @@ const Space = (() => {
       const mote = this.mote.getContext('2d');
       mote.fillStyle = '#ffaa3648'; circle(mote, 5, 5, 4.2);
       mote.fillStyle = '#ffe099'; mote.fillRect(3.6, 3.6, 2.8, 2.8);
-      this.hostileBolt = surface(16, 16);
+      this.hostileBolt = surface(20, 20);
       const bolt = this.hostileBolt.getContext('2d');
-      bolt.fillStyle = '#ff514660'; circle(bolt, 8, 8, 7);
-      bolt.strokeStyle = '#ff9c87'; bolt.lineWidth = 1; circle(bolt, 8, 8, 4.4, false);
-      bolt.fillStyle = '#fff0d9'; circle(bolt, 8, 8, 2.4);
+      bolt.fillStyle = '#ff3c4e45'; circle(bolt, 10, 10, 9);
+      bolt.fillStyle = '#360f26'; circle(bolt, 10, 10, 6.1);
+      bolt.fillStyle = '#ff4753'; circle(bolt, 10, 10, 4.7);
+      bolt.fillStyle = '#fff5d9'; circle(bolt, 10, 10, 2.8);
       this.eliteHalo = surface(64, 64);
       const elite = this.eliteHalo.getContext('2d');
       elite.strokeStyle = '#ffcf80'; elite.lineWidth = 1.7;
@@ -860,7 +912,7 @@ const Space = (() => {
       if (damage.time !== this.prevDamage) {
         this.prevDamage = damage.time;
         this.hurtFlash = damage.strength;
-        const a = damage.contact ? damage.angle : this.random() * tau;
+        const a = damage.directed ? damage.angle : this.random() * tau;
         this.kickCamera(-Math.cos(a), -Math.sin(a), 2 + damage.strength * 7);
       }
 
@@ -1004,13 +1056,15 @@ const Space = (() => {
       if (sprite && e.type === 'knight') a = motion * .35 + spin;
       if (sprite && e.type === 'dwarf') a = -motion * .22 + spin;
       if (sprite && e.type === 'volatile') a = motion * .85 + spin;
-      if (this.gpuActive && !infall && !e.elite && !e.flash && !trailCount && this.gpu.ship(e, a, motion)) return;
       let squash = 0;
       if (!infall && !this.budget.reduced && e.flash > 0 && e.impact) {
         squash = (e.flash / .12) * Math.min(1, .4 + e.impact.amount / 75);
         const kick = squash * (e.boss ? 2.6 : 4.4);
         x += Math.cos(e.impact.angle) * kick; y += Math.sin(e.impact.angle) * kick;
       }
+      // The white flash stays above friendly fire. The afterglow can batch with the fleet.
+      if (this.gpuActive && !infall && !e.elite && !trailCount && (!e.flash || (squash && e.flash <= .074)) &&
+          this.gpu.ship(e, x, y, a, motion, squash)) return;
       const radius = e.r * scale;
       c.save(); c.translate(x, y); c.rotate(a);
       if (squash) {
@@ -1021,7 +1075,7 @@ const Space = (() => {
       c.globalAlpha = opacity * (e.phased ? .18 : 1);
       if (sprite) {
         const side = e.boss ? 4.1 : 3.48;
-        const img = e.flash > .074 && !this.budget.reduced ? sprite.white : e.flash > 0 ? sprite.flash : sprite.tex;
+        const img = e.flash > .074 && !e.boss && !this.budget.reduced ? sprite.white : e.flash > 0 ? sprite.flash : sprite.tex;
         c.drawImage(img, -side / 2, -side / 2, side, side);
         if (e.type === 'dwarf') {
           c.rotate(motion * .68);
@@ -1054,7 +1108,7 @@ const Space = (() => {
     }
     vectorEnemy(c, e) {
       c.drawImage(this.auras[e.type], -2, -2, 4, 4);
-      const white = e.flash > .074 && !this.budget.reduced;
+      const white = e.flash > .074 && !e.boss && !this.budget.reduced;
       c.fillStyle = white ? '#fff8ec' : e.flash > 0 ? '#fff3d3' : (hullFill[e.type] ?? e.color + '38');
       c.strokeStyle = white ? '#ffffff' : e.color; c.lineWidth = 1.45 / e.r; c.lineJoin = 'round';
       switch (e.type) {
@@ -1143,6 +1197,12 @@ const Space = (() => {
         c.strokeStyle = tint + '38'; c.lineWidth = 1.6; circle(c, 0, 0, s.core + 8, false);
         c.strokeStyle = tint; c.lineWidth = 2.1;
         c.beginPath(); c.arc(0, 0, s.core + 8, -Math.PI / 2, -Math.PI / 2 + tau * frac); c.stroke();
+      } else if (!reduced && run.activeReady > 0 && run.time - run.activeReady < .28) {
+        const progress = (run.time - run.activeReady) / .28;
+        c.globalAlpha = 1 - progress;
+        c.strokeStyle = tint; c.lineWidth = 2;
+        circle(c, 0, 0, s.core + 8 + progress * 16, false);
+        c.globalAlpha = 1;
       }
 
       // Aura while a timed buff is running.
@@ -1204,22 +1264,38 @@ const Space = (() => {
         c.restore();
       }
 
+      // Keep the last heading visible when the player releases the stick before casting.
+      if ((!remaining || run.bufferedActive) && (run.coreId === 'wormhole' || run.coreId === 'pulsar')) {
+        const aim = run.bufferedActive, r = Math.min(s.pull - 9, s.core + 48);
+        c.save(); c.rotate(Math.atan2(aim?.my ?? run.facingY, aim?.mx ?? run.facingX));
+        c.fillStyle = tint; c.strokeStyle = '#07111b'; c.lineWidth = 2.5;
+        for (let i = 0; i < (run.coreId === 'pulsar' ? 2 : 1); i++) {
+          path(c, [r - 6, -5, r + 5, 0, r - 6, 5, r - 3, 0], true);
+          c.stroke(); c.fill(); c.rotate(Math.PI);
+        }
+        c.restore();
+      }
+
       if (run.invulnerable > .25) {
         c.strokeStyle = '#ffd6c0cc'; c.lineWidth = 1.8;
         circle(c, 0, 0, s.core + 4.5, false);
       }
-      const damage = run.damageFx, hurt = run.time - damage.time;
-      if (hurt < .42) {
-        const radius = s.core + 5;
-        c.globalAlpha = (1 - hurt / .42) * (.64 + damage.strength * .36);
-        c.strokeStyle = '#ff554c'; c.lineWidth = 4;
-        if (damage.contact) {
-          c.beginPath(); c.arc(0, 0, radius, damage.angle - 1.05, damage.angle + 1.05); c.stroke();
-          c.strokeStyle = '#ffe1d2'; c.lineWidth = 1.35; c.stroke();
-        } else {
-          circle(c, 0, 0, radius, false);
-        }
-      }
+      c.restore();
+    }
+
+    damageCue(c, run, core) {
+      const damage = run.damageFx, radius = core + 6;
+      c.save(); c.translate(run.x, run.y);
+      c.globalAlpha = (1 - (run.time - damage.time) / .42) * (.7 + damage.strength * .3);
+      c.beginPath();
+      if (damage.directed) {
+        c.rotate(damage.angle);
+        c.arc(0, 0, radius, -.92, .92);
+        c.moveTo(radius + 5, -5); c.lineTo(radius + 10, 0); c.lineTo(radius + 5, 5);
+      } else c.arc(0, 0, radius, 0, tau);
+      c.strokeStyle = '#310d21'; c.lineWidth = 6; c.stroke();
+      c.strokeStyle = '#ff554c'; c.lineWidth = 4; c.stroke();
+      c.strokeStyle = '#ffe1d2'; c.lineWidth = 1.25; c.stroke();
       c.restore();
     }
 
@@ -1707,10 +1783,6 @@ const Space = (() => {
         c.save(); c.translate(p.x, p.y); c.rotate(p.angle);
         c.drawImage(this.bolts[p.kind] || this.bolts.spark, -22, -5.2, 26, 10.4); c.restore();
       }
-      for (const p of run.hostile) {
-        if (p.life <= 0 || Math.abs(p.x - cx) > halfW + 26 || Math.abs(p.y - cy) > halfH + 26) continue;
-        c.drawImage(this.hostileBolt, p.x - 8, p.y - 8);
-      }
       this.drawJuice(c, cx, cy, halfW, halfH);
       if (this.gpuActive) this.gpu.flush();
       let labels = this.budget.detail.labels;
@@ -1731,11 +1803,26 @@ const Space = (() => {
       if (run.collapse) this.collapse(c, run.collapse, run.core.color);
       for (const wave of run.bossWaves) this.nova(c, wave.x, wave.y, wave.radius, wave.opening, false);
       this.intake(c, run, s.core);
+      // Threats keep their dark edges even over a bright collapse or a beam.
+      c.globalCompositeOperation = 'source-over';
+      if (t - run.damageFx.time < .42) this.damageCue(c, run, s.core);
+      if (!reduced && run.hostile.length) {
+        c.beginPath();
+        for (const p of run.hostile) {
+          if (p.life <= 0) continue;
+          c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .105, p.y - p.vy * .105);
+        }
+        c.strokeStyle = '#ff596ca3'; c.lineWidth = 2.6; c.stroke();
+      }
+      for (const p of run.hostile) {
+        if (p.life <= 0 || Math.abs(p.x - cx) > halfW + 26 || Math.abs(p.y - cy) > halfH + 26) continue;
+        c.drawImage(this.hostileBolt, p.x - 10, p.y - 10);
+      }
       if (run.breach) {
-        c.globalCompositeOperation = 'source-over'; this.bountyMarker(c, run.breach, t);
+        this.bountyMarker(c, run.breach, t);
       }
       if (run.anomaly) {
-        c.globalCompositeOperation = 'source-over'; this.anomalyMarker(c, run.anomaly, t);
+        this.anomalyMarker(c, run.anomaly, t);
       }
       c.restore();
 
