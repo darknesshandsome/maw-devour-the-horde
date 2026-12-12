@@ -38,39 +38,53 @@ const MAWProgress = (() => {
 
   function create(read, write, exclusive) {
     let base = read();
-    const pending = [];
+    let pending = [];
 
     // Replay intentions against the last readable save. A failed write can be
     // retried even if another tab has since earned DM or bought the same rank.
-    function current(authority) {
+    function current(authority, attemptingWrite = false) {
       const stored = read(base);
       if ((stored.revision || 0) >= (base.revision || 0)) base = stored;
       if (authority && authority.revision > (base.revision || 0)) base = authority;
       let next = base;
-      for (const entry of pending) {
+      pending = pending.filter(entry => {
+        if (attemptingWrite) entry.attempted = true;
         entry.before = next;
         next = entry.apply(next);
         entry.after = next;
-      }
+        // The lock can still supply a newer balance for a purchase's first attempt.
+        // Drop a rejected replay so a later reward cannot revive the purchase.
+        return !entry.attempted || entry.before !== entry.after;
+      });
       return next;
     }
 
-    async function change(apply) {
-      const entry = { apply };
-      pending.push(entry);
-      await exclusive(authority => {
+    function flush() {
+      if (!pending.length) return;
+      return exclusive(authority => {
         if (!pending.length) return;
-        const next = { ...current(authority), revision: (base.revision || 0) + 1 };
+        const latest = current(authority, true);
+        if (!pending.length) return;
+        const next = { ...latest, revision: (base.revision || 0) + 1 };
         if (write(next)) {
           base = next;
           pending.length = 0;
           return next;
         }
       });
-      if (!entry.after) current();
+    }
+
+    async function change(apply) {
+      const entry = { apply, attempted: false };
+      pending.push(entry);
+      await flush();
+      if (!entry.attempted) {
+        entry.attempted = true;
+        current();
+      }
       return { before: entry.before, after: entry.after };
     }
-    return { current, change };
+    return { current, change, flush };
   }
 
   function purchase(save, id, rank, cost) {

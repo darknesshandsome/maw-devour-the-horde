@@ -9,6 +9,7 @@ const I18n = require('../i18n.js');
 
 const sceneSource = readFileSync(require.resolve('../scene.js'), 'utf8');
 const Scene = runInNewContext(sceneSource + '\nSpace.Scene', { MAW, Catalog, I18n });
+const AudioEngine = runInNewContext(readFileSync(require.resolve('../music.js'), 'utf8') + '\nAudioKit.Engine');
 const dt = 1 / 60;
 
 function quietRun() {
@@ -232,6 +233,66 @@ test('manual effects quality uses the adaptive caps and still honors reduced mot
   scene.setPresentation('auto', true);
   for (let i = 0; i < 12; i++) scene.sampleFrame(60, 60);
   assert.equal(scene.budget.detail.particles, 48);
+});
+
+function audioTargets() {
+  const audio = new AudioEngine();
+  const sfx = [], music = [], filter = [], musicRamps = [], hum = [], pitch = [];
+  const param = (targets, ramps) => ({ setTargetAtTime(value, time, ramp) {
+    targets.push(value);
+    if (ramps) ramps.push(ramp);
+  } });
+  audio.ac = { currentTime: 1 };
+  audio.sfxBus = { gain: param(sfx) };
+  audio.musicMaster = { gain: param(music, musicRamps) };
+  audio.musicFilter = { frequency: param(filter) };
+  audio.droneGain = { gain: param(hum) };
+  audio.droneOscs = [{ frequency: param(pitch) }, { frequency: param(pitch) }];
+  audio.applyBusTargets();
+  return { audio, sfx, music, filter, musicRamps, hum, pitch };
+}
+
+test('audio mute targets silence at every slider position and unmutes to the chosen volume', () => {
+  const { audio, sfx, music } = audioTargets();
+  audio.setMuted(true, true);
+  audio.setVolumes(.25, .5);
+  assert.equal(sfx.at(-1), 0);
+  assert.equal(music.at(-1), 0);
+  audio.setMuted(false, false);
+  assert.equal(sfx.at(-1), .42 * .25);
+  assert.equal(music.at(-1), .23 * .5);
+  audio.setVolumes(-12, Infinity);
+  assert.equal(sfx.at(-1), 0);
+  assert.equal(music.at(-1), .23);
+});
+
+test('routine HUD music updates automate only the audio parameters that change', () => {
+  const { audio, sfx, music, filter } = audioTargets();
+  for (let i = 0; i < 10; i++) audio.setMusicState('combat', i / 10);
+  assert.deepEqual(sfx, [.42]);
+  assert.deepEqual(music, [.23, .26]);
+  assert.equal(filter.length, 11);
+  audio.setMusicState('combat', .9);
+  assert.equal(filter.length, 11);
+});
+
+test('independent audio controls and a steady hum avoid redundant gain automation', () => {
+  const { audio, sfx, music, musicRamps, hum, pitch } = audioTargets();
+  audio.setVolumes(1, .5);
+  audio.setVolumes(1, 0);
+  audio.setMuted(false, true);
+  audio.setMuted(false, true);
+  assert.deepEqual(sfx, [.42]);
+  assert.deepEqual(music, [.23, .115, 0, 0]);
+  assert.deepEqual(musicRamps.slice(-2), [.28, .14]);
+
+  audio.setHum(true, 150);
+  audio.setHum(true, 150);
+  audio.setHum(true, 200);
+  audio.setHum(false);
+  audio.setHum(false);
+  assert.deepEqual(hum, [.045, 0]);
+  assert.deepEqual(pitch, [150, 200].flatMap(mass => [55, 82.5].map(hz => hz * (1 - mass / 6000))));
 });
 
 test('Volatile warns at the actual blast radius with reduced motion and shares the particle pool', () => {

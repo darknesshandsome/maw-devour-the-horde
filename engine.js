@@ -1,7 +1,9 @@
 const MAW = ((catalog, disk, i18n) => {
   const tr = (key, vars) => i18n ? i18n.t(key, vars) : key;
+  const noticeText = (key, vars) => () => tr(key, vars);
   const WIDTH = 2400, HEIGHT = 1800, DURATION = 600, TAU = Math.PI*2;
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+  const additionError = (a,b,total) => a>=b ? (a-total)+b : (b-total)+a;
   const xpNeeded = level => 10+5*level+level*level;
   const CHAIN = { goal:6, window:3.2, charge:.45, cooldown:3, warning:.8, keeperBonus:.35 };
   const INTAKE_MERGE = .26;
@@ -36,6 +38,8 @@ const MAW = ((catalog, disk, i18n) => {
     return { entries, total:entries.reduce((sum, entry) => sum+entry[1],0) };
   });
   const crossed=(before,now,mark) => before<mark && now>=mark;
+  // Fixed steps and duration literals may put the same deadline a float apart.
+  const reached=(now,mark) => now>=mark || (Number.isFinite(mark) && mark-now<=mark*Number.EPSILON);
   function sectorEventMark(event,mode,now) {
     if (mode==='rift') return event.riftStart;
     const firstRepeat=ENDLESS_BOSS_START+event.endlessOffset;
@@ -57,10 +61,10 @@ const MAW = ((catalog, disk, i18n) => {
     constructor(coreId='singularity', upgrades={}, random=Math.random, modeId='survival') {
       this.coreId=coreId; this.core=catalog.cores[coreId]; this.upgrades=upgrades; this.random=random;
       this.modeId=modeId; this.mode=catalog.modes[modeId];
-      this.x=WIDTH/2; this.y=HEIGHT/2; this.time=0; this.phase='running';
+      this.x=WIDTH/2; this.y=HEIGHT/2; this.time=0; this.timeError=0; this.phase='running';
       this.mass=this.core.mass+25*(upgrades.mass || 0);
       this.maxHp=100+(this.core.hull||0)+25*(upgrades.hull||0); this.hp=this.maxHp;
-      this.level=1; this.xp=0; this.consumed=0; this.kills=0; this.bossKills=0;
+      this.level=1; this.xp=0; this.consumed=0; this.consumedError=0; this.kills=0; this.bossKills=0;
       this.metrics={ massDevoured:0, enemiesDevoured:0, enemiesDestroyed:0, longestChain:0, damageTaken:0 };
       this.angle=0; this.outerAngle=0; this.weapons=[]; this.passives={}; this.choices=[];
       this.synergies=new Set(); this.rerolls=2+(upgrades.reroll||0);
@@ -70,7 +74,7 @@ const MAW = ((catalog, disk, i18n) => {
       this.stepStats={}; this.worldBounds={};
       this.impactCount=0; this.impactDamage=0; this.eliteKills=0;
       this.damageFx={ time:-Infinity, strength:0, angle:0, contact:false };
-      this.chain=0; this.chainUntil=0; this.collapse=null; this.collapseReady=0; this.collapses=0;
+      this.chain=0; this.chainUntil=0; this.lastSwallowAt=0; this.collapse=null; this.collapseReady=0; this.collapses=0;
       this.bossWaves=[]; this.volatileFuses=[];
       this.facingX=1; this.facingY=0; this.blinkReady=0; this.activeReady=0; this.recoilReady=0;
       this.bufferedBlink=null;
@@ -81,7 +85,7 @@ const MAW = ((catalog, disk, i18n) => {
       this.surgeEnd=0; this.surgeFactor=1; this.meteorsLeft=0; this.nextMeteor=360;
       this.nextFleet=3; this.fronts=[]; this.breach=null; this.bountyDM=0; this.salvageUntil=0;
       this.bestVolley=0; this.volleyUntil=0; this.intakeMass=0; this.intakeGain=0; this.intakeUntil=0; this.intakeAt=-Infinity;
-      this.shake=0; this.banner=null; this.warningBanner=null;
+      this.shake=0; this.banner=null; this.bossWarning=null; this.fleetWarning=null; this.sectorWarning=null;
       this.core.starters.forEach((id,i) => this.addWeapon(id,i*3));
       this.syncSynergies(true);
       // Leave the asteroid trail to the right open between the two nearest wings.
@@ -116,19 +120,25 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     get waveTime() { return this.mode.endless ? this.time : this.time*DURATION/this.mode.duration; }
+    get elapsedSeconds() {
+      const whole=Math.floor(this.time);
+      return reached(this.time,whole+1) ? whole+1 : whole;
+    }
     get outerUnlocked() { return this.waveTime>=MILESTONES.outer; }
     get coreRadius() { return bodyRadius((this.mass/100)**.33); }
     get gravityTideActive() { return this.time<this.gravityTideUntil; }
-    get chainGoal() { return this.time<this.frenzyUntil ? 3 : CHAIN.goal; }
+    get chainGoal() { return reached(this.time,this.frenzyUntil) ? CHAIN.goal : 3; }
     get chainWindow() { return CHAIN.window+CHAIN.keeperBonus*(this.passives.chainKeeper||0); }
+    get chainLive() { return this.chain>0 && !reached(this.time,this.chainUntil); }
     get chainExpiring() {
-      const remaining=this.chainUntil-this.time;
-      return Boolean(this.chain && !this.collapse && remaining>0 && remaining<=CHAIN.warning);
+      return this.chainLive && !this.collapse && this.chainUntil-this.time<=CHAIN.warning;
     }
     get lowHull() { return this.hp/this.maxHp<LOW_HULL; }
     get visibleBanner() {
-      if (this.warningBanner && this.time<this.warningBanner.until) return this.warningBanner;
-      return this.banner && this.time<this.banner.until ? this.banner : null;
+      if (this.bossWarning?.until>this.time) return this.bossWarning;
+      if (this.fleetWarning?.until>this.time) return this.fleetWarning;
+      if (this.sectorWarning?.until>this.time) return this.sectorWarning;
+      return this.banner?.until>this.time ? this.banner : null;
     }
     get activeRemaining() {
       const readyAt=this.coreId==='wormhole' ? this.blinkReady : this.activeReady;
@@ -178,9 +188,9 @@ const MAW = ((catalog, disk, i18n) => {
         }
       }
       if (unlocked.length) {
-        const entries=unlocked.map(sid => i18n ? i18n.synergy(sid) : catalog.synergies[sid]);
-        this.announce(tr('bannerSynergyTitle', { name:entries.map(entry => entry.name).join(' / ') }),
-          entries.map(entry => entry.description).join(' '));
+        const entries=field => unlocked.map(sid => (i18n ? i18n.synergy(sid) : catalog.synergies[sid])[field]);
+        this.announce(() => tr('bannerSynergyTitle', { name:entries('name').join(' / ') }),
+          () => entries('description').join(' '));
         this.signal('synergy');
       }
     }
@@ -189,14 +199,14 @@ const MAW = ((catalog, disk, i18n) => {
       const buffs = [];
       for (const b of BUFFS) {
         const rem=this[b.until]-this.time;
-        if (rem>0 && (b.id!=='magnetBoost' || this.time>=this.siphonUntil)) {
+        if (!reached(this.time,this[b.until]) && (b.id!=='magnetBoost' || this.time>=this.siphonUntil)) {
           buffs.push({ id:b.id, name:tr(b.key), color:b.color, rem });
         }
       }
       return buffs;
     }
     get activeAura() {
-      for (const b of BUFFS) if (this.time<this[b.until]) return b.color;
+      for (const b of BUFFS) if (!reached(this.time,this[b.until])) return b.color;
       return '';
     }
 
@@ -216,9 +226,12 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     blink(mx=this.facingX,my=this.facingY) {
-      if (this.coreId!=='wormhole' || this.phase!=='running' || this.time<this.blinkReady) return false;
+      if (this.coreId!=='wormhole' || this.phase!=='running' || this.hp<=0 || this.time<this.blinkReady) return false;
+      if (!Number.isFinite(mx) || !Number.isFinite(my)) return false;
+      const scale=Math.max(Math.abs(mx),Math.abs(my));
+      if (!scale) return false;
+      mx/=scale; my/=scale;
       const length=Math.hypot(mx,my);
-      if (!length || !Number.isFinite(length)) return false;
       const b=this.bounds(this.worldBounds), r=this.coreRadius, oldX=this.x, oldY=this.y;
       const x=clamp(oldX+120*(mx/length),b.left+r,b.right-r), y=clamp(oldY+120*(my/length),b.top+r,b.bottom-r);
       if (Math.hypot(x-oldX,y-oldY)<1) return false;
@@ -238,14 +251,15 @@ const MAW = ((catalog, disk, i18n) => {
 
     get acceptsActiveInput() {
       const readyAt = this.coreId==='wormhole' ? this.blinkReady-BLINK_BUFFER : this.activeReady;
-      return this.phase==='running' && this.time>=readyAt;
+      return this.phase==='running' && this.hp>0 && this.time>=readyAt;
     }
 
     triggerActive(mx=this.facingX,my=this.facingY) {
       if (!this.acceptsActiveInput) return false;
-      const aimLen = Math.hypot(mx, my);
-      if (!Number.isFinite(aimLen)) return false;
-      if (aimLen < .001) { mx = this.facingX; my = this.facingY; }
+      if (!Number.isFinite(mx) || !Number.isFinite(my)) return false;
+      const scale = Math.max(Math.abs(mx), Math.abs(my));
+      if (scale > 1) { mx /= scale; my /= scale; }
+      if (Math.hypot(mx, my) < .001) { mx = this.facingX; my = this.facingY; }
       if (Math.hypot(mx, my) < .001) { mx = 1; my = 0; }
       if (this.coreId==='wormhole') {
         if (this.time>=this.blinkReady) return this.blink(mx,my);
@@ -386,11 +400,19 @@ const MAW = ((catalog, disk, i18n) => {
       this.sounds.push(sound);
     }
     announce(title, sub='', boss='', warning='') {
-      this.banner={ title, sub, boss, warning, until:this.time+(boss ? 5 : 3.4) };
+      this.banner={
+        get title() { return typeof title==='function' ? title() : title; },
+        get sub() { return typeof sub==='function' ? sub() : sub; },
+        boss, warning, until:this.time+(boss ? 5 : 3.4)
+      };
     }
-    warn(title, sub, boss='') {
-      this.announce(title, sub, boss, boss ? 'boss' : 'fleet');
-      this.warningBanner=this.banner;
+    warn(title, sub, { boss='', firstBoss=0, sector=false }={}) {
+      this.announce(title, sub, boss, boss ? 'boss' : sector ? 'sector' : 'fleet');
+      if (boss) {
+        this.bossWarning=this.banner;
+        this.bossWarning.firstBoss=firstBoss;
+      } else if (sector) this.sectorWarning=this.banner;
+      else this.fleetWarning=this.banner;
       this.signal(boss ? 'boss' : 'warning');
     }
     fx(kind,x,y,options,budget='') {
@@ -529,7 +551,7 @@ const MAW = ((catalog, disk, i18n) => {
         if (b.target) {
           b.target.dead=true;
           this.fx('ring',b.target.x,b.target.y,{radius:45,color:'#7cf5d6',life:.45});
-          this.announce(tr('bannerCourierEscapedTitle'), tr('bannerCourierEscapedSub'));
+          this.announce(noticeText('bannerCourierEscapedTitle'), noticeText('bannerCourierEscapedSub'));
         }
         this.breach=null;
       } else if (!b.target && Math.hypot(this.x-b.x,this.y-b.y)<=BEACON_RADIUS) {
@@ -541,7 +563,7 @@ const MAW = ((catalog, disk, i18n) => {
         e.hp=e.maxHp=Math.round(e.maxHp*(b.bounty===14 ? 1.6 : 1)*(this.modeId==='rift' ? .82 : 1));
         b.target=e; b.until=this.time+(this.modeId==='rift' ? 16 : 20);
         this.pincer(b.bounty===14 ? 24 : 16);
-        this.warn(tr('bannerEscortTitle'), tr('bannerEscortSub'));
+        this.warn(noticeText('bannerEscortTitle'), noticeText('bannerEscortSub'));
       }
     }
 
@@ -564,15 +586,15 @@ const MAW = ((catalog, disk, i18n) => {
         if (a.kind==='overdrive') {
           this.overdriveUntil=Math.max(this.overdriveUntil,this.time+9);
           for (const w of this.weapons) w.cooldown=Math.min(w.cooldown,.14);
-          this.announce(tr('bannerOverdriveTitle'), tr('bannerOverdriveSub'));
+          this.announce(noticeText('bannerOverdriveTitle'), noticeText('bannerOverdriveSub'));
         } else if (a.kind==='siphon') {
           this.siphonUntil=Math.max(this.siphonUntil,this.time+9);
-          this.announce(tr('bannerSiphonTitle'), tr('bannerSiphonSub'));
+          this.announce(noticeText('bannerSiphonTitle'), noticeText('bannerSiphonSub'));
         } else {
           this.frenzyUntil=Math.max(this.frenzyUntil,this.time+10);
-          this.announce(tr('bannerFrenzyTitle'), tr('bannerFrenzySub'));
-          if (this.chain >= 3) {
-            if (this.time >= this.collapseReady) {
+          this.announce(noticeText('bannerFrenzyTitle'), noticeText('bannerFrenzySub'));
+          if (this.chain >= 3 && this.chainLive) {
+            if (reached(this.time,this.collapseReady)) {
               this.beginCollapse();
             } else {
               this.chain=2;
@@ -590,7 +612,7 @@ const MAW = ((catalog, disk, i18n) => {
       if (crossed(before,now,sectorEventMark(MASS_RAIN,this.modeId,now))) {
         this.massRain={ until:now+MASS_RAIN.duration, nextDrop:now, batch:0,
           direction:this.facingX<0 ? 1 : -1, side:this.facingY>0 ? 1 : -1 };
-        this.warn(tr('bannerMassRainTitle'),tr('bannerMassRainSub',{ s:MASS_RAIN.duration }));
+        this.warn(noticeText('bannerMassRainTitle'),noticeText('bannerMassRainSub',{ s:MASS_RAIN.duration }),{ sector:true });
       }
       const rain=this.massRain;
       if (rain && now>=rain.until) this.massRain=null;
@@ -600,9 +622,9 @@ const MAW = ((catalog, disk, i18n) => {
       }
       if (crossed(before,now,sectorEventMark(GRAVITY_TIDE,this.modeId,now))) {
         this.gravityTideUntil=now+GRAVITY_TIDE.duration;
-        this.warn(tr('bannerGravityTideTitle'),tr('bannerGravityTideSub',{ s:GRAVITY_TIDE.duration }));
+        this.warn(noticeText('bannerGravityTideTitle'),noticeText('bannerGravityTideSub',{ s:GRAVITY_TIDE.duration }),{ sector:true });
       } else if (crossed(before,now,this.gravityTideUntil)) {
-        this.warn(tr('bannerGravityTideEndTitle'),tr('bannerGravityTideEndSub'));
+        this.warn(noticeText('bannerGravityTideEndTitle'),noticeText('bannerGravityTideEndSub'),{ sector:true });
       }
     }
 
@@ -630,14 +652,14 @@ const MAW = ((catalog, disk, i18n) => {
       const now=this.waveTime, previous=this.mode.endless ? before : before*DURATION/this.mode.duration;
       const minute=Math.min(9,Math.floor(now/60));
       if (crossed(previous,now,MILESTONES.swarm) || crossed(previous,now,MILESTONES.secondSwarm)) {
-        this.surgeEnd=now+16; this.surgeFactor=1.7; this.warn(tr('bannerSwarmTitle'), tr('bannerSwarmSub'));
+        this.surgeEnd=now+16; this.surgeFactor=1.7; this.warn(noticeText('bannerSwarmTitle'), noticeText('bannerSwarmSub'));
       }
       if (now >= this.nextPulse) {
         this.nextPulse+=minute>=8 ? (this.modeId==='rift' ? 30 : 21) : minute>=5 ? 32 : 42;
         this.surgeEnd=now+10; this.surgeFactor=2.1;
-        if (this.pincer(13+minute*2)) this.warn(tr('bannerPincerTitle'), tr('bannerPincerSub'));
+        if (this.pincer(13+minute*2)) this.warn(noticeText('bannerPincerTitle'), noticeText('bannerPincerSub'));
       }
-      if (crossed(previous,now,MILESTONES.fleet)) this.warn(tr('bannerFleetTitle'), tr('bannerFleetSub'));
+      if (crossed(previous,now,MILESTONES.fleet)) this.warn(noticeText('bannerFleetTitle'), noticeText('bannerFleetSub'));
       if (crossed(previous,now,210) || crossed(previous,now,420)) {
         const point=this.entry(Math.atan2(this.facingY,this.facingX)+(this.random()-.5)*1.7,155,45);
         this.breach={x:point.x,y:point.y,bounty:now>=420 ? 14 : 8,until:this.time+(this.modeId==='rift' ? 10 : 16),target:null};
@@ -655,21 +677,20 @@ const MAW = ((catalog, disk, i18n) => {
       }
       this.updateBreach();
       this.updateAnomaly(now);
-      if (crossed(previous,now,MILESTONES.outer)) this.announce(tr('bannerOuterTitle'), tr('bannerOuterSub'));
-      if (crossed(previous,now,MILESTONES.shrink)) this.warn(tr('bannerShrinkTitle'), tr('bannerShrinkSub'));
+      if (crossed(previous,now,MILESTONES.outer)) this.announce(noticeText('bannerOuterTitle'), noticeText('bannerOuterSub'));
+      if (crossed(previous,now,MILESTONES.shrink)) this.warn(noticeText('bannerShrinkTitle'), noticeText('bannerShrinkSub'));
       if (crossed(previous,now,MILESTONES.knight) || crossed(previous,now,MILESTONES.dwarf)) {
         const final=crossed(previous,now,MILESTONES.dwarf);
-        this.spawn(final ? 'dwarf' : 'knight');
-        const dwarfSub = this.mode.endless ? tr('bannerDwarfEndlessSub') : tr('bannerDwarfSub');
-        this.warn(final ? tr('bossDwarf') : tr('bossKnight'), final ? dwarfSub : tr('bannerKnightSub'), final ? 'dwarf' : 'knight');
+        const boss=this.spawn(final ? 'dwarf' : 'knight');
+        const dwarfSub = noticeText(this.mode.endless ? 'bannerDwarfEndlessSub' : 'bannerDwarfSub');
+        this.warn(noticeText(final ? 'bossDwarf' : 'bossKnight'), final ? dwarfSub : noticeText('bannerKnightSub'), { boss:boss.type, firstBoss:boss.id });
       }
       if (this.mode.endless && now >= this.nextEndlessBoss) {
         const tier = Math.floor((this.nextEndlessBoss - ENDLESS_BOSS_START) / ENDLESS_BOSS_INTERVAL);
         this.nextEndlessBoss += ENDLESS_BOSS_INTERVAL;
-        if (tier % 2 === 0) this.spawn('knight');
-        else this.spawn('dwarf');
+        const boss=this.spawn(tier % 2 === 0 ? 'knight' : 'dwarf');
         if (tier >= 2) this.spawn('knight');
-        this.warn(tr('bannerEndlessBossTitle'), tr('bannerEndlessBossSub'), tier % 2 ? 'dwarf' : 'knight');
+        this.warn(noticeText('bannerEndlessBossTitle'), noticeText('bannerEndlessBossSub'), { boss:boss.type, firstBoss:boss.id });
       }
       if (now >= this.nextElite) {
         this.nextElite+=minute >= 8 ? 20 : (minute >= 6 ? 30 : 60);
@@ -700,18 +721,25 @@ const MAW = ((catalog, disk, i18n) => {
       this.fleets(minute,dt);
     }
 
-    feed(value) {
+    feed(value, residue=0) {
+      if (!Number.isFinite(value) || value<=0 || !Number.isFinite(residue)) return 0;
       const siphonBonus=this.time<this.siphonUntil ? 1.4 : 1;
       const gain=value*(1+.1*(this.passives.efficiency||0))*siphonBonus;
       this.mass+=gain;
-      this.consumed+=value; this.xp+=value*this.mode.xp;
+      // Recover the low part of the sum even when the new pickup is the larger addend.
+      const raw=this.consumed, total=raw+value;
+      const carry=this.consumedError+residue+additionError(raw,value,total);
+      this.consumed=total+carry;
+      this.consumedError=(total-this.consumed)+carry;
+      this.xp+=value*this.mode.xp;
       return gain;
     }
 
     chainSwallow() {
-      if (this.time<this.collapseReady) return false;
-      this.chain=this.time<this.chainUntil ? this.chain+1 : 1;
+      if (!reached(this.time,this.collapseReady)) return false;
+      this.chain=this.chainLive ? this.chain+1 : 1;
       this.metrics.longestChain=Math.max(this.metrics.longestChain,this.chain);
+      this.lastSwallowAt=this.time;
       this.chainUntil=this.time+this.chainWindow;
       if (this.chain<this.chainGoal) return false;
       this.beginCollapse();
@@ -726,7 +754,7 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     updateCollapse(dt,s) {
-      if (this.chain && this.time>=this.chainUntil) this.chain=0;
+      if (this.chain && !this.chainLive) this.chain=0;
       const c=this.collapse;
       if (!c) return;
       c.age+=dt;
@@ -748,7 +776,7 @@ const MAW = ((catalog, disk, i18n) => {
         }
         if (fire) {
           c.fired=true; this.shake=Math.max(this.shake,.28); this.signal('impact');
-          if (this.coreId==='whitehole') this.hp=Math.min(this.maxHp,this.hp+12);
+          if (this.coreId==='whitehole' && this.hp>0) this.hp=Math.min(this.maxHp,this.hp+12);
           for (const p of this.hostile) if ((p.x-c.x)**2+(p.y-c.y)**2<=c.radius**2) p.life=0;
           // Synergy: Super Collapse launches 12 Nova stars outward (inherits evolved splash)
           if (this.hasSynergy('superCollapse')) {
@@ -763,16 +791,24 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     drop(x,y,value) {
+      if (!Number.isFinite(value) || value<=0) return;
       const slots=MOTE_CAP-this.motes.length;
       if (slots <= 0) {
-        const last = this.motes[this.motes.length - 1];
-        last.value += value; last.age = 0;
+        const last=this.motes[this.motes.length - 1], total=last.value+value;
+        const carry=(last.residue ?? 0)+additionError(last.value,value,total);
+        last.value=total+carry;
+        last.residue=(total-last.value)+carry;
+        last.age=0;
         return;
       }
       const count=Math.min(slots,14,Math.max(1,Math.ceil(value/5)));
-      for (let n=0; n<count; n++) {
+      let divided=0;
+      for (let n=1; n<=count; n++) {
+        // Successive differences add up to the original drop value.
+        const share=value*(n/count)-divided;
+        divided+=share;
         const a=this.random()*TAU, v=15+this.random()*48;
-        this.motes.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,value:value/count,age:0 });
+        this.motes.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,value:share,age:0 });
       }
     }
 
@@ -786,7 +822,7 @@ const MAW = ((catalog, disk, i18n) => {
       if (e.type==='volatile' && !swallowed) this.volatileFuses.push({ x:e.x, y:e.y, until:this.time+VOLATILE.fuse });
       if (e===this.breach?.target) {
         this.bountyDM+=this.breach.bounty; this.salvageUntil=this.time+4;
-        this.announce(tr('bannerBountyWinTitle', { dm: this.breach.bounty }), tr('bannerBountyWinSub'));
+        this.announce(noticeText('bannerBountyWinTitle', { dm: this.breach.bounty }), noticeText('bannerBountyWinSub'));
         this.fx('pulse',e.x,e.y,{radius:125,color:e.color,life:.65});
         this.signal('bossDown'); this.breach=null;
       }
@@ -799,8 +835,8 @@ const MAW = ((catalog, disk, i18n) => {
       if (e.boss) {
         this.bossKills++; this.rerolls++;
         this.drop(e.x,e.y,e.mass+(e.type === 'knight' ? xpNeeded(this.level) : 0));
-        if (this.warningBanner?.warning==='boss' && !this.enemies.some(other => other.boss && !other.dead)) this.warningBanner=null;
-        this.announce(tr('bannerBossDownTitle'), e.type === 'knight' ? tr('bossKnight') : tr('bossDwarf'));
+        if (this.bossWarning && !this.enemies.some(other => other.boss && !other.dead && other.id>=this.bossWarning.firstBoss)) this.bossWarning=null;
+        this.announce(noticeText('bannerBossDownTitle'), noticeText(e.type === 'knight' ? 'bossKnight' : 'bossDwarf'));
         this.shake=.45; this.signal('bossDown');
       } else if (swallowed) {
         const value=e.mass+(e.type==='volatile' ? VOLATILE.devourBonus : 0);
@@ -828,7 +864,7 @@ const MAW = ((catalog, disk, i18n) => {
       const volley=this.kills-killsBefore;
       this.bestVolley=Math.max(this.bestVolley,volley);
       if (volley>=6 && this.time>=this.volleyUntil) {
-        this.fx('volley',this.x,this.y-core-20,{text:tr('volleyText', { n: volley }),color:'#ffe0a0',life:.82});
+        this.fx('volley',this.x,this.y-core-20,{text:tr('volleyText', { n: volley }),count:volley,color:'#ffe0a0',life:.82});
         this.volleyUntil=this.time+.85;
       }
     }
@@ -851,7 +887,7 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     hit(e,amount,source=false,angle,delay=0) {
-      if (e.dead || e.phased) return;
+      if (e.dead || e.phased || !Number.isFinite(amount) || amount<=0) return;
       e.hp-=amount;
       const shred=source==='shred', swallowed=source==='swallow' || source===true;
       if (!shred && !swallowed) {
@@ -891,7 +927,8 @@ const MAW = ((catalog, disk, i18n) => {
     }
 
     hurt(amount,knock=0,angle=0,contact=null) {
-      if (!amount || this.invulnerable > 0) return;
+      if (!Number.isFinite(amount) || amount<=0 || this.hp<=0 || this.invulnerable>0) return;
+      if (!Number.isFinite(angle)) angle=0;
       const before=this.hp;
       this.hp=Math.max(0,this.hp-amount); this.invulnerable=.6;
       this.metrics.damageTaken+=before-this.hp;
@@ -901,7 +938,9 @@ const MAW = ((catalog, disk, i18n) => {
       damage.contact=Boolean(contact);
       damage.angle=contact ? Math.atan2(contact.y-this.y,contact.x-this.x) : angle;
       this.shake=Math.max(this.shake,.08+damage.strength*.14);
-      this.x+=Math.cos(angle)*knock; this.y+=Math.sin(angle)*knock;
+      if (Number.isFinite(knock) && knock>0) {
+        this.x+=Math.cos(angle)*knock; this.y+=Math.sin(angle)*knock;
+      }
       this.fx('label',this.x,this.y+18,{ text:tr('damageNumber',{ n:amount }),color:'#ff827f',life:.65 });
       this.signal('hurt');
       if (this.coreId==='neutron' && this.time>=this.recoilReady) {
@@ -1038,7 +1077,7 @@ const MAW = ((catalog, disk, i18n) => {
         if (dwarf && (m.x-dwarf.x)**2+(m.y-dwarf.y)**2<200**2) { tx=dwarf.x; ty=dwarf.y; stolen=true; }
         const dx=tx-m.x, dy=ty-m.y, d=Math.max(.01,Math.hypot(dx,dy));
         if (d < (stolen ? dwarf.r : s.core+5)) {
-          if (!stolen) this.feed(m.value);
+          if (!stolen) this.feed(m.value,m.residue);
           m.taken=true;
         } else if (stolen || d < s.magnet || (vacuum && d<540)) {
           const speed=!stolen && vacuum ? 410 : 140+90*(1-Math.min(d/s.magnet,1));
@@ -1116,8 +1155,10 @@ const MAW = ((catalog, disk, i18n) => {
     checkDraft() {
       // Let the first orbit play out. Every point earned during the opening is kept.
       if (this.time<3 || this.xp<xpNeeded(this.level)) return;
+      const choices=this.makeDraft();
+      if (!choices.length) return;
       this.xp-=xpNeeded(this.level); this.level++; this.phase='draft';
-      this.choices=this.makeDraft(); this.signal('level');
+      this.choices=choices; this.signal('level');
     }
 
     choose(index) {
@@ -1131,7 +1172,7 @@ const MAW = ((catalog, disk, i18n) => {
         else w.level++;
       } else if (card.kind === 'passive') {
         this.passives[card.id]=(this.passives[card.id]||0)+1;
-        if (card.id==='chainKeeper' && this.chain && this.time<this.chainUntil) this.chainUntil+=CHAIN.keeperBonus;
+        if (card.id==='chainKeeper' && this.chainLive) this.chainUntil=this.lastSwallowAt+this.chainWindow;
       }
       else if (card.id === 'repair') this.hp=Math.min(this.maxHp,this.hp+30);
       else this.mass+=40;
@@ -1144,10 +1185,16 @@ const MAW = ((catalog, disk, i18n) => {
       if (this.phase !== 'running') { this.bufferedBlink=null; return; }
       // The frame loop advances the simulation in short steps.
       if (!Number.isFinite(dt) || dt<=0 || dt>MAX_STEP) return;
+      if (this.hp<=0) { this.phase='lost'; return; }
+      if (this.time>=this.mode.duration) { this.phase='won'; this.signal('win'); return; }
       if (!Number.isFinite(mx)) mx=0;
       if (!Number.isFinite(my)) my=0;
       const before=this.time, killsBefore=this.kills;
-      this.time=this.mode.endless ? this.time+dt : Math.min(this.mode.duration,this.time+dt);
+      // Carry rounding error so complete fixed-step minutes reach their deadlines.
+      const elapsedStep=dt-this.timeError, elapsed=before+elapsedStep;
+      this.timeError=(elapsed-before)-elapsedStep;
+      this.time=reached(elapsed,this.mode.duration) ? this.mode.duration : elapsed;
+      if (this.time===this.mode.duration) dt=Math.min(dt,this.time-before);
       if (this.bufferedBlink && this.time>=this.blinkReady) {
         const aim=this.bufferedBlink;
         this.bufferedBlink=null;
@@ -1155,7 +1202,12 @@ const MAW = ((catalog, disk, i18n) => {
       }
       // Apply Gravity Tide before sampling stats for this step.
       this.updateSectorEvents(before);
-      const s=this.stats(this.stepStats), b=this.bounds(this.worldBounds), n=Math.max(1,Math.hypot(mx,my));
+      const s=this.stats(this.stepStats), b=this.bounds(this.worldBounds);
+      let n=Math.max(1,Math.hypot(mx,my));
+      if (!Number.isFinite(n)) {
+        const scale=Math.max(Math.abs(mx),Math.abs(my));
+        mx/=scale; my/=scale; n=Math.hypot(mx,my);
+      }
       if (mx || my) { this.facingX=mx/n; this.facingY=my/n; }
       this.x=clamp(this.x+mx/n*s.speed*dt,b.left+s.core,b.right-s.core);
       this.y=clamp(this.y+my/n*s.speed*dt,b.top+s.core,b.bottom-s.core);
@@ -1171,7 +1223,8 @@ const MAW = ((catalog, disk, i18n) => {
       const contactRadius2=(s.core+3)**2;
       for (const p of this.hostile) {
         if (p.life<=0) continue;
-        p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+        const travel=Math.min(dt,p.life);
+        p.life-=dt; p.x+=p.vx*travel; p.y+=p.vy*travel;
         if ((p.x-this.x)**2+(p.y-this.y)**2<contactRadius2) { this.hurt(p.damage); p.life=0; }
         if (p.life>0) this.hostile[active++]=p;
       }
@@ -1201,7 +1254,15 @@ const MAW = ((catalog, disk, i18n) => {
       else this.checkDraft();
     }
 
-    reward() { return this.bountyDM+Math.floor(this.consumed/100)+5*this.bossKills+2*Math.floor(this.time/60); }
+    massReward() {
+      const remainder=this.consumed%100;
+      const whole=Math.round(this.consumed/100-remainder/100);
+      // Bound the allowance for divided motes well below the smallest fraction of legal drops.
+      const dropRoundoff=Math.min(this.consumed*Number.EPSILON,1e-7);
+      return whole+Math.floor((remainder+this.consumedError+dropRoundoff)/100);
+    }
+
+    reward() { return this.bountyDM+this.massReward()+5*this.bossKills+2*Math.floor(this.elapsedSeconds/60); }
   }
   return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, BEACON_RADIUS, FLEET, VOLATILE, INTAKE_MERGE, xpNeeded, clamp };
 })(typeof module === 'undefined' ? Catalog : require('./catalog.js'),

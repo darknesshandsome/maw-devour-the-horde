@@ -113,9 +113,9 @@ const I18n = (() => {
       guideActiveTouch: '轻触右下角发动「{name}」',
       guideActiveKey: '按空格键发动星核主动技「{name}」',
       guideDevourTip: '吞噬会增加质量、体型和经验。质量一直在蒸发，继续进食。',
-      guideChainTip: '连吞 6 个目标可触发引力坍缩，每两次吞噬间隔最多 3.2 秒。',
-      guideDraftTipKey: '升级时，按 1、2 或 3，或点击卡片选择强化。按 R 重骰。',
-      guideDraftTipTouch: '升级时，轻触卡片选择强化。可轻触「重骰」换一组。',
+      guideChainTip: '连吞 {goal} 个目标可触发引力坍缩，每两次吞噬间隔最多 {seconds} 秒。',
+      guideDraftTipKey: '升级时，按 1、2 或 3，或点击卡片选择强化。有剩余重骰时可按 R。',
+      guideDraftTipTouch: '升级时，轻触卡片选择强化。有剩余重骰时可轻触「重骰」。',
       dismissHint: '关闭提示',
       guideLateFoes: '{anchor}能抵抗牵引。{volatile}被武器或绞碎击破时会留下爆炸预警圈，直接吞噬可获得额外质量。',
 
@@ -167,7 +167,7 @@ const I18n = (() => {
 
       draftTitle: '吸积强化',
       draftHintTouch: '轻触卡片装备或升级',
-      draftHintKey: '按 1 / 2 / 3 选卡 · 按 R 重骰',
+      draftHintKey: '按 1 / 2 / 3 选卡',
       tagEmergency: '应急补给',
       tagPassive: '被动强化',
       tagEvolve: '终极进化',
@@ -534,9 +534,9 @@ const I18n = (() => {
       guideActiveTouch: 'Tap the bottom-right button to use {name}',
       guideActiveKey: 'Press Space to use {name}',
       guideDevourTip: 'Devouring builds mass, size, and XP. Mass evaporates constantly, so keep feeding.',
-      guideChainTip: 'Chain 6 swallows to trigger a gravity collapse. You have up to 3.2s between swallows.',
-      guideDraftTipKey: 'When you level up, press 1, 2, or 3 or click a card to upgrade. Press R to reroll.',
-      guideDraftTipTouch: 'When you level up, tap a card to upgrade. Tap Reroll for a fresh draw.',
+      guideChainTip: 'Chain {goal} swallows to trigger a gravity collapse. You have up to {seconds}s between swallows.',
+      guideDraftTipKey: 'When you level up, press 1, 2, or 3 or click a card to upgrade. Press R if a reroll is available.',
+      guideDraftTipTouch: 'When you level up, tap a card to upgrade. Tap Reroll when available.',
       dismissHint: 'Dismiss hint',
       guideLateFoes: '{anchor} ships resist your pull. A {volatile} destroyed by weapons or shred leaves a blast ring. Swallow one for bonus mass.',
 
@@ -588,7 +588,7 @@ const I18n = (() => {
 
       draftTitle: 'ACCRETION DRAFT',
       draftHintTouch: 'Tap a card to take it',
-      draftHintKey: 'Press 1 / 2 / 3 to pick · R to reroll',
+      draftHintKey: 'Press 1 / 2 / 3 to pick',
       tagEmergency: 'EMERGENCY',
       tagPassive: 'PASSIVE',
       tagEvolve: 'EVOLVED',

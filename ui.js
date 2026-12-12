@@ -28,20 +28,25 @@ const MAWUI = (() => {
     return ready[next] ? next : null;
   }
 
+  function bestRecord(previous, achieved) {
+    return {
+      bestTime: Math.max(previous.bestTime, achieved.bestTime),
+      bestKills: Math.max(previous.bestKills, achieved.bestKills),
+      bestLevel: Math.max(previous.bestLevel, achieved.bestLevel)
+    };
+  }
+
   function summarizeRun(run, record) {
-    const time = Math.floor(run.time);
+    const time = run.elapsedSeconds;
     const achieved = { bestTime: time, bestKills: run.kills, bestLevel: run.level };
-    const previous = {}, best = {};
-    for (const key of Object.keys(achieved)) {
-      previous[key] = record[key];
-      best[key] = Math.max(achieved[key], previous[key]);
-    }
+    const { bestTime, bestKills, bestLevel } = record;
+    const previous = { bestTime, bestKills, bestLevel };
     return {
       time, phase: run.phase, modeId: run.modeId, level: run.level, kills: run.kills,
       collapses: run.collapses, bossKills: run.bossKills, bestVolley: run.bestVolley, ...run.metrics,
-      previous, best,
+      previous, best: bestRecord(previous, achieved),
       rewards: {
-        mass: Math.floor(run.consumed / 100), time: 2 * Math.floor(time / 60),
+        mass: run.massReward(), time: 2 * Math.floor(time / 60),
         bosses: 5 * run.bossKills, bounty: run.bountyDM, total: run.reward()
       },
       build: {
@@ -51,6 +56,6 @@ const MAWUI = (() => {
     };
   }
 
-  return { qualities, mergeSettings, mergeOnboarding, nextOnboardingHint, summarizeRun };
+  return { qualities, mergeSettings, mergeOnboarding, nextOnboardingHint, bestRecord, summarizeRun };
 })();
 if (typeof module !== 'undefined') module.exports = MAWUI;

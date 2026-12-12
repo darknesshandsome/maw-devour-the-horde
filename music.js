@@ -18,6 +18,7 @@ const AudioKit = (() => {
 
   // D minor pentatonic steps, one per swallow in a chain.
   const EAT_SCALE = [293.66, 349.23, 392.00, 440.00, 523.25, 587.33, 698.46];
+  const volume = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
 
   class Engine {
     constructor() {
@@ -69,7 +70,7 @@ const AudioKit = (() => {
 
       // Music bus. Its low-pass opens and closes between menu, combat and pause.
       this.musicMaster = ac.createGain();
-      this.musicMaster.gain.value = 0.0001;
+      this.musicMaster.gain.value = 0;
       this.musicFilter = ac.createBiquadFilter();
       this.musicFilter.type = 'lowpass';
       this.musicFilter.frequency.value = 1600;
@@ -136,8 +137,10 @@ const AudioKit = (() => {
     }
 
     setVolumes(sfxVolume, musicVolume) {
-      this.sfxVolume = sfxVolume;
-      this.musicVolume = musicVolume;
+      const sfx = volume(sfxVolume), music = volume(musicVolume);
+      if (sfx === this.sfxVolume && music === this.musicVolume) return;
+      this.sfxVolume = sfx;
+      this.musicVolume = music;
       this.applyBusTargets();
     }
 
@@ -161,20 +164,33 @@ const AudioKit = (() => {
     }
 
     setMusicState(mode, intensity = this.intensity) {
+      intensity = Math.max(0, Math.min(1, intensity));
+      if (this.mode === mode && this.intensity === intensity) return;
       this.mode = mode;
-      this.intensity = Math.max(0, Math.min(1, intensity));
-      this.applyBusTargets();
+      this.intensity = intensity;
+      this.applyMusicTargets();
     }
 
     applyBusTargets() {
       if (!this.ac) return;
-      const now = this.ac.currentTime;
-      this.sfxBus.gain.setTargetAtTime(this.sfxMuted ? 0 : 0.42 * this.sfxVolume, now, 0.04);
+      const gain = this.sfxMuted ? 0 : 0.42 * this.sfxVolume;
+      if (this.sfxGainTarget !== gain) {
+        this.sfxBus.gain.setTargetAtTime(gain, this.ac.currentTime, 0.04);
+        this.sfxGainTarget = gain;
+      }
+      this.applyMusicTargets();
+    }
 
+    applyMusicTargets() {
+      if (!this.ac) return;
+      const now = this.ac.currentTime;
       if (this.musicMuted) {
-        this.musicMaster.gain.setTargetAtTime(0.0001, now, 0.14);
+        if (!this.musicGainMuted) this.musicMaster.gain.setTargetAtTime(0, now, 0.14);
+        this.musicGainTarget = 0;
+        this.musicGainMuted = true;
         return;
       }
+      this.musicGainMuted = false;
 
       let targetGain = 0.25;
       let targetFreq = 2200;
@@ -184,16 +200,31 @@ const AudioKit = (() => {
       else if (this.mode === 'muffled') { targetGain = 0.15; targetFreq = 370; }
       else if (this.mode === 'result') { targetGain = 0.20; targetFreq = 1200; }
 
-      this.musicMaster.gain.setTargetAtTime(targetGain * this.musicVolume, now, 0.28);
-      this.musicFilter.frequency.setTargetAtTime(targetFreq, now, 0.24);
+      targetGain *= this.musicVolume;
+      if (targetGain !== this.musicGainTarget) {
+        this.musicMaster.gain.setTargetAtTime(targetGain, now, 0.28);
+        this.musicGainTarget = targetGain;
+      }
+      if (targetFreq !== this.musicFilterTarget) {
+        this.musicFilter.frequency.setTargetAtTime(targetFreq, now, 0.24);
+        this.musicFilterTarget = targetFreq;
+      }
     }
 
     setHum(playing, mass = 100) {
       if (!this.ac || !this.droneGain) return;
       const now = this.ac.currentTime;
-      this.droneGain.gain.setTargetAtTime(playing && !this.sfxMuted ? 0.045 : 0, now, 0.18);
+      const gain = playing && !this.sfxMuted ? 0.045 : 0;
+      if (this.humGainTarget !== gain) {
+        this.droneGain.gain.setTargetAtTime(gain, now, 0.18);
+        this.humGainTarget = gain;
+      }
+      if (!playing) return;
       const ratio = 1 - Math.min(0.24, mass / 6000);
-      this.droneOscs.forEach((osc, i) => osc.frequency.setTargetAtTime((i ? 82.5 : 55) * ratio, now, 0.35));
+      if (this.humRatio !== ratio) {
+        this.droneOscs.forEach((osc, i) => osc.frequency.setTargetAtTime((i ? 82.5 : 55) * ratio, now, 0.35));
+        this.humRatio = ratio;
+      }
     }
 
     startScheduler() {

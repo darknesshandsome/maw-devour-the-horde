@@ -125,6 +125,90 @@ test('the longest chain counts a shorter Frenzy collapse and ignores swallows du
   assert.equal(run.metrics.enemiesDevoured, 0);
 });
 
+test('collecting all fractional salvage at a Dark Matter threshold earns the full reward', () => {
+  const run = quietRun('endless');
+  const record = { bestTime: 0, bestKills: 0, bestLevel: 0 };
+  for (let i = 0; i < 2; i++) {
+    const dwarf = run.spawn('dwarf', run.x, run.y);
+    run.hit(dwarf, dwarf.hp);
+    assert.equal(run.motes.length, 14);
+    if (i === 1) {
+      const last = run.motes.pop();
+      run.pickups(1 / 60, run.stats());
+      assert.deepEqual(UI.summarizeRun(run, record).rewards, { mass: 9, time: 0, bosses: 10, bounty: 0, total: 19 });
+      run.motes.push(last);
+    }
+    run.pickups(1 / 60, run.stats());
+  }
+  assert.equal(run.motes.length, 0);
+  assert.deepEqual(UI.summarizeRun(run, record).rewards, { mass: 10, time: 0, bosses: 10, bounty: 0, total: 20 });
+  assert.equal(run.reward(), 20);
+
+  const late = quietRun('endless');
+  late.level = 57;
+  late.kill(late.spawn('drifter', late.x, late.y), true);
+  const knight = late.spawn('knight', late.x, late.y);
+  late.hit(knight, knight.hp);
+  late.pickups(1 / 60, late.stats());
+  // Six swallowed mass and fourteen shares of 3,694 from the Knight.
+  assert.deepEqual(UI.summarizeRun(late, record).rewards, { mass: 37, time: 0, bosses: 5, bounty: 0, total: 42 });
+});
+
+test('rewards use raw mass and preserve whole thresholds at very large totals', () => {
+  const record = { bestTime: 0, bestKills: 0, bestLevel: 0 };
+  const massReward = run => UI.summarizeRun(run, record).rewards.mass;
+  const boosted = quietRun();
+  boosted.passives.efficiency = 5;
+  boosted.siphonUntil = 9;
+  for (let i = 0; i < 8; i++) boosted.kill(boosted.spawn('asteroid', boosted.x, boosted.y), true);
+  boosted.drop(boosted.x, boosted.y, 4);
+  assert.ok(boosted.metrics.massDevoured > 100);
+  assert.equal(massReward(boosted), 0);
+  boosted.pickups(1 / 60, boosted.stats());
+  assert.equal(boosted.consumed, 100);
+  assert.equal(massReward(boosted), 1);
+  assert.equal(boosted.reward(), 1);
+
+  for (const values of [[1e16 - 2, 1], [1, 1e16 - 2], [1e16 - 2]]) {
+    const run = quietRun();
+    for (const value of values) run.feed(value);
+    assert.equal(massReward(run), 1e14 - 1);
+    assert.equal(run.reward(), 1e14 - 1);
+  }
+  const exact = quietRun();
+  exact.feed(1e18);
+  assert.equal(massReward(exact), 1e16);
+  assert.equal(exact.reward(), 1e16);
+});
+
+test('splitting and merging large drops preserves the full raw mass only when collected', () => {
+  const run = quietRun();
+  run.drop(run.x, run.y, 1e16);
+  const last = run.motes.pop();
+  run.pickups(1 / 60, run.stats());
+  assert.equal(run.massReward(), Number(10n ** 16n * 13n / 1400n));
+  run.motes.push(last);
+  run.pickups(1 / 60, run.stats());
+  assert.equal(run.massReward(), 1e14);
+
+  const full = quietRun();
+  for (let i = 0; i < 260; i++) full.drop(full.x, full.y, i < 240 ? 2 : 1);
+  full.drop(full.x, full.y, 1e16);
+  assert.equal(full.motes.length, 260);
+  full.pickups(1 / 60, full.stats());
+  assert.equal(full.massReward(), 1e14 + 5);
+});
+
+test('Endless results and Archive rewards agree on a fixed-step minute boundary', () => {
+  const run = quietRun('endless');
+  run.director = () => {};
+  for (let i = 0; i < 60 * 49; i++) run.step(1 / 49);
+  const result = UI.summarizeRun(run, { bestTime: 0, bestKills: 0, bestLevel: 0 });
+  assert.equal(result.time, 60);
+  assert.deepEqual(result.rewards, { mass: 0, time: 2, bosses: 0, bounty: 0, total: 2 });
+  assert.equal(run.reward(), 2);
+});
+
 test('the next event uses compressed Rift boss times, elapsed sector events and Endless repeats', () => {
   for (const [mode, elapsed, event] of [
     ['survival', 0, { id: 'swarm', at: 45 }],
