@@ -563,8 +563,9 @@ const Space = (() => {
   }
 
   class Scene {
-    constructor(canvas, reduced = false) {
-      this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false });
+    constructor(canvas, reduced = false, cosmos = null, redraw = () => {}) {
+      this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: !!cosmos });
+      this.cosmos = cosmos; this.redraw = redraw;
       this.layers = skyLayers(); this.well = blackHole();
       this.bolts = {}; this.sprites = {}; this.portraits = {};
       this.budget = new EffectBudget(reduced);
@@ -625,7 +626,7 @@ const Space = (() => {
       this.loadFleet('abyss-fleet', ['anchor', 'volatile', 'courier', 'leech', 'mirror', 'dwarf']);
       this.loadCores();
       const galaxy = new Image();
-      galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); };
+      galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); this.redraw(); };
       this.resize();
       galaxy.src = './assets/fractured-moon.webp';
     }
@@ -647,6 +648,7 @@ const Space = (() => {
           wc.fillRect(0, 0, px, px);
           this.sprites[type] = { tex, flash, white };
         });
+        this.redraw();
       };
       fleet.src = './assets/' + name + '.webp';
     }
@@ -660,6 +662,7 @@ const Space = (() => {
           tile.getContext('2d').drawImage(roster, (i % 4) * cell, Math.floor(i / 4) * cell, cell, cell, 0, 0, 192, 192);
           this.portraits[id] = tile;
         });
+        this.redraw();
       };
       roster.src = './assets/stellar-cores.webp';
     }
@@ -706,7 +709,14 @@ const Space = (() => {
       this.fitBudget();
     }
 
-    setPresentation(quality, damageNumbers) {
+    get renderer() { return this.gpuActive ? 'WebGL 2' : 'Canvas 2D'; }
+
+    setPresentation(quality, damageNumbers, webgl = true) {
+      if (webgl && !this.useWebGL && this.cosmos && !this.gpu && typeof GravityGL !== 'undefined') {
+        this.gpu = GravityGL.create(this.cosmos, this.redraw);
+      }
+      if (this.useWebGL !== webgl) this.resizePending = true;
+      this.useWebGL = webgl;
       if (quality !== this.budget.quality) this.resizePending = true;
       this.budget.setQuality(quality);
       this.fitBudget();
@@ -914,6 +924,7 @@ const Space = (() => {
       const level = manualFxLevels[this.budget.quality] ?? this.budget.level;
       const dpr = screenScale(w, h, Math.min(devicePixelRatio || 1, 1 + level * .5));
       const changedSize = w !== this.width || h !== this.height;
+      if (this.gpu) sizeScreen(this.cosmos, this.useWebGL ? w : 1, this.useWebGL ? h : 1, dpr);
       if (!changedSize && dpr === this.dpr) return;
       this.width = w; this.height = h; this.dpr = dpr;
       sizeScreen(this.canvas, w, h, dpr);
@@ -970,6 +981,7 @@ const Space = (() => {
       if (sprite && e.type === 'knight') a = motion * .35 + spin;
       if (sprite && e.type === 'dwarf') a = -motion * .22 + spin;
       if (sprite && e.type === 'volatile') a = motion * .85 + spin;
+      if (this.gpuActive && !infall && !e.elite && !e.flash && !trailCount && this.gpu.ship(e, a)) return;
       let squash = 0;
       if (!infall && !this.budget.reduced && e.flash > 0 && e.impact) {
         squash = (e.flash / .12) * Math.min(1, .4 + e.impact.amount / 75);
@@ -1535,6 +1547,7 @@ const Space = (() => {
         if (Math.abs(f.x - cx) > halfW + f.radius || Math.abs(f.y - cy) > halfH + f.radius) continue;
         const p = f.age / f.life;
         const rad = f.radius * (1 - p * .65);
+        if (this.gpuActive) this.gpu.flare(f, rad, 1 - p);
         c.save(); c.translate(f.x, f.y); c.rotate(f.angle); c.scale(rad, rad);
         c.globalAlpha = 1 - p;
         c.fillStyle = f.color;
@@ -1550,6 +1563,7 @@ const Space = (() => {
         const pt = this.particles.items[i];
         if (Math.abs(pt.x - cx) > halfW + 12 || Math.abs(pt.y - cy) > halfH + 12) continue;
         const p = pt.age / pt.life;
+        if (this.gpuActive) { this.gpu.particle(pt, p); continue; }
         c.globalAlpha = Math.max(0, 1 - p * p);
         c.fillStyle = pt.color;
         if (pt.kind === 'spark') {
@@ -1590,13 +1604,16 @@ const Space = (() => {
       const t = run.time, halfW = w / (2 * scale), halfH = h / (2 * scale);
       const cx = run.x + this.leadX, cy = run.y + this.leadY;
       c.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
-      this.background(cx, cy);
-      c.save(); c.translate(w / 2, h / 2);
       const sx = shake ? MAW.clamp(Math.sin(t * 124) * run.shake * 13 + this.kickX, -14, 14) : 0;
       const sy = shake ? MAW.clamp(Math.cos(t * 107) * run.shake * 11 + this.kickY, -14, 14) : 0;
+      const b = run.bounds(this.bounds), s = run.stats(this.stats);
+      this.gpuActive = this.useWebGL && this.gpu?.begin(this, run, s, cx, cy, scale, sx, sy);
+      if (this.cosmos && this.cosmos.hidden !== !this.gpuActive) this.cosmos.hidden = !this.gpuActive;
+      if (this.gpuActive) c.clearRect(0, 0, w, h);
+      else this.background(cx, cy);
+      c.save(); c.translate(w / 2, h / 2);
       if (sx || sy) c.translate(sx, sy);
       c.scale(scale, scale); c.translate(-cx, -cy);
-      const b = run.bounds(this.bounds), s = run.stats(this.stats);
       const shrinking = run.waveTime >= 540;
       if (shrinking) {
         c.strokeStyle = '#9c84e422'; c.lineWidth = .65;
@@ -1624,7 +1641,8 @@ const Space = (() => {
       for (const m of run.motes) {
         if (Math.abs(m.x - cx) > halfW + 24 || Math.abs(m.y - cy) > halfH + 24) continue;
         const r = m.value >= 30 ? 10 : m.value >= 10 ? 7 : 5;
-        c.drawImage(this.mote, m.x - r, m.y - r, 2 * r, 2 * r);
+        if (this.gpuActive) this.gpu.mote(m, r);
+        else c.drawImage(this.mote, m.x - r, m.y - r, 2 * r, 2 * r);
       }
       c.globalCompositeOperation = 'source-over';
       for (const e of run.enemies) {
@@ -1668,6 +1686,7 @@ const Space = (() => {
         c.drawImage(this.hostileBolt, p.x - 8, p.y - 8);
       }
       this.drawJuice(c, cx, cy, halfW, halfH);
+      if (this.gpuActive) this.gpu.flush();
       let labels = this.budget.detail.labels;
       for (const f of run.effects) {
         if (f.kind === 'infall' || f.age < 0) continue;

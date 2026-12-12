@@ -120,8 +120,8 @@
     const previous = settings, stored = readStored(settingsKey);
     settings = MAWUI.mergeSettings(stored === undefined ? previous : stored, pendingSettings);
     applyVolumes();
-    if (settings.quality !== previous.quality || settings.damageNumbers !== previous.damageNumbers) {
-      scene?.setPresentation(settings.quality, settings.damageNumbers);
+    if (settings.quality !== previous.quality || settings.damageNumbers !== previous.damageNumbers || settings.webgl !== previous.webgl) {
+      scene?.setPresentation(settings.quality, settings.damageNumbers, settings.webgl);
       redrawFrozenField();
     }
     syncSettingsControls();
@@ -197,7 +197,10 @@
   const hudStats = {};
 
   function redrawFrozenField() {
-    if (run && run.phase !== 'running') scene?.draw(run, stick, false);
+    if (!run || run.phase === 'running') return;
+    scene?.draw(run, stick, false);
+    const rendererName = el('renderer-name');
+    if (rendererName) setText(rendererName, scene.renderer);
   }
 
   motion.addEventListener?.('change', event => {
@@ -527,7 +530,7 @@
       '<div class="dialog-pad"><div class="modal-header"><div class="modal-title-group"><h2 id="dialog-title">' + tr('btnSettings') + '</h2></div>' +
       closeButton(back, tr('ariaClose')) + '</div><div class="settings-rows">' +
       '<label class="settings-quality" for="quality"><span>' + tr('optQuality') + '</span><select id="quality">' + qualityOptions + '</select></label>' +
-      toggle('shake', 'optShake') + toggle('damage-numbers', 'optDamage') +
+      toggle('webgl', 'optWebGL') + toggle('shake', 'optShake') + toggle('damage-numbers', 'optDamage') +
       volume('musicVolume', 'optMusicVolume') + toggle('music', 'optMusic') +
       volume('sfxVolume', 'optSfxVolume') + toggle('sound', 'optSfx') +
       '<button type="button" class="rocker-toggle" data-action="lang"><span>' + tr('optLang') + '</span><b>' + tr('settingsLanguageValue') + '</b></button>' +
@@ -546,7 +549,7 @@
     if (dialog.dataset.kind !== 'settings') return;
     el('quality').value = settings.quality;
     for (const key of volumeKeys) syncVolumeControl(el(key), volumePreview[key] ?? settings[key]);
-    for (const [name, on] of [['shake', shakeEnabled()], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]]) {
+    for (const [name, on] of [['webgl', settings.webgl], ['shake', shakeEnabled()], ['damage-numbers', settings.damageNumbers], ['music', !save.musicMuted], ['sound', !save.muted]]) {
       const button = content.querySelector('[data-action="' + name + '"]');
       button.setAttribute('aria-pressed', String(on));
       setText(button.querySelector('b'), tr(on ? 'stateOn' : 'stateOff'));
@@ -1031,7 +1034,8 @@
       '</div>' +
       '<div class="dialog-actions">' + action('resume', tr('btnResume'), true) + action('settings', tr('btnSettings')) +
       action('guide', tr('btnGuide')) + action('restart', tr('btnRestart')) + action('quit', tr('btnQuit')) + '</div>' +
-      buildOverview(run, 'pauseBuild') + '<div class="build-note">' + tr('buildTag', { v: Catalog.version }) + '</div></div>');
+      buildOverview(run, 'pauseBuild') + '<div class="build-note">' + tr('buildTag', { v: Catalog.version }) +
+      ' · <span id="renderer-name">' + scene.renderer + '</span></div></div>');
   }
 
   const outcomeKeys = {
@@ -1232,8 +1236,8 @@
     hud.style.setProperty('--core-color', run.core.color);
     const coreIdx = Object.keys(Catalog.cores).indexOf(run.coreId);
     el('hud-core-art').style.backgroundPosition = ((coreIdx % 4) * 100 / 3) + '% ' + (coreIdx < 4 ? 0 : 100) + '%';
-    if (!scene) scene = new Space.Scene(field, reduced); else { scene.resize(); scene.resetCamera(); }
-    scene.setPresentation(settings.quality, settings.damageNumbers);
+    if (!scene) scene = new Space.Scene(field, reduced, el('cosmos'), redrawFrozenField); else { scene.resize(); scene.resetCamera(); }
+    scene.setPresentation(settings.quality, settings.damageNumbers, settings.webgl);
     updateHud(true); scene.draw(run, null, false); schedule();
   }
 
@@ -1352,6 +1356,7 @@
       case 'quit': leavePausedRun(false); break;
       case 'dismiss-hint': dismissOnboarding(); draft(); break;
       case 'shake': persist({ shake: !shakeEnabled() }); audio.ui('tick'); syncSettingsControls(); redrawFrozenField(); break;
+      case 'webgl': persistSettings({ webgl: !settings.webgl }); audio.ui('tick'); break;
       case 'damage-numbers': persistSettings({ damageNumbers: !settings.damageNumbers }); audio.ui('tick'); break;
       case 'sound': toggleSound(); break;
       case 'music': toggleMusic(); break;

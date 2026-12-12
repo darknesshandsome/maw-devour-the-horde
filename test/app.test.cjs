@@ -141,7 +141,8 @@ class Element {
   setPointerCapture(id) { this.captures.add(id); }
   hasPointerCapture(id) { return this.captures.has(id); }
   releasePointerCapture(id) { this.captures.delete(id); }
-  getContext() {
+  getContext(type) {
+    if (type === 'webgl2') return null;
     return this.context ??= new Proxy({
       globalAlpha: 1, globalCompositeOperation: 'source-over',
       arc(x, y, radius) { assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(radius) && radius >= 0); },
@@ -184,12 +185,13 @@ function makeApp(shared = new Map(), { coarse = false, reduced = false, clipboar
   };
   const context = createContext({
     window, document, localStorage, navigator: { clipboard, locks }, devicePixelRatio: 2,
-    testRunRandom: random,
+    testRunRandom: random, WebGL2RenderingContext: class {},
     Image: class {
       width = 1024;
       height = 768;
       naturalWidth = 1024;
-      set src(value) { this.onload(); }
+      set src(value) { this.url = value; this.onload(); }
+      get src() { return this.url; }
     },
     matchMedia(query) {
       if (query.includes('pointer')) return { matches: coarse };
@@ -346,7 +348,7 @@ test('a live flight round-trips settings and hints, then restarts cleanly during
   assert.equal(reloaded.scene.damageNumbers, false);
   assert.equal(reloaded.audio.musicVolume, .37);
   assert.equal(reloaded.audio.sfxVolume, .19);
-  assert.deepEqual(reloaded.save(settingsKey), { quality: 'medium', damageNumbers: false, musicVolume: 37, sfxVolume: 19 });
+  assert.deepEqual(reloaded.save(settingsKey), { quality: 'medium', webgl: true, damageNumbers: false, musicVolume: 37, sfxVolume: 19 });
   assert.equal(reloaded.save(saveKey).shake, true);
   assert.deepEqual(reloaded.save(onboardingKey), app.save(onboardingKey));
   flyReloaded(2);
@@ -569,7 +571,7 @@ test('a successful settings edit retries failed progress and onboarding over the
   assert.equal(merged.bestTime, 65);
   assert.deepEqual(merged.upgrades, { mass: 1, hull: 1, horizon: 0, reroll: 0 });
   assert.deepEqual(first.save(onboardingKey), { started: true, seen: ['move'] });
-  assert.deepEqual(first.save(settingsKey), { quality: 'auto', damageNumbers: false, musicVolume: 27, sfxVolume: 34 });
+  assert.deepEqual(first.save(settingsKey), { quality: 'auto', webgl: true, damageNumbers: false, musicVolume: 27, sfxVolume: 34 });
   first.typeVolume('sfxVolume', 40);
   await finishSaves();
   assert.deepEqual(first.save(saveKey), merged);
@@ -630,7 +632,7 @@ test('open Settings follows other tabs and keeps an in-progress volume edit inta
   assert.equal(first.audio.sfxVolume, .23);
   assert.equal(first.$('[data-action="damage-numbers"]').getAttribute('aria-pressed'), 'false');
   emit(first.$('#musicVolume'), 'change');
-  assert.deepEqual(first.save(settingsKey), { quality: 'medium', damageNumbers: false, musicVolume: 34, sfxVolume: 23 });
+  assert.deepEqual(first.save(settingsKey), { quality: 'medium', webgl: true, damageNumbers: false, musicVolume: 34, sfxVolume: 23 });
   first.typeVolume('musicVolume', 90, false);
   first.action('close');
   assert.equal(first.audio.musicVolume, .34);
@@ -802,6 +804,69 @@ test('tiny touch jitter keeps position and the last aim while larger drags reach
   const released = app.run.y;
   app.frame(100);
   assert.equal(app.run.y, released);
+});
+
+test('a missing WebGL context leaves a playable 2D field and the renderer preference survives reload', () => {
+  const shared = stored(settingsKey, { quality: 'medium', musicVolume: 26 });
+  const app = makeApp(shared);
+  app.tap('#start');
+  app.frame(0); app.frame(40);
+  assert.equal(app.scene.renderer, 'Canvas 2D');
+  assert.ok(app.run.time > 0);
+  app.tap('#pause');
+  const time = app.run.time;
+  app.action('settings');
+  assert.equal(app.$('[data-action="webgl"]').getAttribute('aria-pressed'), 'true');
+  app.action('webgl');
+  assert.equal(app.save(settingsKey).webgl, false);
+  assert.equal(app.save(settingsKey).musicVolume, 26);
+  assert.equal(app.run.time, time);
+  const again = makeApp(shared);
+  again.tap('#settings-open');
+  assert.equal(again.$('[data-action="webgl"]').getAttribute('aria-pressed'), 'false');
+  again.action('webgl');
+  assert.equal(again.save(settingsKey).webgl, true);
+});
+
+test('a security restriction on WebGL cannot interrupt launch', () => {
+  const app = makeApp();
+  app.$('#cosmos').getContext = () => { throw Object.assign(new Error('blocked'), { name: 'SecurityError' }); };
+  app.tap('#start');
+  app.frame(0); app.frame(40);
+  assert.equal(app.scene.renderer, 'Canvas 2D');
+  assert.ok(app.run.time > 0);
+});
+
+test('WebGL batches visible objects and redraws a frozen run on context loss and recovery', () => {
+  const app = makeApp(), canvas = app.$('#cosmos'), batches = [];
+  const gl = new Proxy({
+    canvas, NO_ERROR: 0, getError: () => 0, isContextLost: () => false,
+    getProgramParameter: () => true,
+    drawArraysInstanced: (mode, first, vertices, count) => batches.push([vertices, count])
+  }, { get: (obj, key) => obj[key] ?? (() => {}) });
+  canvas.getContext = type => type === 'webgl2' ? gl : null;
+  app.tap('#start');
+  assert.equal(app.scene.renderer, 'WebGL 2');
+  assert.equal(canvas.hidden, false);
+  const run = app.run;
+  quiet(run);
+  run.spawn('drifter', run.x + 120, run.y);
+  run.spawn('drifter', run.x + 900, run.y);
+  run.drop(run.x + 200, run.y, 2);
+  app.scene.spawnShards(run.x, run.y, 3, '#ffffff', 6);
+  batches.length = 0;
+  app.scene.draw(run, null, false);
+  assert.deepEqual(batches, [[4, 5]]);
+  app.tap('#pause');
+  const frozen = [run.time, run.hp, run.mass, run.kills];
+  assert.ok(emit(canvas, 'webglcontextlost').defaultPrevented);
+  assert.equal(canvas.hidden, true);
+  assert.equal(app.$('#renderer-name').textContent, 'Canvas 2D');
+  emit(canvas, 'webglcontextrestored');
+  assert.equal(canvas.hidden, false);
+  assert.equal(app.$('#renderer-name').textContent, 'WebGL 2');
+  assert.deepEqual([run.time, run.hp, run.mass, run.kills], frozen);
+  assert.equal(run.phase, 'paused');
 });
 
 test('pausing freezes camera lead and low quality reduces only the field backing resolution', () => {

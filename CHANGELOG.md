@@ -4,6 +4,12 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.7.0 · WebGL 预览版 · 2026-12-12
+
+- 星核附近的星光会弯曲，吸积盘会随连吞升温，坍缩引发向外扩散的波纹。敌舰位置和攻击预警不受扭曲影响。开启减少动态效果可关闭背景扭曲和波纹。
+- WebGL 2 将九种普通舰船、质量微粒、火花、碎片和命中光晕合并绘制。首领、受击动画、瞄准提示与界面仍由原有绘制逻辑处理。
+- 在设置中切换「优先使用 WebGL 2」，可在同一局比较两种渲染方式。暂停页显示实际使用的渲染器。显卡上下文中断时自动切换到 Canvas 2D，恢复后会重新启用 WebGL。
+
 ## 0.6.2 · 2026-12-12
 
 **存档和战斗判定**
@@ -145,6 +151,12 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.7.0 · WebGL preview · December 12, 2026
+
+- Starlight bends around your core, the accretion disk brightens with each chain, and a collapse ripples through the sky. Targets and aim indicators stay in place. Reduced motion turns off background distortion and ripples.
+- WebGL 2 draws nine types of ordinary ships, mass pickups, sparks, debris, and impact glows in a batch. Bosses, hit reactions, aim indicators, and the interface keep their original rendering paths.
+- Toggle **Prefer WebGL 2** in Settings to compare renderers during a run. The pause screen shows the active renderer. Canvas 2D keeps the run playable if the graphics context drops, and WebGL resumes when it returns.
 
 ### 0.6.2 · December 12, 2026
 

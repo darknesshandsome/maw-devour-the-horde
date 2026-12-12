@@ -11,14 +11,15 @@ function quietRun(mode = 'survival') {
 }
 
 test('settings default to adaptive effects, visible damage numbers and full stock volume', () => {
-  const defaults = { quality: 'auto', damageNumbers: true, musicVolume: 100, sfxVolume: 100 };
+  const defaults = { quality: 'auto', webgl: true, damageNumbers: true, musicVolume: 100, sfxVolume: 100 };
+  assert.equal(UI.mergeSettings({ webgl: 'no' }).webgl, true);
   for (const saved of [undefined, null, [], 'corrupt', { quality: 'constructor', damageNumbers: 0, musicVolume: '50', sfxVolume: Infinity }]) {
     assert.deepEqual(UI.mergeSettings(saved), defaults);
   }
-  const prior = { quality: 'high', damageNumbers: false, musicVolume: 0, sfxVolume: 44.6 };
+  const prior = { quality: 'high', webgl: false, damageNumbers: false, musicVolume: 0, sfxVolume: 44.6 };
   assert.deepEqual(UI.mergeSettings(prior, { quality: 'medium' }), { ...prior, quality: 'medium', sfxVolume: 45 });
   assert.deepEqual(UI.mergeSettings(prior, { musicVolume: 160, sfxVolume: -1 }), {
-    quality: 'high', damageNumbers: false, musicVolume: 100, sfxVolume: 0
+    quality: 'high', webgl: false, damageNumbers: false, musicVolume: 100, sfxVolume: 0
   });
   assert.equal(prior.sfxVolume, 44.6);
 });

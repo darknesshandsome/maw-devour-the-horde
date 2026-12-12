@@ -3,10 +3,11 @@ const MAWUI = (() => {
   const onboardingSteps = ['move', 'devour', 'chain', 'draft', 'active'];
 
   function mergeSettings(saved, changes) {
-    const { quality, damageNumbers, musicVolume, sfxVolume } = { ...saved, ...changes };
+    const { quality, webgl, damageNumbers, musicVolume, sfxVolume } = { ...saved, ...changes };
     const volume = n => Number.isFinite(n) ? Math.round(Math.max(0, Math.min(100, n))) : 100;
     return {
       quality: qualities.includes(quality) ? quality : 'auto',
+      webgl: webgl !== false,
       damageNumbers: typeof damageNumbers === 'boolean' ? damageNumbers : true,
       musicVolume: volume(musicVolume),
       sfxVolume: volume(sfxVolume)

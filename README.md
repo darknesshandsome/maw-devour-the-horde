@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **当前是试玩版（Demo v0.6.2），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+> **本分支是 v0.7.0 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
 >
-> **Demo v0.6.2 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
+> **This branch is the v0.7.0 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -123,7 +123,7 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 
 ## 本地游玩与验证
 
-下载或克隆本仓库，用浏览器打开 `index.html` 即可离线游玩。使用本地 HTTP 服务时，可在仓库根目录运行下面的命令，再打开终端给出的地址。
+在仓库根目录运行以下命令，再用浏览器打开 [本地试玩页](http://localhost:8000/) 即可体验完整的 WebGL 画面。直接双击源码中的 `index.html` 也能玩，受本地图片读取限制，WebGL 会使用程序生成的星空，舰船由 Canvas 2D 绘制。
 
 ```sh
 python -m http.server 8000
@@ -137,7 +137,7 @@ npm test
 
 版本号写在 `catalog.js`、`package.json` 和 `index.html` 的 `?v=` 参数里，发布新版本时三处一起改，测试会检查它们是否一致。
 
-游戏采用 Canvas 2D、Web Audio 和原生 JavaScript。`catalog.js` 保存核心、敌人、武器与波次数值，`engine.js` 驱动固定步长模拟，`disk.js` 处理武器命中与持续效果。
+游戏采用原生 JavaScript 和 Web Audio。`gravity-gl.js` 用 WebGL 2 绘制星空、吸积盘、普通舰船与粒子。`scene.js` 用 Canvas 2D 绘制核心、攻击预警和文字，WebGL 不可用时接管整幅画面。`catalog.js` 保存核心、敌人、武器与波次数值，`engine.js` 驱动固定步长模拟，`disk.js` 处理武器命中与持续效果。
 
 ## 素材与致谢
 
@@ -252,7 +252,7 @@ The release date and distribution plans are still open. Before the full game com
 
 ### Local play and tests
 
-Download or clone this repository and open `index.html` in a browser to play offline. To serve it over HTTP, run this command from the repository root and open the address printed in the terminal.
+For the full WebGL preview, run this command in the repository root and open the [local game](http://localhost:8000/) in your browser. If you open the source `index.html` directly, WebGL uses procedural stars and Canvas 2D draws the fleet to accommodate local image restrictions.
 
 ```sh
 python -m http.server 8000
@@ -266,7 +266,7 @@ npm test
 
 When publishing a version, update `catalog.js`, `package.json`, and the `?v=` parameters in `index.html` together. A test checks that all three match.
 
-The game uses Canvas 2D, Web Audio, and vanilla JavaScript. `catalog.js` holds core, enemy, weapon, and wave stats. `engine.js` runs the fixed-step simulation. `disk.js` handles weapon hits and ongoing effects.
+The game uses vanilla JavaScript and Web Audio. `gravity-gl.js` uses WebGL 2 for the starfield, accretion disk, ordinary ships, and particles. `scene.js` draws the core, warnings, and text with Canvas 2D and takes over the full scene when WebGL is unavailable. `catalog.js` holds core, enemy, weapon, and wave stats. `engine.js` runs the fixed-step simulation. `disk.js` handles weapon hits and ongoing effects.
 
 ### Art and credits
 
