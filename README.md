@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **本分支是 v0.8.0 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
+> **v0.8.0 试玩版** · 星光会绕着星核弯曲，连吞会点亮吸积盘。可在「设置」切换「优先使用 WebGL 2」，在暂停页查看当前渲染器。浏览器不支持 WebGL 2 时会自动使用 Canvas 2D。[查看更新记录](./CHANGELOG.md)
 >
-> **This branch is the v0.8.0 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
+> **v0.8.0 demo** · Starlight bends around your core and each chain brightens the accretion disk. Toggle **Prefer WebGL 2** in Settings and check the active renderer on the pause screen. The game automatically uses Canvas 2D when WebGL 2 is unavailable. [Read the patch notes](./CHANGELOG.md#english-changelog)
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -258,7 +258,7 @@ The release date and distribution plans are still open. Before the full game com
 
 ### Local play and tests
 
-For the full WebGL preview, run this command in the repository root and open the [local game](http://localhost:8000/) in your browser. If you open the source `index.html` directly, WebGL uses procedural stars and Canvas 2D draws the fleet to accommodate local image restrictions.
+For the full WebGL effects, run this command in the repository root and open the [local game](http://localhost:8000/) in your browser. If you open the source `index.html` directly, WebGL uses procedural stars and Canvas 2D draws the fleet to accommodate local image restrictions.
 
 ```sh
 python -m http.server 8000

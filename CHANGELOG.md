@@ -4,8 +4,9 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
-## 0.8.0 · WebGL 预览版 · 2026-12-12
+## 0.8.0 · WebGL 试玩版 · 2026-12-12
 
+- WebGL 2 首次加入公开试玩版。星光绕星核弯曲，吸积盘随连吞升温，坍缩波纹掠过星空，敌舰和预警位置保持不变。可在设置中切换渲染器，在暂停页查看当前模式。WebGL 2 不可用时会自动切回 Canvas 2D。
 - 8 个星核都能在冷却结束前 80 毫秒预按一次主动技。虫洞和脉冲星会显示施放方向。切出窗口自动暂停，暂停和选卡都会清除预按。
 - 敌弹带深色轮廓，绘制在光束和爆炸上方。核心边缘标出受击方向。首领受击时仍能看清舰体，宽屏上的夹击预警移到右上方。普通敌舰的受击余光和后坐变形由 WebGL 批量绘制。
 - 完整度显示为满时不再出现修复卡。选卡页显示补给前后的数值、待选次数及实际可用的 3 个外环槽位。9 种武器和 11 种被动都有独立图标。
@@ -166,8 +167,9 @@
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
 
-### 0.8.0 · WebGL preview · December 12, 2026
+### 0.8.0 · WebGL demo · December 12, 2026
 
+- WebGL 2 comes to the public demo. Starlight bends around your core, the disk heats up with each chain, and collapse waves ripple across the sky. Ships and warnings stay in place. Switch renderers in Settings and check the active one on the pause screen. Canvas 2D takes over automatically if WebGL 2 is unavailable.
 - All eight cores can queue a skill in the last 80 ms of its cooldown. Wormhole and Pulsar show the cast direction. Switching away pauses the run. Pausing or drafting cancels queued input.
 - Outlined enemy shots stay visible over beams and explosions. A rim marker points toward incoming damage. Bosses retain hull detail on hit. On wide screens, pincer warnings move to the upper right during boss fights. WebGL batches hit afterglow and recoil for ordinary ships.
 - Hull Patch no longer appears when the hull gauge reads full. Drafts show supply outcomes, pending picks, and the three available outer slots. Each of the nine weapons and eleven passives has a distinct icon.
