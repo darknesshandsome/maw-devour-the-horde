@@ -217,6 +217,17 @@
   const menuBackdrop = new Space.MenuBackdrop(el('menu-canvas'));
   menuBackdrop.start();
 
+  function prepareScene() {
+    scene ??= new Space.Scene(field, reduced, el('cosmos'), redrawFrozenField);
+    scene.setPresentation(settings.quality, settings.damageNumbers, settings.webgl);
+  }
+
+  window.addEventListener('load', () => {
+    window.requestIdleCallback?.(() => {
+      if (!scene && settings.webgl && !document.hidden) prepareScene();
+    });
+  }, { once: true });
+
   el('menu-shell').addEventListener('pointermove', e => {
     const { innerWidth: width, innerHeight: height } = window;
     if (e.pointerType !== 'mouse' || !width || !height) return;
@@ -1236,18 +1247,18 @@
     hud.style.setProperty('--core-color', run.core.color);
     const coreIdx = Object.keys(Catalog.cores).indexOf(run.coreId);
     el('hud-core-art').style.backgroundPosition = ((coreIdx % 4) * 100 / 3) + '% ' + (coreIdx < 4 ? 0 : 100) + '%';
-    if (!scene) scene = new Space.Scene(field, reduced, el('cosmos'), redrawFrozenField); else { scene.resize(); scene.resetCamera(); }
-    scene.setPresentation(settings.quality, settings.damageNumbers, settings.webgl);
+    if (scene) { scene.resize(); scene.resetCamera(); }
+    prepareScene();
     updateHud(true); scene.draw(run, null, false); schedule();
   }
 
   function menu(openArchiveAfter = false, recap = false) {
     clearFrame(); dialogClose();
-    run = null; scene?.resetCamera(); hud.hidden = true; document.body.dataset.view = 'menu';
+    run = null; scene?.suspend(); hud.hidden = true; document.body.dataset.view = 'menu';
     if (!recap) result = null;
     audio.setWeaponDucked(false); audio.setCollapseDuck(false);
     syncMusicState();
-    menuState(); menuBackdrop.resize(); menuBackdrop.start();
+    menuState(); menuBackdrop.start();
     if (openArchiveAfter) archive();
     else if (recap) resultPanel();
   }

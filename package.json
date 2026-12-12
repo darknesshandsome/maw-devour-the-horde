@@ -1,6 +1,6 @@
 {
   "name": "maw-devour-the-horde",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "MAW · Devour the Horde. A gravity survival game for the browser (demo).",
   "scripts": {

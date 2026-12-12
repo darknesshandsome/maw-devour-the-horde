@@ -837,15 +837,62 @@ test('a security restriction on WebGL cannot interrupt launch', () => {
   assert.ok(app.run.time > 0);
 });
 
-test('WebGL batches visible objects and redraws a frozen run on context loss and recovery', () => {
+function startWebGL(overrides = {}) {
   const app = makeApp(), canvas = app.$('#cosmos'), batches = [];
   const gl = new Proxy({
     canvas, NO_ERROR: 0, getError: () => 0, isContextLost: () => false,
     getProgramParameter: () => true,
-    drawArraysInstanced: (mode, first, vertices, count) => batches.push([vertices, count])
+    drawArraysInstanced: (mode, first, vertices, count) => batches.push([vertices, count]),
+    ...overrides
   }, { get: (obj, key) => obj[key] ?? (() => {}) });
   canvas.getContext = type => type === 'webgl2' ? gl : null;
   app.tap('#start');
+  return { app, canvas, batches };
+}
+
+test('WebGL shader compilation can finish during pause without blocking or advancing the flight', () => {
+  let done = false, checks = 0;
+  const { app, canvas } = startWebGL({
+    getExtension: id => id === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 17 } : null,
+    getProgramParameter: (program, flag) => {
+      if (flag === 17) return done;
+      checks++; return true;
+    }
+  });
+  app.frame(0); app.frame(50);
+  assert.ok(app.run.time > 0);
+  assert.equal(checks, 0);
+  assert.equal(app.scene.renderer, 'Canvas 2D');
+  assert.equal(canvas.hidden, true);
+  app.tap('#pause');
+  const time = app.run.time;
+  done = true;
+  app.frame(100);
+  assert.equal(checks, 2);
+  assert.equal(app.$('#renderer-name').textContent, 'WebGL 2');
+  assert.equal(app.run.time, time);
+  assert.equal(app.run.phase, 'paused');
+});
+
+test('menu idle time can prepare the renderer without a run or full-size game screen', () => {
+  const app = makeApp();
+  app.window.requestIdleCallback = task => task();
+  emit(app.window, 'load');
+  assert.ok(app.scene);
+  assert.ok(!app.run);
+  assert.notEqual(app.$('#field').width, 2048);
+  const prepared = app.scene;
+  app.tap('#start');
+  assert.equal(app.scene, prepared);
+  assert.equal(app.$('#field').width, 2048);
+  const off = makeApp(stored(settingsKey, { webgl: false }));
+  off.window.requestIdleCallback = task => task();
+  emit(off.window, 'load');
+  assert.ok(!off.scene);
+});
+
+test('WebGL batches visible objects and redraws a frozen run on context loss and recovery', () => {
+  const { app, canvas, batches } = startWebGL();
   assert.equal(app.scene.renderer, 'WebGL 2');
   assert.equal(canvas.hidden, false);
   const run = app.run;
@@ -867,6 +914,58 @@ test('WebGL batches visible objects and redraws a frozen run on context loss and
   assert.equal(app.$('#renderer-name').textContent, 'WebGL 2');
   assert.deepEqual([run.time, run.hp, run.mass, run.kills], frozen);
   assert.equal(run.phase, 'paused');
+});
+
+test('ordinary ships and friendly shots share a batch but hostile shots and bosses stay in front', () => {
+  const { app, batches } = startWebGL();
+  const { run, scene } = app, drawn = [];
+  quiet(run);
+  for (const type of Object.keys(scene.sprites)) run.spawn(type, run.x + 125, run.y);
+  run.spawn('anchor', run.x + 118, run.y, true);
+  run.spawn('drifter', run.x + 113, run.y).flash = .1;
+  const p = { x: run.x + 55, y: run.y, life: .3, angle: .2 };
+  for (const kind of ['shard', 'spark', 'nova']) run.shots.push({ ...p, kind });
+  run.shots.push({ ...p, x: run.x + 3000 }, { ...p, life: 0 });
+  run.hostile.push(p);
+  const before = JSON.stringify(run.shots);
+  scene.c.drawImage = image => drawn.push(image);
+  batches.length = 0;
+  scene.draw(run, null, false);
+  assert.deepEqual(batches, [[4, 16]]);
+  assert.equal(JSON.stringify(run.shots), before);
+  assert.equal(drawn.filter(img => Object.values(scene.bolts).includes(img)).length, 0);
+  for (const img of [scene.sprites.dwarf.tex, scene.sprites.knight.tex, scene.sprites.drifter.white,
+    scene.sprites.anchor.tex, scene.eliteHalo, scene.hostileBolt]) assert.ok(drawn.includes(img));
+  scene.setPresentation('high', true, false);
+  drawn.length = batches.length = 0;
+  scene.draw(run, null, false);
+  assert.equal(batches.length, 0);
+  for (const img of Object.values(scene.bolts)) assert.ok(drawn.includes(img));
+});
+
+test('the 2D sky exists only during fallback and hidden screens release their full-size canvases', async () => {
+  const { app, canvas } = startWebGL();
+  const menu = app.$('#menu-canvas'), field = app.$('#field');
+  const pixels = surface => surface ? surface.width * surface.height : 0;
+  assert.equal(pixels(menu), 0);
+  assert.equal(pixels(app.scene.backplate), 0);
+  app.tap('#pause');
+  emit(canvas, 'webglcontextlost');
+  assert.ok(pixels(app.scene.backplate) > 0);
+  app.setPixelRatio(1.25);
+  assert.equal(pixels(menu), 0);
+  emit(canvas, 'webglcontextrestored');
+  assert.equal(pixels(app.scene.backplate), 0);
+  assert.equal(pixels(canvas), pixels(field));
+  app.action('quit');
+  await finishSaves();
+  assert.deepEqual([menu.width, menu.height], [1280, 960]);
+  assert.equal(pixels(canvas) + pixels(field), 0);
+  app.action('retry');
+  assert.equal(pixels(menu), 0);
+  assert.deepEqual([canvas.width, canvas.height], [1280, 960]);
+  assert.equal(pixels(canvas), pixels(field));
+  assert.equal(app.scene.renderer, 'WebGL 2');
 });
 
 test('pausing freezes camera lead and low quality reduces only the field backing resolution', () => {
@@ -1090,7 +1189,7 @@ test('DPR changes redraw paused and draft fields and preserve CSS-pixel joystick
   app.scene.c.setTransform = (...args) => transforms.push(args);
   app.setPixelRatio(1.25);
   assert.deepEqual([field.width, field.height], [1280, 960]);
-  assert.deepEqual([menu.width, menu.height], [1280, 960]);
+  assert.equal(menu.width * menu.height, 0);
   assert.deepEqual(transforms.at(-1), [1.25, 0, 0, 1.25, 0, 0]);
   assert.equal(app.run.phase, 'paused');
   assert.equal(app.run.time, 0);

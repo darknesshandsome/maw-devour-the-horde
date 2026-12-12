@@ -4,6 +4,12 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.7.1 · WebGL 预览版 · 2026-12-12
+
+- 13 种普通舰船和 3 种玩家弹体共用一张图集，减少密集战斗时的绘制次数。首领、敌弹、受击动画和攻击预警保留在前景，战斗判定不变。
+- 吸积盘两侧的明暗差异更明显，坍缩波峰更清晰。仅在这些效果覆盖的区域计算细节，缩小画面时减弱过细的亮纹。
+- 浏览器支持时，在菜单空闲期间提前准备 WebGL。着色器尚未编译完成时，Canvas 2D 可先显示战场。隐藏的菜单和战场会释放大画布，备用背景只在需要时生成。
+
 ## 0.7.0 · WebGL 预览版 · 2026-12-12
 
 - 星核附近的星光会弯曲，吸积盘会随连吞升温，坍缩引发向外扩散的波纹。敌舰位置和攻击预警不受扭曲影响。开启减少动态效果可关闭背景扭曲和波纹。
@@ -151,6 +157,12 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.7.1 · WebGL preview · December 12, 2026
+
+- Thirteen ordinary ship types and three player projectile types share a texture atlas to reduce draw calls in dense waves. Bosses, hostile shots, hit reactions, and warnings stay in the foreground. Hit detection is unchanged.
+- The accretion disk has a brighter leading edge and the collapse wave has a clearer crest. Detailed shading stays within each effect, and fine streaks soften at smaller sizes.
+- Supported browsers prepare WebGL while the menu is idle. Canvas 2D can show the fight while shaders compile. Hidden screens release their large drawing buffers, and the fallback sky is created on demand.
 
 ### 0.7.0 · WebGL preview · December 12, 2026
 

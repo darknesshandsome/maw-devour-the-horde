@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **本分支是 v0.7.0 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
+> **本分支是 v0.7.1 WebGL 预览版。** 在「设置」切换「优先使用 WebGL 2」，暂停页会标出当前渲染器。下方在线链接仍指向公开试玩版。
 >
-> **This branch is the v0.7.0 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
+> **This branch is the v0.7.1 WebGL preview.** Toggle **Prefer WebGL 2** in Settings and check the current renderer on the pause screen. The links below point to the public demo.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -137,7 +137,7 @@ npm test
 
 版本号写在 `catalog.js`、`package.json` 和 `index.html` 的 `?v=` 参数里，发布新版本时三处一起改，测试会检查它们是否一致。
 
-游戏采用原生 JavaScript 和 Web Audio。`gravity-gl.js` 用 WebGL 2 绘制星空、吸积盘、普通舰船与粒子。`scene.js` 用 Canvas 2D 绘制核心、攻击预警和文字，WebGL 不可用时接管整幅画面。`catalog.js` 保存核心、敌人、武器与波次数值，`engine.js` 驱动固定步长模拟，`disk.js` 处理武器命中与持续效果。
+游戏采用原生 JavaScript 和 Web Audio。`gravity-gl.js` 用 WebGL 2 绘制星空、吸积盘、普通舰船、玩家弹体与粒子。`scene.js` 用 Canvas 2D 绘制星核、首领、敌弹、攻击预警和文字，WebGL 不可用时接管整幅画面。`catalog.js` 保存核心、敌人、武器与波次数值，`engine.js` 驱动固定步长模拟，`disk.js` 处理武器命中与持续效果。
 
 ## 素材与致谢
 
@@ -266,7 +266,7 @@ npm test
 
 When publishing a version, update `catalog.js`, `package.json`, and the `?v=` parameters in `index.html` together. A test checks that all three match.
 
-The game uses vanilla JavaScript and Web Audio. `gravity-gl.js` uses WebGL 2 for the starfield, accretion disk, ordinary ships, and particles. `scene.js` draws the core, warnings, and text with Canvas 2D and takes over the full scene when WebGL is unavailable. `catalog.js` holds core, enemy, weapon, and wave stats. `engine.js` runs the fixed-step simulation. `disk.js` handles weapon hits and ongoing effects.
+The game uses vanilla JavaScript and Web Audio. `gravity-gl.js` uses WebGL 2 for the starfield, accretion disk, ordinary ships, player projectiles, and particles. `scene.js` draws the core, bosses, hostile shots, warnings, and text with Canvas 2D and takes over the full scene when WebGL is unavailable. `catalog.js` holds core, enemy, weapon, and wave stats. `engine.js` runs the fixed-step simulation. `disk.js` handles weapon hits and ongoing effects.
 
 ### Art and credits
 

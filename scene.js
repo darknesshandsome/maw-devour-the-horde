@@ -417,9 +417,9 @@ const Space = (() => {
         angle: rng() * tau, dist: .13 + rng() * .44, speed: (.06 + rng() * .15) * (rng() < .82 ? 1 : -1),
         tilt: .34 + rng() * .34, r: .7 + rng() * 1.7, alpha: .22 + rng() * .56
       }));
-      this.resize();
     }
     resize() {
+      if (!this.active) return;
       this.w = window.innerWidth; this.h = window.innerHeight;
       this.dpr = screenScale(this.w, this.h, Math.min(devicePixelRatio || 1, 2));
       sizeScreen(this.canvas, this.w, this.h, this.dpr);
@@ -437,7 +437,8 @@ const Space = (() => {
     start() {
       if (this.active) return;
       this.active = true;
-      if (this.reduced) { this.render(0); return; }
+      this.resize();
+      if (this.reduced) return;
       const loop = stamp => {
         if (!this.active) return;
         this.render(stamp * .001);
@@ -449,6 +450,8 @@ const Space = (() => {
       this.active = false;
       if (this.frameId) cancelAnimationFrame(this.frameId);
       this.frameId = 0;
+      this.w = this.h = 0;
+      sizeScreen(this.canvas, 0, 0, 1);
     }
     render(t) {
       const c = this.c, w = this.w, h = this.h;
@@ -626,9 +629,14 @@ const Space = (() => {
       this.loadFleet('abyss-fleet', ['anchor', 'volatile', 'courier', 'leech', 'mirror', 'dwarf']);
       this.loadCores();
       const galaxy = new Image();
-      galaxy.onload = () => { this.galaxy = galaxy; this.prepareSky(); this.redraw(); };
-      this.resize();
+      galaxy.onload = () => { this.galaxy = galaxy; this.textureLoaded(); };
+      this.resizePending = true;
       galaxy.src = './assets/fractured-moon.webp';
+    }
+
+    textureLoaded() {
+      if (this.useWebGL) this.gpu?.prepare(this);
+      this.redraw();
     }
 
     loadFleet(name, order) {
@@ -648,7 +656,7 @@ const Space = (() => {
           wc.fillRect(0, 0, px, px);
           this.sprites[type] = { tex, flash, white };
         });
-        this.redraw();
+        this.textureLoaded();
       };
       fleet.src = './assets/' + name + '.webp';
     }
@@ -690,6 +698,14 @@ const Space = (() => {
 
     resetCamera() { this.resetJuice(); }
 
+    suspend() {
+      this.resetCamera();
+      this.dpr = 0;
+      sizeScreen(this.canvas, 0, 0, 1);
+      if (this.cosmos) sizeScreen(this.cosmos, 0, 0, 1);
+      this.releaseSky();
+    }
+
     fitBudget() {
       const detail = this.budget.detail;
       this.particles.count = Math.min(this.particles.count, detail.particles);
@@ -717,6 +733,7 @@ const Space = (() => {
       }
       if (this.useWebGL !== webgl) this.resizePending = true;
       this.useWebGL = webgl;
+      if (webgl) this.gpu?.prepare(this);
       if (quality !== this.budget.quality) this.resizePending = true;
       this.budget.setQuality(quality);
       this.fitBudget();
@@ -940,7 +957,12 @@ const Space = (() => {
         this.massVignette.addColorStop(0, '#6d42bd00');
         this.massVignette.addColorStop(1, '#6d42bd40');
       }
-      if (changedSize && this.galaxy) this.prepareSky();
+      if (changedSize && this.backplate) this.prepareSky();
+    }
+    releaseSky() {
+      if (!this.backplate) return;
+      this.backplate.width = 0;
+      this.backplate = null;
     }
     prepareSky() {
       const w = this.width + 64, h = this.height + 64;
@@ -954,6 +976,7 @@ const Space = (() => {
     }
     background(cx, cy) {
       const c = this.c;
+      if (this.galaxy && !this.backplate) this.prepareSky();
       if (this.backplate) c.drawImage(this.backplate, -8 - 48 * cx / MAW.WIDTH, -8 - 48 * cy / MAW.HEIGHT, this.width + 64, this.height + 64);
       for (let i = this.backplate ? 2 : 0; i < this.layers.length; i++) {
         const layer = this.layers[i];
@@ -981,7 +1004,7 @@ const Space = (() => {
       if (sprite && e.type === 'knight') a = motion * .35 + spin;
       if (sprite && e.type === 'dwarf') a = -motion * .22 + spin;
       if (sprite && e.type === 'volatile') a = motion * .85 + spin;
-      if (this.gpuActive && !infall && !e.elite && !e.flash && !trailCount && this.gpu.ship(e, a)) return;
+      if (this.gpuActive && !infall && !e.elite && !e.flash && !trailCount && this.gpu.ship(e, a, motion)) return;
       let squash = 0;
       if (!infall && !this.budget.reduced && e.flash > 0 && e.impact) {
         squash = (e.flash / .12) * Math.min(1, .4 + e.impact.amount / 75);
@@ -1609,8 +1632,10 @@ const Space = (() => {
       const b = run.bounds(this.bounds), s = run.stats(this.stats);
       this.gpuActive = this.useWebGL && this.gpu?.begin(this, run, s, cx, cy, scale, sx, sy);
       if (this.cosmos && this.cosmos.hidden !== !this.gpuActive) this.cosmos.hidden = !this.gpuActive;
-      if (this.gpuActive) c.clearRect(0, 0, w, h);
-      else this.background(cx, cy);
+      if (this.gpuActive) {
+        this.releaseSky();
+        c.clearRect(0, 0, w, h);
+      } else this.background(cx, cy);
       c.save(); c.translate(w / 2, h / 2);
       if (sx || sy) c.translate(sx, sy);
       c.scale(scale, scale); c.translate(-cx, -cy);
@@ -1678,6 +1703,7 @@ const Space = (() => {
       c.globalCompositeOperation = 'lighter';
       for (const p of run.shots) {
         if (p.life <= 0 || Math.abs(p.x - cx) > halfW + 42 || Math.abs(p.y - cy) > halfH + 42) continue;
+        if (this.gpuActive) { this.gpu.shot(p); continue; }
         c.save(); c.translate(p.x, p.y); c.rotate(p.angle);
         c.drawImage(this.bolts[p.kind] || this.bolts.spark, -22, -5.2, 26, 10.4); c.restore();
       }
