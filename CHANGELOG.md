@@ -4,6 +4,21 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.6.2 · 2026-12-12
+
+**存档和战斗判定**
+
+- 修复部分内嵌浏览器明明可以写入本地存储，刷新后却丢失奖励的问题。保存失败时，战报、档案和设置面板会提示重试。
+- 场上已有 260 个质量微粒时，合并一对相邻的旧微粒，给新掉落腾出位置。大额掉落更醒目。无尽深渊中有多颗白矮星时，距离微粒最近且在范围内的白矮星会吸取它。
+- 修正坍缩引爆和灼烧伤害的计时。一次灼烧不会重复命中刚分裂出的幼体。低帧率下，重击停顿结束后可立即继续移动。
+- 幽灵舰现身前 0.35 秒会亮起紫色警示环。如果现身时已经与核心重叠，它会先受到攻击，0.15 秒后才能造成碰撞伤害。
+
+**操控和画面**
+
+- 摇杆中心留出轻微手抖的余量。镜头跟随速度不再随刷新率改变，暂停时视角保持固定。
+- 精英舰受伤后显示血条。寄生敌人附着时会发出提示音，核心边缘标记附着方向，界面单独显示每秒流失的质量。
+- 调整手机横屏和小屏幕的首领警报，给战场中央留出空间。高分屏的自动画质可随负载调整战场渲染分辨率。
+
 ## 0.6.1 · 2026-12-12
 
 **舰队与命中反馈**
@@ -130,6 +145,21 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.6.2 · December 12, 2026
+
+**Saves and combat**
+
+- Fixed lost rewards after reloading in embedded browsers that allow local storage but restrict locking. Results, Archive, and Settings now offer a retry when saving fails.
+- At the 260-mote limit, two nearby pickups merge to keep fresh salvage at the kill site. Larger drops stand out. In Endless, the nearest White Dwarf in range now draws in each mote.
+- A violet ring warns you 0.35 seconds before a Wraith reappears. If it emerges inside the core, you can hit it immediately and have 0.15 seconds before it deals contact damage.
+- Corrected collapse timing and burn ticks. A single burn tick cannot hit newly split swarmers again. Movement resumes as soon as hitstop ends, even on longer frames.
+
+**Controls and visuals**
+
+- Small thumb movements near the center of the stick no longer change your aim. Camera follow is consistent across refresh rates and holds still during pause.
+- Damaged elites show health bars. An audio cue signals a Leech attachment, an arc marks its direction, and the HUD shows the mass drained per second.
+- Compact boss warnings leave room around your core on small screens and landscape phones. Auto quality can reduce battlefield resolution on high-density displays under load.
 
 ### 0.6.1 · December 12, 2026
 

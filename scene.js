@@ -694,15 +694,20 @@ const Space = (() => {
     }
 
     sampleFrame(workMs, frameMs) {
-      if (this.budget.sample(workMs, frameMs)) this.fitBudget();
+      if (this.budget.sample(workMs, frameMs)) {
+        this.fitBudget();
+        this.resizePending = true;
+      }
     }
 
     setReducedMotion(reduced) {
       this.budget.reduced = reduced;
+      if (reduced) this.leadX = this.leadY = 0;
       this.fitBudget();
     }
 
     setPresentation(quality, damageNumbers) {
+      if (quality !== this.budget.quality) this.resizePending = true;
       this.budget.setQuality(quality);
       this.fitBudget();
       this.damageNumbers = damageNumbers;
@@ -768,6 +773,11 @@ const Space = (() => {
 
     // Present one batch of feedback after the fixed simulation steps.
     sync(run, dt) {
+      if (!this.budget.reduced) {
+        const follow = 1 - Math.exp(-3.7 * dt);
+        this.leadX += (run.facingX * 14 - this.leadX) * follow;
+        this.leadY += (run.facingY * 14 - this.leadY) * follow;
+      }
       const summary = this.summary;
       summary.hits = run.impactCount; summary.maxDmg = run.impactDamage;
       run.impactCount = 0; run.impactDamage = 0;
@@ -899,8 +909,10 @@ const Space = (() => {
     }
 
     resize() {
+      this.resizePending = false;
       const w = window.innerWidth, h = window.innerHeight;
-      const dpr = screenScale(w, h, Math.min(devicePixelRatio || 1, 2));
+      const level = manualFxLevels[this.budget.quality] ?? this.budget.level;
+      const dpr = screenScale(w, h, Math.min(devicePixelRatio || 1, 1 + level * .5));
       const changedSize = w !== this.width || h !== this.height;
       if (!changedSize && dpr === this.dpr) return;
       this.width = w; this.height = h; this.dpr = dpr;
@@ -999,6 +1011,11 @@ const Space = (() => {
       } else this.vectorEnemy(c, e);
       if (e.elite) c.drawImage(this.eliteHalo, -1.84, -1.84, 3.68, 3.68);
       c.restore();
+      if (!infall && e.elite && e.hp > 0 && e.hp < e.maxHp) {
+        const w = Math.max(22, e.r * 2.2), top = y - e.r * 1.55 - 5;
+        c.fillStyle = '#0c0e18e0'; c.fillRect(x - w / 2 - 1, top - 1, w + 2, 4.5);
+        c.fillStyle = '#ffc970'; c.fillRect(x - w / 2, top, w * e.hp / e.maxHp, 2.5);
+      }
     }
     vectorEnemy(c, e) {
       c.drawImage(this.auras[e.type], -2, -2, 4, 4);
@@ -1563,14 +1580,14 @@ const Space = (() => {
     }
 
     draw(run, stick, shake) {
+      // Resize only before a fresh draw, never just after presenting a frame.
+      if (this.resizePending) this.resize();
       const c = this.c, w = this.width, h = this.height;
       if (!w || !h) return;
       const reduced = this.budget.reduced;
       shake = shake && !reduced;
       const scale = this.scale * (shake ? 1 + this.zoomBoost : 1);
       const t = run.time, halfW = w / (2 * scale), halfH = h / (2 * scale);
-      this.leadX += (run.facingX * 14 - this.leadX) * .06;
-      this.leadY += (run.facingY * 14 - this.leadY) * .06;
       const cx = run.x + this.leadX, cy = run.y + this.leadY;
       c.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
       this.background(cx, cy);
@@ -1605,7 +1622,9 @@ const Space = (() => {
       }
       c.globalCompositeOperation = 'lighter';
       for (const m of run.motes) {
-        if (Math.abs(m.x - cx) < halfW + 24 && Math.abs(m.y - cy) < halfH + 24) c.drawImage(this.mote, m.x - 5, m.y - 5);
+        if (Math.abs(m.x - cx) > halfW + 24 || Math.abs(m.y - cy) > halfH + 24) continue;
+        const r = m.value >= 30 ? 10 : m.value >= 10 ? 7 : 5;
+        c.drawImage(this.mote, m.x - r, m.y - r, 2 * r, 2 * r);
       }
       c.globalCompositeOperation = 'source-over';
       for (const e of run.enemies) {
@@ -1618,6 +1637,20 @@ const Space = (() => {
             Math.abs(f.x - cx) < halfW + 70 && Math.abs(f.y - cy) < halfH + 70) this.enemy(c, f.victim);
       }
       this.player(c, run, s);
+      // Keep contact warnings visible over the accretion disk.
+      for (const e of run.enemies) {
+        if (e.dead) continue;
+        if (e.phased && e.phaseLeft <= .35) {
+          const radius = e.r + 6 + (reduced ? 0 : 42 * e.phaseLeft);
+          c.strokeStyle = '#241831'; c.lineWidth = 4; circle(c, e.x, e.y, radius, false);
+          c.strokeStyle = '#ebbcff'; c.lineWidth = 1.6; c.stroke();
+        }
+        if (!e.attached) continue;
+        const a = Math.atan2(e.y - run.y, e.x - run.x);
+        c.beginPath(); c.arc(run.x, run.y, s.core + 10, a - .23, a + .23);
+        c.strokeStyle = '#240f1b'; c.lineWidth = 4; c.stroke();
+        c.strokeStyle = '#ffa16e'; c.lineWidth = 2; c.stroke();
+      }
       const blastMargin = MAW.VOLATILE.radius + 8;
       for (let i = 0; i < run.volatileFuses.length; i++) {
         const f = run.volatileFuses[i];

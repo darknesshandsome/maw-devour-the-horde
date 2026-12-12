@@ -8,6 +8,7 @@ const MAW = ((catalog, disk, i18n) => {
   const CHAIN = { goal:6, window:3.2, charge:.45, cooldown:3, warning:.8, keeperBonus:.35 };
   const INTAKE_MERGE = .26;
   const LOW_HULL = .3;
+  const LEECH_DRAIN = 2;
   const FX_LIMITS = { hitLabel:18, infall:14, burst:32 };
   const BUFFS = [
     { id:'overdrive', until:'overdriveUntil', key:'buffOverdrive', color:'#e29d48' },
@@ -760,7 +761,7 @@ const MAW = ((catalog, disk, i18n) => {
       if (!c) return;
       c.age+=dt;
       if (!c.fired) {
-        const fire=c.age>=CHAIN.charge;
+        const fire=reached(c.age,CHAIN.charge);
         const damage=fire ? (22+s.shred*1.2)*(1+.18*(this.passives.collapseAmplifier||0)) : 0;
         const count=this.enemies.length;
         for (let i=0; i<count; i++) {
@@ -790,18 +791,29 @@ const MAW = ((catalog, disk, i18n) => {
           }
         }
       }
-      if (c.age>=CHAIN.charge+.5) this.collapse=null;
+      if (reached(c.age,CHAIN.charge+.5)) this.collapse=null;
     }
 
     drop(x,y,value) {
       if (!Number.isFinite(value) || value<=0) return;
       const slots=MOTE_CAP-this.motes.length;
       if (slots <= 0) {
-        const last=this.motes[this.motes.length - 1], total=last.value+value;
-        const carry=(last.residue ?? 0)+additionError(last.value,value,total);
-        last.value=total+carry;
-        last.residue=(total-last.value)+carry;
-        last.age=0;
+        // Siblings are adjacent in drop order. Fold the closest adjacent pair in one pass.
+        let small, neighbor, nearest=Infinity;
+        for (let i=1; i<this.motes.length; i++) {
+          const a=this.motes[i-1], b=this.motes[i];
+          const d2=(a.x-b.x)**2+(a.y-b.y)**2;
+          if (d2<nearest) {
+            nearest=d2; small=a.value<=b.value ? a : b; neighbor=small===a ? b : a;
+            if (!d2) break;
+          }
+        }
+        const total=neighbor.value+small.value;
+        const carry=(neighbor.residue ?? 0)+(small.residue ?? 0)+additionError(neighbor.value,small.value,total);
+        neighbor.value=total+carry;
+        neighbor.residue=(total-neighbor.value)+carry;
+        neighbor.age=Math.min(neighbor.age,small.age);
+        Object.assign(small,{ x,y,vx:0,vy:0,value,residue:0,age:0,stream:false });
         return;
       }
       const count=Math.min(slots,14,Math.max(1,Math.ceil(value/5)));
@@ -1007,7 +1019,12 @@ const MAW = ((catalog, disk, i18n) => {
       e.age+=dt; e.flash=Math.max(0,e.flash-dt); e.slow=Math.max(0,e.slow-dt);
       const ex=this.x-e.x, ey=this.y-e.y, d=Math.max(.001,Math.hypot(ex,ey)), dx=ex/d, dy=ey/d;
       let vx=dx*e.speed, vy=dy*e.speed;
-      e.phased=e.type === 'wraith' && (e.age+e.seed)%4 < 1.5;
+      const contactRadius=s.core+e.r*.55;
+      if (e.type==='wraith') {
+        e.phaseLeft=1.5-(e.age+e.seed)%4;
+        if (e.phased && e.phaseLeft<=0 && d<contactRadius) e.contactAt=e.age+.15;
+        e.phased=e.phaseLeft>0;
+      }
       if (e.boss) this.bossAction(e,dt,dx,dy,d);
       if (e.type === 'asteroid') { vx=Math.cos(e.drift)*e.speed; vy=Math.sin(e.drift)*e.speed; }
       if (e.type === 'courier') {
@@ -1043,7 +1060,8 @@ const MAW = ((catalog, disk, i18n) => {
         }
       }
       if (e.type === 'leech' && (e.attached || d < s.core+20)) {
-        e.attached=true; this.mass=Math.max(.001,this.mass-2*dt);
+        if (!e.attached) this.signal('leech');
+        e.attached=true; this.mass=Math.max(.001,this.mass-LEECH_DRAIN*dt);
         const a=this.angle+e.seed;
         e.x=this.x+Math.cos(a)*(s.core+15); e.y=this.y+Math.sin(a)*(s.core+15);
         return;
@@ -1064,8 +1082,9 @@ const MAW = ((catalog, disk, i18n) => {
       if (e.dead) return;
       e.x+=vx*dt; e.y+=vy*dt;
       e.angle=e.windup > 0 || e.dash > 0 ? e.locked : Math.atan2(vy,vx);
-      const contactRadius=s.core+e.r*.55, contactX=e.x-this.x, contactY=e.y-this.y;
-      if (!e.phased && (contactX*contactX+contactY*contactY<contactRadius*contactRadius || (volatile && d<contactRadius))) {
+      const contactX=e.x-this.x, contactY=e.y-this.y;
+      const touching=contactX*contactX+contactY*contactY<contactRadius*contactRadius || (volatile && d<contactRadius);
+      if (touching && !e.phased && reached(e.age,e.contactAt||0)) {
         this.hurt(e.damage,e.dash > 0 ? (e.boss ? 200 : 120) : 0,Math.atan2(ey,ex),e);
         if (!e.boss && e.type !== 'husk' && e.type!=='courier') this.kill(e,true);
         else { e.x=this.x-dx*(s.core+e.r+2); e.y=this.y-dy*(s.core+e.r+2); }
@@ -1074,9 +1093,10 @@ const MAW = ((catalog, disk, i18n) => {
 
     pickups(dt,s) {
       if (!this.motes.length) return;
-      let dwarf;
+      const dwarfs=this.dwarfs ??= [];
+      dwarfs.length=0;
       for (const e of this.enemies) {
-        if (e.type==='dwarf' && !e.dead) { dwarf=e; break; }
+        if (e.type==='dwarf' && !e.dead) dwarfs.push(e);
       }
       const vacuum = this.time<this.salvageUntil || this.time<this.siphonUntil || this.time<this.magnetBoostUntil;
       const drag=Math.max(0,1-3*dt);
@@ -1084,15 +1104,20 @@ const MAW = ((catalog, disk, i18n) => {
       let active=0;
       for (const m of this.motes) {
         m.age+=dt;
-        let tx=this.x, ty=this.y, stolen=false;
-        if (dwarf && (m.x-dwarf.x)**2+(m.y-dwarf.y)**2<200**2) { tx=dwarf.x; ty=dwarf.y; stolen=true; }
-        const dx=tx-m.x, dy=ty-m.y, d=Math.max(.01,Math.hypot(dx,dy));
-        if (d < (stolen ? dwarf.r : s.core+5)) {
-          if (!stolen) this.feed(m.value,m.residue);
+        let dwarf, nearest=200**2;
+        for (const e of dwarfs) {
+          const d2=(m.x-e.x)**2+(m.y-e.y)**2;
+          if (d2<nearest) { dwarf=e; nearest=d2; }
+        }
+        const target=dwarf || this, dx=target.x-m.x, dy=target.y-m.y, d2=dx*dx+dy*dy;
+        if (d2 < (dwarf ? dwarf.r : s.core+5)**2) {
+          if (!dwarf) this.feed(m.value,m.residue);
           m.taken=true;
-        } else if (stolen || d < s.magnet || (vacuum && d<540)) {
-          const speed=!stolen && vacuum ? 410 : 140+90*(1-Math.min(d/s.magnet,1));
-          m.x+=dx/d*speed*dt; m.y+=dy/d*speed*dt;
+        } else if (dwarf || d2<s.magnet**2 || (vacuum && d2<540**2)) {
+          const d=Math.sqrt(d2);
+          const speed=!dwarf && vacuum ? 410 : 140+90*(1-Math.min(d/s.magnet,1));
+          const shift=Math.min(1,speed*dt/d);
+          m.x+=dx*shift; m.y+=dy*shift;
         } else if (m.stream) {
           m.x=clamp(m.x+m.vx*dt,b.left+5,b.right-5);
         } else {
@@ -1275,7 +1300,7 @@ const MAW = ((catalog, disk, i18n) => {
 
     reward() { return this.bountyDM+this.massReward()+5*this.bossKills+2*Math.floor(this.elapsedSeconds/60); }
   }
-  return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, BEACON_RADIUS, FLEET, VOLATILE, INTAKE_MERGE, xpNeeded, clamp };
+  return { Run, WIDTH, HEIGHT, DURATION, CHAIN, DASH, NOVA, SLAM_RADIUS, BEACON_RADIUS, FLEET, VOLATILE, INTAKE_MERGE, LEECH_DRAIN, xpNeeded, clamp };
 })(typeof module === 'undefined' ? Catalog : require('./catalog.js'),
    typeof module === 'undefined' ? Disk : require('./disk.js'),
    typeof module === 'undefined' ? (typeof I18n !== 'undefined' ? I18n : null) : require('./i18n.js'));

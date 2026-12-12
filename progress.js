@@ -12,20 +12,26 @@ const MAWProgress = (() => {
       }).catch(error => { connection = null; throw error; });
       return connection;
     }
+    async function fallback(work) {
+      // Embedded browsers may allow Web Storage while denying both lock APIs.
+      let entered = false;
+      try {
+        const locks = navigator.locks;
+        if (locks) return await locks.request(name, () => { entered = true; return work(); });
+      } catch (error) {
+        if (entered || (error.name !== 'SecurityError' && error.name !== 'NotAllowedError')) throw error;
+      }
+      return work();
+    }
     return async work => {
-      let db;
-      try { db = await openGate(); } catch {
-        // Some private or embedded contexts only expose Web Locks and Web Storage.
-        let locks;
-        try { locks = navigator.locks; } catch { return; }
-        if (locks) {
-          try { await locks.request(name, () => work()); }
-          catch (error) { if (error.name !== 'SecurityError' && error.name !== 'NotAllowedError') throw error; }
-        }
-        return;
+      let db, tx;
+      try { db = await openGate(); } catch { return fallback(work); }
+      try { tx = db.transaction('gate', 'readwrite'); } catch (error) {
+        if (error.name !== 'InvalidStateError') throw error;
+        connection = null;
+        return fallback(work);
       }
       await new Promise(resolve => {
-        const tx = db.transaction('gate', 'readwrite');
         const store = tx.objectStore('gate'), previous = store.get(name);
         previous.onsuccess = () => {
           const committed = work(previous.result);
@@ -84,7 +90,7 @@ const MAWProgress = (() => {
       }
       return { before: entry.before, after: entry.after };
     }
-    return { current, change, flush };
+    return { current, change, flush, get hasPending() { return pending.length > 0; } };
   }
 
   function purchase(save, id, rank, cost) {

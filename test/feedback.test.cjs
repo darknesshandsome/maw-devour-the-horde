@@ -215,6 +215,17 @@ test('cosmetic budgets adapt to frame pressure and reuse storage while preservin
   assert.equal(enemy.hp, enemy.maxHp - 5);
 });
 
+test('camera follow depends on elapsed time and stays centered in reduced motion', () => {
+  const run = quietRun(), a = makeScene(), b = makeScene();
+  for (let i = 0; i < 6; i++) a.sync(run, 1/60);
+  for (let i = 0; i < 12; i++) b.sync(run, 1/120);
+  assert.ok(a.leadX > 0);
+  assert.ok(Math.abs(a.leadX - b.leadX) < 1e-8);
+  b.setReducedMotion(true);
+  b.sync(run, 1/60);
+  assert.equal(b.leadX, 0);
+});
+
 test('the strongest impact drives one directional hit, with bounded shake and reduced motion', () => {
   const run = quietRun(), scene = makeScene();
   const left = run.spawn('anchor', run.x - 160, run.y);

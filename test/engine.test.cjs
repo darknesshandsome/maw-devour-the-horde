@@ -23,6 +23,25 @@ test('base stats, evaporation, diagonal speed and world bounds',() => {
   assert.ok(g.x<=WIDTH-g.stats().core+.001 && g.y<=HEIGHT-g.stats().core+.001);
 });
 
+test('a wraith emerging inside the core becomes vulnerable before contact can hurt',() => {
+  for (const hz of [20,60,120]) {
+    const g=quietRun(), w=g.spawn('wraith',g.x,g.y), hp=g.hp;
+    w.seed=1.38;
+    const tick=() => g.updateEnemy(w,1/hz,g.stats());
+    tick();
+    assert.equal(w.phased,true);
+    while (w.age<.12) tick();
+    assert.equal(w.phased,false);
+    assert.equal(g.hp,hp);
+    assert.equal(g.invulnerable,0);
+    assert.ok(w.hp<w.maxHp && !w.dead);
+    for (let i=0;i<Math.floor(hz*.14);i++) tick();
+    assert.equal(g.hp,hp);
+    tick(); tick();
+    assert.equal(g.hp,hp-w.damage);
+  }
+});
+
 test('a rock spirals inward and yields full mass on crossing the core',() => {
   const g=quietRun(), rock=g.spawn('asteroid',g.x+63,g.y);
   rock.speed=0;
@@ -236,6 +255,47 @@ test('six consecutive swallows collapse once, clear nearby orbs and repair a whi
   assert.equal(g.hp,70); assert.equal(g.collapse,null); assert.ok(near.hp<near.maxHp && near.x<g.x+110);
   assert.ok(center.hp<center.maxHp); assert.ok(Math.abs(near.impact.angle)<1e-8);
   assert.equal(far.hp,far.maxHp); assert.equal(g.hostile[0].life,0); assert.ok(g.hostile[1].life>0);
+});
+
+test('collapse fires on the charge boundary and burn applies all 12 ticks in three seconds', () => {
+  for (const hz of [20, 30, 49, 60]) {
+    const g=quietRun(), stats=g.stats(), dt=1/hz;
+    g.beginCollapse();
+    for (let n=1; n<Math.ceil(CHAIN.charge*hz); n++) g.updateCollapse(dt,stats);
+    assert.equal(g.collapse.fired,false);
+    g.updateCollapse(dt,stats);
+    assert.equal(g.collapse.fired,true);
+    const enemy=g.spawn('anchor',g.x+80,g.y);
+    g.zones.push({ kind:'burn', x:g.x, y:g.y, dx:1, dy:0, length:300, tick:.25, life:3 });
+    for (let i=0; i<3*hz; i++) disk.step(g,dt,stats);
+    assert.equal(enemy.maxHp-enemy.hp,30);
+    assert.equal(g.zones.length,0);
+  }
+});
+
+test('burn resolves once per tick and cannot damage newly split children in the same tick', () => {
+  const g=quietRun(), splitter=g.spawn('splitter',g.x+80,g.y);
+  splitter.hp=2;
+  g.zones.push({ kind:'burn', x:g.x, y:g.y, dx:1, dy:0, length:300, tick:0, life:3 });
+  disk.step(g,1/60,g.stats());
+  assert.ok(splitter.dead);
+  const children=g.enemies.filter(e => e.type==='swarmer');
+  assert.equal(children.length,3);
+  for (const child of children) assert.equal(child.hp,child.maxHp);
+});
+
+test('all live White Dwarfs pull salvage and the nearest wins overlapping fields', () => {
+  const g=quietRun(), stats=g.stats();
+  const first=g.spawn('dwarf',g.x-330,g.y), second=g.spawn('dwarf',g.x-100,g.y);
+  g.drop(second.x,second.y,4);
+  g.drop(second.x-80,second.y,4);
+  g.pickups(1/60,stats);
+  assert.equal(g.motes.length,1);
+  assert.ok(g.motes[0].x>second.x-80);
+  first.dead=second.dead=true;
+  g.drop(g.x,g.y,4);
+  g.pickups(1/60,stats);
+  assert.equal(g.consumed,4);
 });
 
 test('nova waves leave two opposed safe gaps and cannot damage a player twice',() => {
@@ -570,6 +630,30 @@ test('contact followed by a hostile orb and a Volatile blast accepts one hit for
       assert.equal(run.hostile.length + run.volatileFuses.length, 0, core);
     }
   }
+});
+
+test('a full mote pool keeps fresh salvage at its drop site without teleporting existing loot', () => {
+  const g=quietRun();
+  for (let i=0; i<260; i++) g.drop(g.x+700,g.y,2);
+  g.drop(g.x,g.y,500);
+  g.drop(g.x-300,g.y,60);
+  assert.equal(g.motes.length,260);
+  assert.equal(g.motes.reduce((sum,m) => sum+m.value,0),1080);
+  g.pickups(1/60,g.stats());
+  assert.equal(g.consumed,500);
+  g.x-=300;
+  g.pickups(1/60,g.stats());
+  assert.equal(g.consumed,560);
+  assert.equal(g.motes.reduce((sum,m) => sum+m.value,0),520);
+});
+
+test('a lone small mote stays collectible when a dense cluster can supply the slot', () => {
+  const g=quietRun();
+  g.drop(g.x,g.y,1);
+  for (let i=1; i<260; i++) g.drop(g.x-440,g.y,3);
+  g.drop(g.x+400,g.y,100);
+  g.pickups(1/60,g.stats());
+  assert.equal(g.consumed,1);
 });
 
 test('salvage respects the mote cap even when a large drop fills the last slot', () => {

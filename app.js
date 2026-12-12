@@ -6,6 +6,7 @@
   const hpBlock = el('hp-block'), hpLabel = el('hp-label'), hpTrailEl = el('hp-trail');
   const chainEl = el('chain'), chainCells = el('chain-cells'), blinkAction = el('blink-action');
   const toast = el('onboarding-toast'), toastText = el('onboarding-text'), toastDismiss = el('onboarding-dismiss');
+  const saveWarning = el('save-warning'), saveRetry = el('save-retry');
   const banner = el('banner'), bannerTitle = el('banner-title'), bannerSub = el('banner-sub');
   const milestones = document.querySelectorAll('.flight-track .milestone');
   const keys = new Set(), motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -92,6 +93,7 @@
       onboarding = MAWUI.mergeOnboarding(readStored(onboardingKey), onboarding);
       pendingOnboarding = !writeStored(onboardingKey, onboarding);
     }
+    saveWarning.hidden = !progress.hasPending && !pendingOnboarding && !Object.keys(pendingSettings).length;
   }
 
   function flushPendingSaves(update) {
@@ -552,6 +554,18 @@
   }
 
   el('settings-open').addEventListener('click', () => { audio.ui('open'); settingsPanel(); });
+  saveRetry.addEventListener('click', async () => {
+    saveRetry.disabled = true;
+    try {
+      await flushPendingSaves();
+      refreshProgress();
+      if (!run) menuState();
+      if (dialog.open && dialog.dataset.kind === 'archive') archive();
+      if (dialog.open && dialog.dataset.kind === 'result') resultPanel();
+    } finally {
+      saveRetry.disabled = false;
+    }
+  });
 
   function archive() {
     refreshProgress();
@@ -764,6 +778,7 @@
       banner.hidden = !alert;
       if (alert) {
         banner.classList.toggle('dwarf', alert.boss === 'dwarf');
+        banner.classList.toggle('is-boss', Boolean(alert.boss));
         banner.classList.toggle('is-warning', Boolean(alert.warning));
         setText(bannerTitle, alert.title);
         setText(bannerSub, alert.sub);
@@ -845,7 +860,11 @@
 
     // Timed buffs from anomalies and core actives.
     const buffs = run.activeBuff();
-    const markup = buffs.map(b =>
+    let attached = 0;
+    for (const e of run.enemies) if (e.attached && !e.dead) attached++;
+    const drain = attached ? '<span class="buff-pill drain">' +
+      tr('hudLeech', { n: attached, loss: attached * MAW.LEECH_DRAIN }) + '</span>' : '';
+    const markup = drain + buffs.map(b =>
       '<span class="buff-pill" style="--buff-color:' + b.color + '">' + b.name + ' <b>' + tr('hudSeconds', { n: Math.ceil(b.rem) }) + '</b></span>'
     ).join('');
     if (markup !== buffMarkup) {
@@ -1150,9 +1169,12 @@
     const realDt = Math.min(.10, frameMs / 1000);
     lastStamp = stamp;
 
-    if (hitstop > 0) {
-      hitstop = Math.max(0, hitstop - realDt);
-      scene.stepFx(realDt * .38, run.collapse);
+    const frozen = Math.min(hitstop, realDt);
+    if (frozen > 0) {
+      hitstop -= frozen;
+      scene.stepFx(frozen * .38, run.collapse);
+    }
+    if (frozen && frozen === realDt) {
       stepDamageTrails(realDt, findBoss());
       scene.draw(run, stick, shakeEnabled());
       scene.sampleFrame(performance.now() - startWork, frameMs);
@@ -1160,7 +1182,7 @@
       return;
     }
 
-    accum += realDt;
+    accum += realDt - frozen;
     const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + (stick?.mx || 0);
     const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + (stick?.my || 0);
 
@@ -1169,7 +1191,7 @@
       accum -= fixed;
     }
 
-    const feedback = scene.sync(run, realDt);
+    const feedback = scene.sync(run, realDt - frozen);
     playRunSounds();
     if (feedback.hits > 0) audio.sfx('hit', { dmg: feedback.maxDmg, pan: feedback.pan });
     if (feedback.kills > 0 && !feedback.bossKill) audio.sfx('kill', { elite: feedback.eliteKill });
@@ -1428,8 +1450,10 @@
   field.addEventListener('pointermove', event => {
     if (!stick || stick.id !== event.pointerId) return;
     const dx = event.clientX - stick.x, dy = event.clientY - stick.y;
-    const distance = Math.hypot(dx, dy), scale = Math.max(stick.radius, distance);
-    stick.mx = dx / scale; stick.my = dy / scale;
+    const distance = Math.hypot(dx, dy), deadZone = 4;
+    if (distance <= deadZone) { stick.mx = 0; stick.my = 0; return; }
+    const strength = Math.min(1, (distance - deadZone) / (stick.radius - deadZone));
+    stick.mx = dx / distance * strength; stick.my = dy / distance * strength;
     if (distance > stick.radius) {
       stick.x = event.clientX - stick.mx * stick.radius;
       stick.y = event.clientY - stick.my * stick.radius;

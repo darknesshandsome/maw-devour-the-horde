@@ -364,7 +364,7 @@ const AudioKit = (() => {
       this.mode = mode;
       if (mode !== 'muffled') this.lastActiveMode = mode;
       this.intensity = clamp(intensity, 0, 1);
-      if (meta) this.meta = { ...this.meta, ...meta };
+      if (meta) Object.assign(this.meta, meta);
       // Snap to downbeat 0 on fresh Combat / Boss entries, but resume seamlessly out of Pause/Draft.
       if (mode !== 'muffled' && prevActive !== mode) {
         this.stepIndex = 0;
@@ -1096,7 +1096,7 @@ const AudioKit = (() => {
 
     sfx(id, meta = {}) {
       if (id === 'impact') this.triggerCollapseDrop();
-      if (!this.ac || this.sfxMuted) return;
+      if (!this.ac || this.sfxMuted || !this.sfxVolume) return;
       const now = this.ac.currentTime;
       const allow = (key, gap) => {
         if (now - (this.lastSfx[key] ?? -1) < gap) return false;
@@ -1167,6 +1167,13 @@ const AudioKit = (() => {
         this.tone(180, 920, 0.1, 0.13, 'sine');
         this.tone(940, 190, 0.17, 0.13, 'triangle', 0.07);
         this.noiseBurst(0.11, 0.1, 'highpass', 2200, 1.2);
+        return;
+      }
+
+      if (id === 'leech') {
+        if (!allow('leech', .85)) return;
+        this.tone(440, 220, .14, .11, 'triangle');
+        this.tone(329.63, 146.83, .19, .095, 'sine', .09);
         return;
       }
 

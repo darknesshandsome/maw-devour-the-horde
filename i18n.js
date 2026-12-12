@@ -76,6 +76,7 @@ const I18n = (() => {
       hudMassDown: '↓ −{n}/秒',
       hudMassSteady: '→ 0/秒',
       hudEvaporation: '蒸发 −{n}/秒',
+      hudLeech: '寄生 ×{n} · −{loss}/秒',
       hudNext: '下一事件 · {name}',
       hudReady: '就绪',
       hudSeconds: '{n} 秒',
@@ -316,6 +317,8 @@ const I18n = (() => {
       rewardBounty: '悬赏 +{n}',
       rewardHeld: '当前持有 {n} DM',
       btnRetry: '再次吞噬',
+      savePending: '有更改尚未保存，关闭或刷新页面可能丢失进度。',
+      saveRetry: '重试保存',
       btnArchiveReady: '奇点档案 · 可强化',
 
       aboutTitle: '关于试玩版',
@@ -497,6 +500,7 @@ const I18n = (() => {
       hudMassDown: '↓ −{n}/s',
       hudMassSteady: '→ 0/s',
       hudEvaporation: 'Evap −{n}/s',
+      hudLeech: 'LEECH ×{n} · −{loss}/s',
       hudNext: 'Next · {name}',
       hudReady: 'Ready',
       hudSeconds: '{n}s',
@@ -737,6 +741,8 @@ const I18n = (() => {
       rewardBounty: 'Bounty +{n}',
       rewardHeld: 'Bank {n} DM',
       btnRetry: 'RUN AGAIN',
+      savePending: 'Some changes are unsaved. Closing or reloading this page may lose progress.',
+      saveRetry: 'Retry save',
       btnArchiveReady: 'ARCHIVE · READY',
 
       aboutTitle: 'ABOUT THIS DEMO',

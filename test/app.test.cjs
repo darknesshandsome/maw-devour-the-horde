@@ -447,6 +447,30 @@ test('repeated settlement banks one reward and the rounded elapsed time', async 
   assert.equal(app.$('#dialog tbody tr').children[1].textContent.trim(), '01:00 New best');
 });
 
+test('failed settlement offers a save retry that cannot double credit rewards', async () => {
+  const app = makeApp(stored(saveKey, { dm: 20, bestTime: 9, lang: 'en' }));
+  app.tap('#start');
+  app.run.time = 65;
+  app.run.feed(200);
+  app.failWrites(true);
+  app.tap('#pause'); app.action('quit');
+  await finishSaves();
+  const warning = app.$('#save-warning');
+  assert.equal(warning.hidden, false);
+  assert.equal(app.save(saveKey).dm, 20);
+  app.tap('#save-retry');
+  await finishSaves();
+  assert.equal(warning.hidden, false);
+  app.failWrites(false);
+  app.tap('#save-retry');
+  await finishSaves();
+  assert.equal(warning.hidden, true);
+  assert.equal(app.save(saveKey).dm, 24);
+  app.key('KeyM');
+  await finishSaves();
+  assert.equal(app.save(saveKey).dm, 24);
+});
+
 test('failed saves rebase rewards, records and purchases over newer data from another tab', async () => {
   const shared = stored(saveKey, { dm: 100, bestTime: 5, bestLevel: 1, lang: 'en' });
   const first = makeApp(shared), second = makeApp(shared);
@@ -743,6 +767,76 @@ test('first flight follows live controls and chain rules, and records each hint 
   const reloaded = makeApp(shared, { coarse: true });
   reloaded.tap('#start');
   assert.equal(reloaded.$('#onboarding-toast').hidden, true);
+});
+
+test('a 55 ms collapse stop leaves the rest of a slow frame playable', () => {
+  const app = makeApp();
+  app.tap('#start');
+  quiet(app.run);
+  app.frame(0);
+  app.run.beginCollapse();
+  app.run.collapse.age = .44;
+  app.frame(20);
+  assert.equal(app.run.collapse.fired, true);
+  app.frame(120);
+  assert.equal(app.run.time, 3 / 60);
+});
+
+test('tiny touch jitter keeps position and the last aim while larger drags reach full speed', () => {
+  const app = makeApp(stored(saveKey, { core: 'wormhole', bestTime: 12 }), { coarse: true });
+  app.tap('#start');
+  quiet(app.run);
+  const field = app.$('#field'), { x, y } = app.run;
+  const touch = { pointerType: 'touch', pointerId: 1, clientX: 90, clientY: 90 };
+  emit(field, 'pointerdown', touch);
+  emit(field, 'pointermove', { ...touch, clientY: 92 });
+  app.frame(0);
+  app.frame(40);
+  assert.equal(app.run.y, y);
+  emit(app.$('#blink-action'), 'pointerdown', { pointerType: 'touch', pointerId: 2 });
+  assert.equal(app.run.x, x + 120);
+  emit(field, 'pointermove', { ...touch, clientY: 55 });
+  app.frame(60);
+  assert.ok(app.run.y < y - 2);
+  emit(field, 'pointercancel', touch);
+  const released = app.run.y;
+  app.frame(100);
+  assert.equal(app.run.y, released);
+});
+
+test('pausing freezes camera lead and low quality reduces only the field backing resolution', () => {
+  const app = makeApp();
+  app.tap('#start');
+  quiet(app.run);
+  app.frame(0); app.frame(50);
+  app.tap('#pause');
+  const lead = app.scene.leadX, field = app.$('#field');
+  const scale = app.scene.scale, sky = app.scene.backplate;
+  emit(app.window, 'resize');
+  emit(app.window, 'resize');
+  assert.equal(app.scene.leadX, lead);
+  app.scene.setPresentation('low', true);
+  emit(app.window, 'resize');
+  assert.deepEqual([field.width, field.height], [1024, 768]);
+  app.scene.setPresentation('high', true);
+  emit(app.window, 'resize');
+  assert.deepEqual([field.width, field.height], [2048, 1536]);
+  assert.equal(app.scene.scale, scale);
+  assert.equal(app.scene.backplate, sky);
+});
+
+test('attached leeches show live drain separately from evaporation and disappear on release', () => {
+  const app = makeApp(stored(saveKey, { lang: 'en', bestTime: 12 }));
+  app.tap('#start');
+  const run = app.run;
+  quiet(run);
+  const a = run.spawn('leech', run.x + 20, run.y);
+  const b = run.spawn('leech', run.x - 20, run.y);
+  app.frame(0); app.frame(75);
+  assert.match(app.$('#buff-strip').innerHTML, /2.*−4\/s/);
+  run.kill(a, false); run.kill(b, false);
+  app.frame(150);
+  assert.doesNotMatch(app.$('#buff-strip').innerHTML, /leech/i);
 });
 
 test('a second touch casts along the stick and tab hiding pauses without catching up the run clock', () => {

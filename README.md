@@ -6,9 +6,9 @@
 
 Choose one of eight stellar cores and pilot a black hole. Pull asteroids and enemy ships into orbit and swallow them. As you gain mass, your core grows and your movement slows. Hold out for ten minutes in **Survival**, face two bosses in three minutes in **Rift Blitz**, or beat your personal best in **Endless**.
 
-> **当前是试玩版（Demo v0.6.1），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
+> **当前是试玩版（Demo v0.6.2），还在开发中。** 核心循环已经可以完整游玩，但内容量、数值、界面和音画都不是最终样子，后续版本会继续调整。在游戏主界面点右下角的版本号可以看到试玩说明，欢迎到 itch.io 页面留言反馈。
 >
-> **Demo v0.6.1 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
+> **Demo v0.6.2 is a work in progress.** You can play a full run now. The content, balance, interface, art, and audio will continue to change. Select the version number in the lower-right corner of the main menu for demo details. Feedback is welcome on itch.io.
 
 试玩版已在 itch.io 上线，点击 **Run game** 即可在浏览器里免费游玩。
 
@@ -33,6 +33,8 @@ Click **Run game** on itch.io to play for free in your browser. Select **EN** or
 | 静音 | M | 右上角音乐或音效按钮 |
 
 首局会出现可关闭的玩法提示。主菜单和暂停页都可以打开「玩法说明」和「设置」。设置可调效果画质、屏幕震动、伤害数字、音乐与音效音量。
+
+如果高分屏上后期战斗掉帧，可以选「自动」或「低」画质。战场会降低渲染分辨率，界面文字仍保持原有清晰度。若出现未保存提示，请保留当前页面，恢复浏览器存储后点击「重试保存」。
 
 ![实机战斗，星核在舰队夹击中迎战后期星潮 / Late-game combat with enemy fleets closing in on the core from both sides](./assets/gameplay.webp)
 
@@ -162,6 +164,8 @@ Choose a core and a flight mode, then select **Launch Run**. The dashed circle m
 | Mute | M | Tap Music or SFX at the top right |
 
 Dismissible hints appear during your first run. Open **How to Play** or **Settings** from the main menu or pause. Settings include effects quality, screen shake, damage numbers, and separate music and sound effects volume.
+
+If late waves slow down on a high-density screen, try **Auto** or **Low** quality. The battlefield can render at a lower resolution while UI text stays sharp. If an unsaved changes warning appears, keep the tab open and select **Retry save** once browser storage is available.
 
 [Screenshot of a late-game pincer attack](./assets/gameplay.webp)
 

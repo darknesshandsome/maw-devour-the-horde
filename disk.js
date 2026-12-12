@@ -1,5 +1,7 @@
 const Disk = ((catalog) => {
   const tau = Math.PI * 2;
+  // Ignore floating-point residue after repeated fixed-step countdowns.
+  const timeEpsilon = 1e-9;
   const viable = e => !e.dead && !e.phased;
   const syn = (run, id) => Boolean(run.hasSynergy?.(id));
   const sparkCount = [1,1,2,2,3], shardCount = [3,4,5,6,6,12], novaCount = [8,10,11,12,14,20], arcCount = [3,3,4,5,6,10];
@@ -238,11 +240,16 @@ const Disk = ((catalog) => {
     for (const z of run.zones) {
       if (z.life <= 0) continue;
       z.life -= dt;
+      if (z.life < timeEpsilon) z.life = 0;
       if (z.kind === 'burn') {
         z.tick -= dt;
-        if (z.tick <= 0) {
+        if (z.tick <= timeEpsilon) {
           z.tick += .25;
-          for (const e of run.enemies) if (viable(e) && beamHits(e,z.x,z.y,z.dx,z.dy,z.length)) run.hit(e,2.5,false,Math.atan2(z.dy,z.dx));
+          const count=run.enemies.length, angle=Math.atan2(z.dy,z.dx);
+          for (let i=0; i<count; i++) {
+            const e=run.enemies[i];
+            if (viable(e) && beamHits(e,z.x,z.y,z.dx,z.dy,z.length)) run.hit(e,2.5,false,angle);
+          }
         }
       } else if (z.kind === 'mine') {
         if (z.life <= 0) continue;
