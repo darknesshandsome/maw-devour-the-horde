@@ -4,6 +4,54 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 0.9.0 · 星图试玩版 · 2026-12-13
+
+### 局内选路与专长
+
+- 第 7 级在局内选择雷暴、潮汐或掠星，重骰会换掉三系异变，保留按键顺序。下一手普通升级提供同系武器。第 14、24 级仍可拿其他系异变。
+- 技能树改为可点选的星图。选路牌展示三系插画、点数变化和实际修复量。点开节点可查看已有配件、所缺条件和本手能点亮它的牌。重骰保留查看位置。
+- 武器、被动和异变各加 1 点，3 点解锁被动，5 点增加攻击。首次集齐 5 点和同系异变可修复约 18% 最大完整度，并让猎手扇形弹伤害减半。首条同时拥有 8 点与同系异变的路线觉醒。全拿按卡片顺序结算并预告觉醒路线。
+- 奇点档案保留专长等级，每局第 7 级自动启用所选路线的专长。最高等级达到 7 级后首条免费，其余每条 40 DM，同系武器保底延长至两手。达到 14、24 级后可分别花 180、450 DM 购买选路时额外 1 点和同系觉醒伤害提高 25% 的升级。旧纪录和已购专长保留。
+- 第 7、14、24 级各用一次普通选卡换取星核异变。六种异变可组合成 20 套三件构筑，重骰优先给出上一手没有的候选。暂停和结算页面都能查看本局选择。
+- 首次武器进化前，8 级起的偶数级普通选卡会把已装备的最高等级武器放在首位，标记「专精」或「进化 + 解锁星爆」。重骰和异变不受影响。
+- 首次进化送一发星爆，下次成功发动主动技时清除半径 400 内的普通敌弹并造成 105 点基础伤害。之后每击破或吞噬 160 艘敌舰充满一次。技能按钮显示进度，结算页记录释放次数。减少动态效果时只显示范围圈。
+- 普通重骰可以预告能激活共鸣的装备，优先补齐两组共鸣。标出的装备一定出现在下一手卡中。无尽深渊 10:00 后，应急进食额外延长 8 秒超频，只剩这一个选项时自动领取。
+- 连续攒够 3 次普通升级时，可以用 T 键或「全拿」按钮一次选下当前 3 张牌。重骰后拿到的是新牌，星核异变仍须单独选择。
+
+### 航程、狂潮与星门
+
+- 三条航程都可开启狂潮。常规刷怪速率提高 35%，第 4 潮起附近敌舰目标数提高 25%，增援间隔缩短 20%。普通敌舰耐久增加 25%，首领增加 50%，碎岩和运输舰保持原样。
+- 狂潮的首艘精英在 01:00 出现，裂隙速攻为 00:18。每艘额外奖励 2 DM。击破后有 1 秒预警，随后沿八条红线发射敌弹，吞噬能阻止反击。狂潮纪录独立，暗物质与普通航程共用。
+- 三条航程各有围猎节奏。标准生存在第 6 至 140 秒安排 8 组侧翼猎手，裂隙速攻第 5 至 47 秒有 11 组，无尽深渊第 6 至 152 秒有 16 组。普通每组 2 艘，狂潮 3 艘，首轮开火间隔 0.54 秒。夹击编队也有猎手。粉色三线锁定预判方向后可以变向躲避，扇形弹每发扣约 18% 最大完整度。开局侧翼冲锋舰同样会提前瞄准。
+- 标准生存和无尽深渊在前 146 秒安排 6 次夹击和 11 对冲锋舰，裂隙速攻在前 42 秒安排 4 次夹击和 3 对冲锋舰。第一次夹击在第 9 秒出现，速攻为第 7 秒。两条红线提前 1.35 秒锁定。后续夹击收窄角度，第二对起两舰的冲锋准备时间相差 0.9 秒。
+- 标准生存和无尽深渊在 00:45 至 03:00 之间从 4 级开始补入侦察舰。每 2.4 秒最多 7 艘，附近 320 单位内已有 12 艘或前方有 8 艘就停止补充。从 7 级起，完整度高于一半时改为每秒最多 4 艘，附近达到 8 艘就停。这项增援不影响裂隙速攻，也不会改变首领登场时间。
+- 第 4 至第 10 潮清场够快时，每次增援会从侧翼额外补入最多 3、7、12、16、20、24、28 艘轻型僚机。每艘携带 1 点质量，受附近敌舰数量和全场上限约束。
+- 星门接力要求在 12 秒内依次穿过三道金色星门，奖励 1 次重骰和 5 秒 2.4 倍超频。标准生存与无尽深渊从 00:22 开始，裂隙速攻从 00:15 开始。无尽深渊在 11:26 后每隔 105 秒再出现一组，避开悬赏与异常信标。
+
+### 实战与预警
+
+- 可索敌的攻击优先选择敌舰，正在冲锋、蓄力冲锋或准备开火的敌人优先级提高。追踪弹失去目标时会在剩余射程内重新锁定。原本优先锁定首领和精英的技能保留该偏好。
+- 脉冲星双束沿途截弹，并提供 0.65 秒无敌。磁星过载会清除 155 范围内的普通敌弹，让 310 范围内的射手至少 1.5 秒后才能再次开火。中子星星震半径由 180 提高至 210，清弹并吸引微粒 1.25 秒，直接击毁至少 4 艘敌舰修复 6 点。
+- 远程舰开火前有 0.45 秒的粉红光圈提示。离开射程会打断蓄力，重新接近时不会立即开火。
+- 近处的幽影会在现形前 0.55 秒亮起紫圈和叹号。远程舰、幽影、寄生者和爆裂体的预警显示在星爆与友方火力上方。修复幽影在碰撞边缘现形时可能立即扣血的问题，现形后一律留出 0.15 秒反应时间。幽影造成的致命撞击有单独的躲避提示。
+- 脉冲星的虚线标出双束的实际射程。虫洞用菱形预告折跃落点，靠墙时按边界修正，完全受阻时显示叉号。提前按下技能键时，提示保留已锁定的方向。
+- 修复已在超频时使用双子星技能或拾取超频信标会损失部分时长的问题。现在所有来源的超频时间都会累加，倍率保持 2.4 倍。
+- 夹击时，红色准星跟随核心的实际大小和炮火位置。两道都躲开可延长 2 秒超频，挡伤不算闪避。修正了炮火刚发射时可能误伤发射点后方的问题。
+- 裂隙速攻首领首次弹幕从登场后 5 秒提前至 3.6 秒，仍有 1.2 秒蓄力预警。蓄力时登场横幅让位给夹击等警报。白矮星蓄力和冲击波扩散时，相向的青色箭头标出两处安全缺口。
+- 弹体按飞行路径依次判定命中，穿透弹先打中近处的目标。冲锋和白矮星冲击波的末段与预警范围对齐。幽影生成时立即遵循相位规则。
+- 磁暴过载和质量虹吸能吸引远处的微粒。白洞贴墙释放排斥时也能甩开寄生者。奇点潮汐的说明修正为 1.2 秒内造成 2.1 倍绞碎伤害。坍缩耀斑、磁牵雷网和轨道轰炸矩阵的说明也已对齐实际效果。
+
+### 界面、操作与存档
+
+- 主菜单为八种星核换上独立的技能图标，突出当前星核、属性、航程和狂潮开关。升级时可展开星图，收起后仍能对照三条路线的进度选牌。
+- 支持主键盘和小键盘选卡，修复部分浏览器中空格、P、R 等快捷键失效或重复触发的问题。按住方向键选卡后可接着移动，松键或切出窗口即清除输入。
+- 选卡显示武器实际弹数、目标上限、半径、布雷上限或基础射速。连续选卡和重骰直接显示新牌。核心上方的冷却进度随核心变大而外移。暂停时同步剩余冷却、清除预按，并显示技能说明。无尽深渊满 10 分钟后，进度条改为追踪下一次事件。
+- 结算页把重试、复制战报和奇点档案移到奖励下方。结算弹窗获得焦点时可按回车沿用星核、航程和难度再来一局。
+- 失败结算标明致命一击并给出躲法，区分撞击、冲锋、普通敌弹、反射弹、精英反击、舰队夹击、陨石、爆裂体自爆和两种首领弹幕。
+- 密集吞噬时优先保留技能和升级提示音，连吞音高跟随这一帧的最高连击。恢复游戏时保留已排好的节拍。连续按两次 M 会恢复此前的音乐和音效开关。
+- 优化密集战斗判定和屏幕外绘制。菜单星空限为每秒 30 帧，打开弹窗后暂停重绘。WebGL 编译期间和失效时改用 Canvas 2D，缩小闲置画布。
+- 修复部分浏览器存档等待不结束的问题。其他标签页消费暗物质后，已打开的档案会同步余额和等级，并保留滚动位置。用键盘购买后，若还能继续购买，焦点会留在当前强化上。
+
 ## 0.8.0 · WebGL 试玩版 · 2026-12-12
 
 - WebGL 2 首次加入公开试玩版。星光绕星核弯曲，吸积盘随连吞升温，坍缩波纹掠过星空，敌舰和预警位置保持不变。可在设置中切换渲染器，在暂停页查看当前模式。WebGL 2 不可用时会自动切回 Canvas 2D。
@@ -166,6 +214,54 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 0.9.0 · Constellation demo · December 13, 2026
+
+#### Paths and training
+
+- Choose Storm, Tide or Drift at level 7 during the run. Reroll to swap all three mutations while keeping each path on the same key. Your next regular draft offers a matching weapon. You can still take other paths’ mutations at levels 14 and 24.
+- Explore nine nodes on an interactive star map. Illustrated path cards preview point gains and actual hull repair. Inspect any node to check owned parts, unmet requirements and which cards unlock it now. Rerolls preserve your place on the map.
+- Each weapon, passive or mutation adds one point. Unlock a passive at 3 points and an attack at 5. The first path with 5 points and a matching mutation restores about 18% of max hull once and halves hunter fan damage. Only the first path with 8 points and a matching mutation awakens. Take all resolves in card order and previews the awakening.
+- The Archive keeps training ranks. Your level 7 choice activates the matching training for this run. Reach level 7 to claim the first path free. Others cost 40 DM each. Rank I extends matching weapon offers to two regular drafts. At level 14, spend 180 DM to gain an extra point when choosing that path. At level 24, spend 450 DM for 25% more damage from its awakened skill. Existing records and purchased ranks carry over.
+- At levels 7, 14 and 24, a core mutation replaces the regular draft. Mix three of six mutations for 20 possible builds. Rerolls favor fresh options. Review your picks in the pause and results screens.
+- From level 8 until your first weapon evolution, regular even-level drafts offer your highest-level equipped weapon first. Look for Focus or Evolve + Starburst. Rerolls and mutation drafts are unchanged.
+- Your first evolution grants a full Starburst. Your next successful skill cast clears ordinary enemy bullets and deals 105 base damage within 400 units. Destroy or devour 160 ships to recharge. The skill button shows your charge and the results screen counts blasts. Reduced motion keeps only the outer ring.
+- A regular reroll can preview a guaranteed item that activates a resonance. Items that unlock two pairs take priority. From 10:00 in Endless, Emergency Feed adds 8 seconds of Overdrive. A lone feed is collected automatically.
+- Press T or tap Take all to spend three consecutive regular picks on the three cards on screen. Rerolling first gives you the new hand. Core mutations still require a separate choice.
+
+#### Routes, Overrun and gates
+
+- All three routes now offer Overrun. Regular spawns increase by 35%. From wave 4, the nearby fleet target rises by 25% and reinforcement intervals shrink by 20%. Ordinary ships have 25% more health and bosses have 50% more. Asteroids and couriers keep their usual health.
+- In Overrun, the first elite arrives at 01:00 or 00:18 in Rift Blitz. Each elite grants 2 extra DM. A destroyed elite warns for 1 second before firing along eight red lines. Devour it to prevent the volley. Overrun keeps separate records and shares your Dark Matter.
+- Hunter squads now flank you 8 times from 6–140s in Survival, 11 times from 5–47s in Rift Blitz and 16 times from 6–152s in Endless. Two gunners arrive per squad, or three in Overrun, with opening shots staggered by 0.54s. Pincers also bring hunters. Change direction after the three pink lines lock. A fan shot costs about 18% of max hull. Early flanking Chargers also lead your movement.
+- Survival and Endless now open with 6 pincers and 11 pairs of Chargers over 146 seconds. Rift Blitz sends 4 pincers and 3 pairs over 42 seconds. The first pincer arrives at 9 seconds, or 7 in Rift Blitz. Both red lanes lock 1.35 seconds before firing. Later pincers use a tighter angle. From the second pair on, the two Chargers start winding up 0.9 seconds apart.
+- From 0:45 to 3:00 in Survival and Endless, level 4 pilots can meet up to 7 scouts every 2.4s, capped at 12 ships within 320 units or 8 ahead. At level 7 and above with more than half hull, smaller patrols arrive more often, up to 4 per second and 8 ships nearby. These patrols do not affect Rift Blitz or boss arrival times.
+- Fast clears in waves 4 through 10 draw an extra wing from the flank. Its cap rises through 3, 7, 12, 16, 20, 24 and 28 light ships per formation. Each carries 1 mass. Local crowding and the total ship limit both restrict reinforcements.
+- Gate Relay offers a reroll and 5 seconds of 2.4× Overdrive for crossing three gold gates in order within 12 seconds. The first relay starts at 00:22 in Survival and Endless, or 00:15 in Rift Blitz. In Endless, relays repeat every 105 seconds from 11:26, between bounties and anomaly beacons.
+
+#### Combat and warnings
+
+- Targeted attacks favor ships over rocks, giving priority to enemies preparing to fire or charge and those already dashing. Homing shards look for a new target within their remaining range when they lose a lock. Boss and elite priority still takes precedence where applicable.
+- Pulsar intercepts shots along both beams and gains 0.65s of immunity. Magnetar clears shots within 155 units and delays gunners within 310 units for at least 1.5s. Neutron Star’s quake radius increased from 180 to 210. It clears nearby shots, attracts motes for 1.25s and repairs 6 hull for at least 4 direct ship kills.
+- A pink ring gives 0.45 seconds of warning before a ranged ship fires. Leaving its range resets the warning so it cannot fire immediately when you return.
+- Nearby Wraiths show a purple ring and an exclamation mark 0.55 seconds before reappearing. Wraith, gunner, Leech and Volatile warnings stay above Starburst and friendly fire. Wraiths now give you 0.15 seconds to react after reappearing, even if they cross the edge of your core on that same frame. A fatal Wraith hit has its own dodge tip.
+- Pulsar’s dashed lines show the reach of both beams. Wormhole marks the landing point with a diamond, adjusts it near walls and shows an X when blocked. Both previews follow a queued cast’s direction.
+- Casting Binary’s skill or collecting an Overdrive beacon now grants its full duration even during Overdrive. All sources extend the timer and keep the multiplier at 2.4×.
+- A red sight tracks your core’s actual size and the incoming pincer shots. Dodge both for 2 seconds of Overdrive. Blocking a hit does not count. Shots can no longer hit behind the emitter at launch.
+- Rift Blitz bosses fire their first barrage 3.6 seconds after arrival, down from 5 seconds. The 1.2-second warning stays intact. The entrance banner clears when the attack starts charging so other warnings can appear. Cyan arrows mark both safe gaps as the White Dwarf charges and its shockwave expands.
+- Shots check the whole flight path and pierce targets in contact order. Dashes and White Dwarf shockwaves stop at their indicated reach. Wraiths respect their phase from the instant they spawn.
+- Flux Overload and Siphon attract distant motes. White Hole can shake off leeches against a wall. Tidal Surge now correctly describes its 2.1× shred multiplier for 1.2 seconds. The descriptions for Super Collapse, Gravity Minefield and Orbital Matrix now match their effects.
+
+#### Interface, controls and saves
+
+- Each of the eight cores has a distinct skill icon. The main menu highlights the selected core, its stats, the route and the Overrun switch. Collapse the star map during a draft to compare all three paths above your cards.
+- Draft with the number row or keypad. Space, P and R work on more keyboards and ignore held-key repeats. Hold a direction through a draft to keep moving afterward. Releasing the key or leaving the window clears movement.
+- Weapon cards show shot counts, target limits, radius, mine capacity or base fire rate. Chained drafts and rerolls reveal cards immediately. The cooldown arc moves outward as the core grows. Pausing clears queued casts and shows the skill description and remaining cooldown. After ten minutes of Endless, the progress bar tracks the next event.
+- Retry, Copy summary and Archive now sit below the rewards. Press Enter with the results dialog focused to play the same core, route and difficulty again.
+- A defeat now shows the final hit and a tip for avoiding it. The game distinguishes collisions, charges, normal shots, reflections, elite volleys, pincers, meteors, Volatile blasts and both boss barrages.
+- Dense swarms leave room for skill and level cues. The highest chain in each frame sets the swallow pitch. Resuming preserves queued beats. Pressing M twice restores the previous mix.
+- Reduced work for dense combat and offscreen effects. Menu stars redraw at up to 30 fps and stop behind dialogs. Canvas 2D keeps the game running while WebGL loads or recovers, with a smaller idle surface.
+- Fixed stalled saves in some browsers. The Archive updates balances and ranks after purchases in another tab and preserves the scroll position. Keyboard focus stays on the upgrade after purchase if another rank is affordable.
 
 ### 0.8.0 · WebGL demo · December 12, 2026
 

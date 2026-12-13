@@ -1,8 +1,8 @@
 # 美术生成提示词 / Art generation prompts
 
-游戏里的六张美术素材由 ImageGen 生成。这里保存了提示词和新增图集的制作说明。
+游戏里的七张美术素材由 ImageGen 生成。这里保存了提示词和图集的制作说明。
 
-ImageGen generated the six art assets. This archive includes the original prompts and production notes for the second fleet sheet.
+ImageGen generated the seven art assets. This archive includes the original prompts and production notes for the sprite sheets.
 
 **事件视界 / Event Horizon**
 
@@ -31,3 +31,21 @@ ImageGen generated the six art assets. This archive includes the original prompt
 **八星核立绘 / Eight core portraits**
 
 > Stylized-concept roster atlas for MAW, a cosmic survival game. Genuine transparent RGBA background. Exactly EIGHT distinct selectable stellar entities in a uniform FOUR column by TWO row landscape grid, each centered well inside its cell with empty transparent margins. Individual jewel-like astrophotographic game portraits, dynamic accretion light, deep colored shadow cores, hard luminous edges and a highly distinctive silhouette readable at icon size. Top row left to right: 1 amber-black singularity with a wide thin horizontal gold accretion disk, 2 brilliant cyan pulsar with two vertical blue jets, 3 violet quasar with a tilted lavender disk and purple jet, 4 turquoise wormhole portal, hollow dark ring with a twisted teal Einstein ring. Bottom row left to right: 5 emerald magnetar with sweeping paired magnetic loops, 6 binary system of two equally prominent small stars, copper and cool blue orbiting each other with luminous intertwined trails, 7 white hole exploding outward as warm ivory plasma from a brilliant white center, 8 dense red-orange neutron star with a dark iron crust, incandescent fault lines and a bright red rim. All objects are stellar phenomena, not spaceships or characters with faces. No stars outside the objects, no fixed frames, no text or symbols, no UI or labels, no backdrop, no floor. Consistent cinematic lighting, nuanced material detail, space around every portrait for a clean sprite extraction.
+
+**三系星图 / Skill path atlas**
+
+[三系插画 / Path illustrations](../assets/path-atlas.webp) · 720 × 720 WebP
+
+> Use case: stylized-concept
+>
+> Asset type: a SINGLE square Web game texture atlas painted edge to edge. This one square canvas contains three seamlessly stacked 3:1 panoramic bands of exactly equal height. The top band occupies the top third, the middle band the middle third and the bottom band the bottom third. Exact horizontal cuts. Absolutely no frames, no margins, no gutters, no separator lines. The game engine uses background position to show one band at a time.
+>
+> Art direction: Gorgeous original dark, dramatic, painterly sci-fi game key art set in deep outer space. Collectible ability art with a strong graphic silhouette, very crisp, dynamically lit, bold and legible when reduced to 280 pixels across. Velvet midnight indigo and near-black shadows with brilliant glimmering rim light, energized space dust, a scattering of jagged asteroid silhouettes in parallax. Cinematic, polished, tangible fantasy astrophysics. No world horizon. Let each band have its own unmistakable color, energy and composition. The main luminous subject must be clearly centered in BOTH dimensions of each strip, surrounded by plenty of near-black space toward the far ends of the banner. Do not place the main subject near a horizontal cut.
+>
+> Top third STORM: an electric cyan-blue crackling spherical storm star, a tiny dark cobalt core caught in an explosive corona with several thick, angular, branching cyan and white lightning forks streaming horizontally to left and right, illuminating levitating shattered rocks in a deep cobalt nebula. Explosive chaotic zigzags. No rings.
+>
+> Middle third TIDE: a gigantic spiraling emerald-and-seafoam gravitational whirlpool, a fully black central vortex viewed from slightly above, two broad curling waves of turquoise nebula plasma and sparkling sea foam get swallowed by its pitch-black maw, creating a powerful hypnotic circular motion. Rich bottle-green shadows. Distinct from top.
+>
+> Bottom third DRIFT: a single blazing sharp obsidian comet with a brilliant golden-orange nose at the exact center of this lower band, racing diagonally from bottom left toward upper right through a field of streaking copper meteors. Long twin ribbons of orange-gold flame trail left, multiple narrow diagonal star trails and hot embers give a strong impression of soaring speed. Fiery amber, warm honey, deep burgundy shadows.
+>
+> ZERO lettering, zero words, no icons, no symbols, no UI, no labels, no text, no watermarks, no characters. Keep the entire canvas square, three horizontal strips stacked vertically, exactly three equally sized full-bleed strips.
