@@ -37,6 +37,40 @@ test('a closed profile gate falls back to Web Locks and reopens on the next save
   assert.deepEqual([opens, locks, writes], [2, 2, 2]);
 });
 
+test('blocked, missing or aborted save gates never hang or double-credit a flight', async () => {
+  const source = readFileSync(require.resolve('../progress.js'), 'utf8') + '\nMAWProgress';
+  for (const failure of ['blocked', 'missing', 'before', 'after', 'put']) {
+    let escaped;
+    const indexedDB = { open() {
+      const request = { result: { transaction() {
+        if (failure === 'missing') throw Object.assign(new Error('missing gate'), { name: 'NotFoundError' });
+        const read = {}, tx = { objectStore: () => ({
+          get: () => read, put() { if (failure === 'put') throw new Error('inactive transaction'); }
+        }) };
+        queueMicrotask(() => {
+          if (failure === 'after' || failure === 'put') {
+            try { read.onsuccess(); } catch (error) { escaped = error; }
+          }
+          tx.onabort();
+        });
+        return tx;
+      } } };
+      queueMicrotask(() => failure === 'blocked' ? request.onblocked?.() : request.onsuccess());
+      return request;
+    } };
+    const api = runInNewContext(source, { indexedDB, navigator: {} });
+    let disk = { ...record(), dm: 10 }, writes = 0;
+    const tab = api.create(() => disk, next => { writes++; disk = next; return true; }, api.writerLock('pilot'));
+    const saving = tab.change(save => api.credit(save, 'survival', record(), 5));
+    await Promise.race([saving, new Promise(resolve => setImmediate(resolve))]);
+    assert.equal(disk.dm, 15, failure);
+    assert.equal(escaped, undefined);
+    await tab.flush();
+    assert.equal(writes, 1);
+    assert.equal(tab.hasPending, false);
+  }
+});
+
 function twoTabs(dm = 100) {
   let disk = { dm, ...record(), riftRecord: record(), endlessRecord: record(), upgrades: { mass: 0, hull: 0 } };
   let turn = Promise.resolve(), writable = true;
@@ -50,6 +84,37 @@ function twoTabs(dm = 100) {
 
 const mass = save => Progress.purchase(save, 'mass', 0, 10);
 const hull = save => Progress.purchase(save, 'hull', 0, 15);
+
+test('training purchases use any route record, recheck rank under the lock and save no path choice', async () => {
+  const { training } = require('../catalog.js');
+  const { a, b, stored } = twoTabs(1000);
+  await a.change(save => ({ ...save, training:{storm:0,tide:0,drift:0} }));
+  const train = (id, rank, claim = false) => save => Progress.train(save, id, rank, training, claim);
+  assert.equal(train('storm',0)(stored()),stored());
+  assert.equal(train('storm',0,true)(stored()),stored());
+  await a.change(save => Progress.credit(save,'survival',{...record(),bestLevel:7},0));
+  await Promise.all([a.change(train('storm',0,true)),b.change(train('tide',0,true))]);
+  assert.equal(stored().dm,1000);
+  assert.equal(stored().training.tide,0);
+  assert.equal(stored().training.storm,1);
+  await a.change(train('storm',1));
+  assert.equal(stored().dm,1000);
+  await b.change(save => Progress.credit(save,'endless',{...record(),bestLevel:14},0,true));
+  await a.change(train('storm',1));
+  assert.equal(stored().dm,820);
+  await a.change(train('storm',2));
+  assert.equal(stored().training.storm,2);
+  await b.change(save => Progress.credit(save,'rift',{...record(),bestLevel:24},0));
+  await a.change(train('storm',2));
+  await a.change(train('storm',3));
+  await b.change(train('drift',0));
+  assert.equal(stored().dm,330);
+  assert.equal(stored().attuned,undefined);
+  assert.deepEqual(stored().training,{storm:3,tide:0,drift:1});
+  const poor={...stored(),dm:2};
+  assert.equal(train('drift',1)(poor),poor);
+  assert.equal(train('unknown',0)(poor),poor);
+});
 
 test('two tabs buy independent archive ranks once against the same balance', async () => {
   const { a, b, stored } = twoTabs();
@@ -75,6 +140,21 @@ test('recovering a failed preference write keeps another tab’s purchase', asyn
   assert.equal(stored().upgrades.mass, 1);
   assert.equal(stored().muted, true);
   assert.equal(stored().musicMuted, true);
+});
+
+test('Overrun records survive a legacy profile, normal flights and offline changes in a second tab', async () => {
+  const { a, b, stored, allowWrites } = twoTabs(0);
+  const score = (bestTime, bestKills, bestLevel) => ({ bestTime, bestKills, bestLevel });
+  allowWrites(false);
+  await a.change(save => Progress.credit(save, 'rift', score(75, 61, 4), 20, true));
+  allowWrites(true);
+  await b.change(save => Progress.credit(save, 'endless', score(700, 920, 20), 30, true));
+  await b.change(save => Progress.credit(save, 'rift', score(90, 42, 6), 10, true));
+  await a.change(save => Progress.credit(save, 'rift', score(140, 120, 8), 17));
+  assert.deepEqual(stored().overrunRecords, { rift: score(90, 61, 6), endless: score(700, 920, 20) });
+  assert.deepEqual(stored().riftRecord, score(140, 120, 8));
+  assert.deepEqual(stored().endlessRecord, record());
+  assert.equal(stored().dm, 77);
 });
 
 test('offline rewards replay once, combine with competing records and revalidate purchases', async () => {

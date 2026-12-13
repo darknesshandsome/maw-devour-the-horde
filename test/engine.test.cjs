@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Run,WIDTH,HEIGHT,CHAIN,NOVA,FLEET,BEACON_RADIUS,xpNeeded}=require('../engine.js');
+const {Run,WIDTH,HEIGHT,CHAIN,NOVA,DASH,FLEET,BEACON_RADIUS,xpNeeded}=require('../engine.js');
 const catalog=require('../catalog.js');
 const disk=require('../disk.js');
 
@@ -23,6 +23,17 @@ test('base stats, evaporation, diagonal speed and world bounds',() => {
   assert.ok(g.x<=WIDTH-g.stats().core+.001 && g.y<=HEIGHT-g.stats().core+.001);
 });
 
+test('a wraith spawned out of phase ignores even the first volley',() => {
+  const g=quietRun();
+  g.random=()=>0;
+  const w=g.spawn('wraith',640,640);
+  g.shots.push({x:640,y:640,angle:0,speed:100,life:1,damage:w.hp,pierce:0});
+  disk.step(g,1/60,g.stats());
+  assert.equal(w.hp,w.maxHp);
+  assert.equal(w.phased,true);
+  assert.equal(w.phaseLeft,1.5);
+});
+
 test('a wraith emerging inside the core becomes vulnerable before contact can hurt',() => {
   for (const hz of [20,60,120]) {
     const g=quietRun(), w=g.spawn('wraith',g.x,g.y), hp=g.hp;
@@ -39,6 +50,23 @@ test('a wraith emerging inside the core becomes vulnerable before contact can hu
     assert.equal(g.hp,hp);
     tick(); tick();
     assert.equal(g.hp,hp-w.damage);
+  }
+});
+
+test('a wraith crossing the contact edge on its first visible frame gives the same reaction time',() => {
+  for (const hz of [20,60,120]) {
+    const g=quietRun(), w=g.spawn('wraith',g.x,g.y), s=g.stats();
+    const edge=s.core+w.r*.55;
+    w.x+=edge+.1;
+    w.seed=1.5-.5/hz; w.phased=true;
+    g.updateEnemy(w,1/hz,s);
+    assert.equal(w.phased,false);
+    assert.ok(Math.hypot(w.x-g.x,w.y-g.y)<edge);
+    assert.equal(g.hp,g.maxHp);
+    assert.equal(g.invulnerable,0);
+    assert.equal(w.contactAt,w.age+.15);
+    g.hit(w,w.maxHp);
+    assert.ok(w.dead);
   }
 });
 
@@ -406,6 +434,24 @@ test('opening reinforcements reach the flight path after a clear, with limits on
   g.enemies=[]; g.time=45; g.fleets(0,1/60); assert.equal(g.enemies.length,0);
 });
 
+test('light patrols fill quiet stretches after the opening without surrounding a crowded pilot', () => {
+  for (const mode of ['survival','endless']) {
+    const g=new Run('singularity',{},()=>.5,mode);
+    g.time=90; g.enemies=[]; g.level=3;
+    g.fleets(1,1/60);
+    assert.equal(g.enemies.length,0);
+    g.level=4;
+    g.fleets(1,1/60);
+    assert.ok(g.enemies.length>0 && g.enemies.length<=7);
+    assert.ok(g.enemies.every(e=>e.mass===1 && e.damage<=3 && Math.hypot(e.x-g.x,e.y-g.y)>200));
+    g.enemies=[]; g.time+=1; g.fleets(1,1/60);
+    assert.equal(g.enemies.length,0);
+    for (let i=0; i<12; i++) g.spawn('drifter',g.x-120,g.y+i);
+    g.time+=3; g.fleets(1,1/60);
+    assert.equal(g.enemies.length,12);
+  }
+});
+
 test('dense projectile buckets match a sparse volley at cell boundaries and index same-frame splitter children',() => {
   function volley(dense) {
     const g=quietRun(); const x=640, y=640;
@@ -721,6 +767,98 @@ test('projectiles stop at their last reachable point and expired mines cannot de
   assert.deepEqual(g.shots, []);
   assert.deepEqual(g.zones, []);
   assert.ok(Math.abs(shot.x - (g.x + 2.1)) < 1e-9);
+});
+
+test('field-wide magnet boosts reach far motes but a bounty only pulls nearby salvage', () => {
+  for (const source of ['magnetBoostUntil','siphonUntil','salvageUntil']) {
+    const g=quietRun('magnetar');
+    g.drop(g.x+980,g.y,3);
+    const m=g.motes[0], x=m.x;
+    m.vx=m.vy=0;
+    if (source==='magnetBoostUntil') g.triggerActive();
+    else g[source]=9;
+    g.step(1/60);
+    assert.equal(m.x<x,source!=='salvageUntil',source);
+    assert.equal(g.consumed,0);
+  }
+});
+
+test('white hole repulsion breaks leech contact at the wall and at exact overlap', () => {
+  for (const offset of [-20,0]) {
+    const g=quietRun('whitehole');
+    g.x=g.y=g.coreRadius;
+    const e=g.spawn('leech',g.x+offset,g.y);
+    e.attached=true;
+    g.triggerActive();
+    g.step(1/60);
+    assert.equal(e.attached,false);
+    assert.ok(Math.hypot(e.x-g.x,e.y-g.y)>g.coreRadius+20);
+    assert.ok(e.x>=e.r && e.y>=e.r);
+  }
+});
+
+test('dash travel and the last nova step stop at the telegraphed reach', () => {
+  for (const dt of [1/60,.05,.1]) {
+    const g=quietRun(), e=g.spawn('charger',g.x-600,g.y), x=e.x;
+    const spec=DASH.charger;
+    e.dash=spec.duration; e.locked=0;
+    while (e.dash>0) g.updateEnemy(e,dt,g.stats());
+    assert.ok(Math.abs(e.x-x-spec.speed*spec.duration)<1e-8);
+    g.bossWaves.push({ x:g.x-NOVA.reach-NOVA.width-g.coreRadius-2,y:g.y,
+      radius:NOVA.reach-1,opening:Math.PI/2,hit:false });
+    g.updateBossWaves(dt,g.coreRadius);
+    assert.equal(g.hp,g.maxHp);
+    assert.equal(g.bossWaves.length,0);
+  }
+});
+
+test('projectiles hit along their path in both sparse and indexed combat', () => {
+  for (const dense of [false,true]) for (const dt of [1/60,.05,.1]) {
+    const g=quietRun(), x=620, y=640, speed=420;
+    const target=g.spawn('swarmer',x+speed*dt/2,y+8.9);
+    const shot={x,y,angle:0,speed,life:1,damage:11,pierce:0};
+    g.shots.push(shot);
+    if (dense) {
+      for (let i=0;i<60;i++) g.spawn('drifter',100,100);
+      for (let i=0;i<40;i++) g.shots.push({...shot,x:1100,y:100});
+    }
+    disk.step(g,dt,g.stats());
+    assert.equal(target.dead,true);
+    assert.equal(shot.life,0);
+  }
+  const g=quietRun();
+  g.hostile.push({ x:g.x-7, y:g.y+g.coreRadius+2.5, vx:140, vy:0, life:1, damage:10 });
+  g.step(.1);
+  assert.equal(g.hp,g.maxHp-10);
+});
+
+test('piercing follows contact order even when enemies were added in reverse', () => {
+  for (const dense of [false,true]) {
+    const g=quietRun();
+    const foes=[46,29,10].map(dx=>g.spawn('swarmer',620+dx,640));
+    const shot={x:620,y:640,angle:0,speed:420,life:1,damage:11,pierce:1};
+    g.shots.push(shot);
+    if (dense) {
+      for (let i=0;i<60;i++) g.spawn('drifter',100,100);
+      for (let i=0;i<40;i++) g.shots.push({...shot,x:1100,y:100});
+    }
+    disk.step(g,.1,g.stats());
+    assert.deepEqual(foes.map(e=>e.dead),[false,true,true]);
+  }
+});
+
+test('mines detect the post-pull position and trigger on bosses without moving them', () => {
+  for (const type of ['knight','drifter']) {
+    const g=quietRun(), x=type==='knight' ? 640 : 641;
+    const enemy=g.spawn(type,x,640);
+    const other=g.spawn('drifter',700,640);
+    g.zones.push({kind:'mine',x:600,y:640,radius:70,life:1,arm:0,pull:true,damage:5});
+    disk.step(g,1/60,g.stats());
+    assert.equal(g.zones.length,0);
+    assert.equal(enemy.hp,enemy.maxHp-5);
+    if (enemy.boss) assert.equal(enemy.x,x);
+    assert.ok(other.x<700);
+  }
 });
 
 test('hostile shots cannot hit beyond their remaining lifetime', () => {

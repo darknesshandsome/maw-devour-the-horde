@@ -1,7 +1,7 @@
 /* All distances are world pixels and all times are seconds. */
 const Catalog = (() => {
   // Keep in step with package.json and the ?v= tags in index.html.
-  const version = '0.8.0';
+  const version = '0.9.0';
   const modes = {
     survival: { name:'标准生存', duration:600, xp:1, bossHealth:1 },
     rift: { name:'裂隙速攻', duration:180, xp:2, bossHealth:.55 },
@@ -11,32 +11,32 @@ const Catalog = (() => {
     singularity: {
       name:'奇点', en:'Singularity', role:'均衡', color:'#ffbf66', mass:100, speed:1, pull:1, rotation:1, evaporation:1, starters:['spark'],
       detail:'初始质量 100，兼顾移速、引力与续航。',
-      active:{ name:'奇点潮汐', cd:6, desc:'释放超强引力波将附近敌群与微粒瞬间拖向视界，绞碎翻倍 1.2 秒。' }
+      active:{ name:'奇点潮汐', cd:6, desc:'吸入附近敌人和微粒，绞碎伤害提升至 2.1 倍，持续 1.2 秒。' }
     },
     pulsar: {
       name:'脉冲星', en:'Pulsar', role:'机动', color:'#78dfff', mass:80, speed:1.25, pull:.8, rotation:1.3, evaporation:1, starters:['spark'],
       detail:'移速提高 25%，盘速提高 30%，引力半径缩小 20%。',
-      active:{ name:'极轴双束', cd:5, desc:'沿航向与反方向喷射双道穿透相对论射线，造成高额伤害并短暂加速。' }
+      active:{ name:'极轴双束', cd:5, reach:350, desc:'沿虚线向两侧各发射 350 单位穿透光束，拦截沿途敌弹。短暂加速并无敌 0.65 秒。' }
     },
     quasar: {
       name:'类星体', en:'Quasar', role:'吞噬', color:'#d5a1ff', mass:150, speed:.75, pull:1.4, rotation:1, evaporation:1.1, starters:['spark'],
       detail:'带着 150 质量出发，引力半径扩大 40%，移速降低 25%。',
-      active:{ name:'耀变喷发', cd:7, desc:'消耗少量质量引爆大范围紫罗兰辐射震波，重创敌群并清除附近敌弹。' }
+      active:{ name:'耀变喷发', cd:7, desc:'消耗最多 14 点质量，引爆大范围震波，重创敌群并清除附近敌弹。' }
     },
     wormhole: {
       name:'虫洞', en:'Wormhole', role:'折跃', color:'#66f0dc', mass:90, speed:1.05, pull:.85, rotation:1, evaporation:1, starters:['shard'],
       detail:'轻巧灵活，擅长瞬移脱险与穿插收割。',
-      active:{ name:'空间折跃', cd:3, desc:'沿移动方向短距跃迁 120 单位，并获得短暂无敌帧。' }
+      active:{ name:'空间折跃', cd:3, desc:'向菱形落点折跃，最远 120 单位，短暂无敌。叉号表示方向受阻。' }
     },
     magnetar: {
       name:'磁星', en:'Magnetar', role:'磁吸', color:'#98fca7', mass:95, speed:1, pull:1, rotation:1, evaporation:1, starters:['arc'], magnet:1.8,
       detail:'微粒拾取半径扩大 80%，用连锁闪电击破敌群，再从远处收取质量。',
-      active:{ name:'磁暴过载', cd:6, desc:'释放多段高能连锁雷击，并开启 3 秒全场微粒磁吸。' }
+      active:{ name:'磁暴过载', cd:6, desc:'雷击最多 8 个目标，打断附近射手蓄力，清除 155 范围内的敌弹，吸引全场微粒 3 秒。' }
     },
     binary: {
       name:'双子星', en:'Binary', role:'双持', color:'#ffa885', mass:70, speed:1.06, pull:.94, rotation:1, evaporation:1.2, starters:['spark','shard'],
       detail:'两门武器在吸积盘两侧开火。初始质量 70，蒸发速率提高 20%。',
-      active:{ name:'潮汐超频', cd:5.5, desc:'2.6 秒内吸积盘转速与全武器射速飙升至 2.4 倍。' }
+      active:{ name:'潮汐超频', cd:5.5, desc:'增加 2.6 秒超频时间，吸积盘转速和全武器射速达到 2.4 倍。' }
     },
     whitehole: {
       name:'白洞', en:'White Hole', role:'修复', color:'#fff1c9', mass:100, speed:1, pull:1, rotation:1, evaporation:1, starters:['pulse'],
@@ -46,21 +46,21 @@ const Catalog = (() => {
     neutron: {
       name:'中子星', en:'Neutron Star', role:'反震', color:'#ff8679', mass:120, speed:.9, pull:.95, rotation:1, evaporation:1, starters:['lance'], hull:25,
       detail:'额外获得 25 点完整度。受击反震对附近敌人造成 16 伤害，冷却 1.6 秒。',
-      active:{ name:'铁壳星震', cd:5.5, desc:'引爆致密星震重创并强减速附近敌群，完整度上限越高伤害越强。' }
+      active:{ name:'铁壳星震', cd:5.5, desc:'星震重创并减速 210 范围内的敌群，清弹并吸引微粒。伤害随最大完整度提高。一次击毁 4 艘敌舰修复 6 点。' }
     }
   };
 
   // Each array ends with the evolved form, after five inner or three outer levels.
   const weapons = {
-    spark: { name: '火花喷流', en: 'Spark Jet', evo: '螺旋炮', color: '#ffc570', description: '沿盘面射出高速等离子弹。', evolved: '双股螺旋弹穿透敌群。', damage: [12,16,20,26,34,30], rate: [1.2,1.4,1.6,1.8,2,2.4] },
-    shard: { name: '碎晶风暴', en: 'Shard Storm', evo: '碎片新星', color: '#8cecff', description: '扇形散射的晶片会微微追踪目标。', evolved: '向整圈发射十二枚制导碎片。', damage: [8,9,10,11,12,14], rate: [.9,.9,1,1,1.1,1.1] },
+    spark: { name: '火花喷流', en: 'Spark Jet', evo: '螺旋炮', color: '#ffc570', description: '沿盘面射出高速等离子弹。', evolved: '双股螺旋弹，每枚最多命中三个目标。', shots: [1,1,2,2,3,2], damage: [12,16,20,26,34,30], rate: [1.2,1.4,1.6,1.8,2,2.4] },
+    shard: { name: '碎晶风暴', en: 'Shard Storm', evo: '碎片新星', color: '#8cecff', description: '扇形散射的晶片会微微追踪目标。', evolved: '向整圈发射十二枚制导碎片。', shots: [3,4,5,6,6,12], damage: [8,9,10,11,12,14], rate: [.9,.9,1,1,1.1,1.1] },
     lance: { name: '光子长矛', en: 'Photon Lance', evo: '轨道光矛', color: '#d2adff', description: '沿盘面切线释放穿透光束。', evolved: '高能光矛留下三秒灼烧轨迹。', damage: [22,26,30,35,40,65], rate: [.7,.7,.8,.8,.9,1] },
-    arc: { name: '等离子电弧', en: 'Plasma Arc', evo: '风暴之冠', color: '#79dbff', description: '闪电在相邻目标间连续跳跃。', evolved: '一道闪电最多串联十个目标。', damage: [14,16,18,20,22,30], rate: [1,1,1.1,1.1,1.2,1.2] },
-    pulse: { name: '引力脉冲', en: 'Graviton Pulse', evo: '视界震击', color: '#b6a1ff', description: '释放震波，打击并减速周围敌群。', evolved: '大范围震波将幸存者拖向核心。', damage: [18,21,24,27,30,55], rate: [.8,.8,.8,.8,.8,.8] },
-    nova: { name: '新星耀斑', en: 'Nova Flare', evo: '超新星', color: '#ff92bb', description: '向四周释放一整圈灼热星弹。', evolved: '二十枚星弹命中后再次爆炸。', damage: [10,11,13,14,16,24], rate: [1.1,1.1,1.1,1.1,1.1,1.1] },
-    comet: { name: '彗星轰击', en: 'Comet', evo: '流星群', outer: true, color: '#ffab72', description: '锁定目标位置，降下延迟范围轰击。', evolved: '一次召来三颗彗星。', damage: [45,55,70,70], rate: [.5,.5,.6,.6] },
-    tether: { name: '虚空系链', en: 'Void Tether', evo: '奇点锁链', outer: true, color: '#96ffe0', description: '持续汲取并减速目标，优先锁定首领。', evolved: '同时连接三个目标。', damage: [12,16,20,20], rate: [4,4,4,4] },
-    mine: { name: '暗物质雷', en: 'Dark Matter Mines', evo: '连锁雷区', outer: true, color: '#ee99ff', description: '在外环轨迹布设感应引爆暗雷。', evolved: '爆炸会引爆附近的暗雷。', damage: [35,42,50,50], rate: [.9,.9,1,1] }
+    arc: { name: '等离子电弧', en: 'Plasma Arc', evo: '风暴之冠', color: '#79dbff', description: '闪电在相邻目标间连续跳跃。', evolved: '一道闪电最多串联十个目标。', targets: [3,3,4,5,6,10], damage: [14,16,18,20,22,30], rate: [1,1,1.1,1.1,1.2,1.2] },
+    pulse: { name: '引力脉冲', en: 'Graviton Pulse', evo: '视界震击', color: '#b6a1ff', description: '释放震波，打击并减速周围敌群。', evolved: '大范围震波将幸存者拖向核心。', radius: [160,160,190,190,220,300], damage: [18,21,24,27,30,55], rate: [.8,.8,.8,.8,.8,.8] },
+    nova: { name: '新星耀斑', en: 'Nova Flare', evo: '超新星', color: '#ff92bb', description: '向四周释放一整圈灼热星弹。', evolved: '二十枚星弹命中后再次爆炸。', shots: [8,10,11,12,14,20], damage: [10,11,13,14,16,24], rate: [1.1,1.1,1.1,1.1,1.1,1.1] },
+    comet: { name: '彗星轰击', en: 'Comet', evo: '流星群', outer: true, color: '#ffab72', description: '锁定目标位置，降下延迟范围轰击。', evolved: '一次召来三颗彗星。', radius: [90,105,120,120], shots: [1,1,1,3], damage: [45,55,70,70], rate: [.5,.5,.6,.6] },
+    tether: { name: '虚空系链', en: 'Void Tether', evo: '奇点锁链', outer: true, color: '#96ffe0', description: '持续汲取并减速目标，优先锁定首领。', evolved: '同时连接三个目标。', targets: [1,1,1,3], damage: [12,16,20,20], rate: [4,4,4,4] },
+    mine: { name: '暗物质雷', en: 'Dark Matter Mines', evo: '连锁雷区', outer: true, color: '#ee99ff', description: '在外环轨迹布设感应引爆暗雷。', evolved: '爆炸会引爆附近的暗雷。', limit: [6,8,10,10], damage: [35,42,50,50], rate: [.9,.9,1,1] }
   };
 
   const passives = {
@@ -82,10 +82,30 @@ const Catalog = (() => {
     ionStorm: { name: '离子风暴', req: ['spark', 'arc'], color: '#8ce8ff', description: '火花喷流命中时有 35% 几率溅射连锁电弧。' },
     crystalWell: { name: '晶簇引力井', req: ['shard', 'pulse'], color: '#a8d5ff', description: '每次引力脉冲向外迸射 6 枚追踪碎晶。' },
     scorchHorizon: { name: '焦土视界', req: ['lance', 'horizon'], color: '#e4b8ff', description: '光子长矛射程延长 40%，并始终留下灼烧轨迹。' },
-    superCollapse: { name: '坍缩耀斑', req: ['nova', 'efficiency'], color: '#ffaac9', description: '每次六连吞引力坍缩额外喷射 12 枚灼热星弹。' },
-    gravityMine: { name: '磁牵雷网', req: ['mine', 'grip'], color: '#f0a6ff', description: '暗物质雷主动牵引附近敌机，爆炸范围扩大 35%。' },
-    meteorMatrix: { name: '轨道轰炸矩阵', req: ['comet', 'rotation'], color: '#ffc288', description: '彗星轰击冷却缩短 22%，命中额外溅落质量微粒。' },
+    superCollapse: { name: '坍缩耀斑', req: ['nova', 'efficiency'], color: '#ffaac9', description: '每次引力坍缩额外喷射 12 枚灼热星弹。' },
+    gravityMine: { name: '磁牵雷网', req: ['mine', 'grip'], color: '#f0a6ff', description: '暗物质雷牵引附近敌舰，爆炸半径从 70 增至 95。' },
+    meteorMatrix: { name: '轨道轰炸矩阵', req: ['comet', 'rotation'], color: '#ffc288', description: '彗星轰击冷却缩短 22%，每个落点额外掉落总计 10 点质量的微粒。' },
     eventHorizonHarvest: { name: '视界收割', req: ['pulse', 'horizon'], color: '#f5ce91', description: '引力脉冲和绞碎击破敌舰时掉落全额质量微粒。' }
+  };
+
+  const mutationLevels = [7, 14, 24];
+  const paths = {
+    storm: { color:'#76dfff', cards:['spark','arc','comet','rotation','efficiency','magnet'], traits:['echo','polaris'] },
+    tide: { color:'#74edbb', cards:['pulse','nova','mine','horizon','grip','collapseAmplifier','horizonEdge'], traits:['blades','dynamo'] },
+    drift: { color:'#ffb375', cards:['shard','lance','tether','speed','regen','shield','chainKeeper'], traits:['startrail','shell'] }
+  };
+  const pathOf = {};
+  const training = [{cost:40,level:7},{cost:180,level:14},{cost:450,level:24}];
+  for (const [path, def] of Object.entries(paths)) {
+    for (const id of [...def.cards,...def.traits]) pathOf[id]=path;
+  }
+  const mutations = {
+    blades: { name: '双星刃', color: '#74dcff' },
+    startrail: { name: '彗尾追击', color: '#ffa365' },
+    echo: { name: '脉冲回响', color: '#d1a0ff' },
+    dynamo: { name: '坍缩回流', color: '#7fe7b5' },
+    polaris: { name: '极星猎手', color: '#ff89ab' },
+    shell: { name: '相位护甲', color: '#ffda7b' }
   };
 
   const emergency = {
@@ -121,6 +141,6 @@ const Catalog = (() => {
   ];
   const rates = [60,96,136,185,240,300,360,430,500,570];
   const nearbyTargets = [0,0,0,24,38,54,78,104,132,160];
-  return { version, modes, cores, weapons, passives, synergies, emergency, archive, enemies, waves, rates, nearbyTargets };
+  return { version, modes, cores, weapons, passives, synergies, mutationLevels, mutations, paths, pathOf, training, emergency, archive, enemies, waves, rates, nearbyTargets };
 })();
 if (typeof module !== 'undefined') module.exports = Catalog;

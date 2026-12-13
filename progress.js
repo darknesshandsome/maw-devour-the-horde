@@ -6,8 +6,15 @@ const MAWProgress = (() => {
     function openGate() {
       if (!connection) connection = new Promise((resolve, reject) => {
         const request = indexedDB.open(name + '.lock', 1);
+        let blocked = false;
+        request.onblocked = () => { blocked = true; reject(new Error('Save gate blocked')); };
         request.onupgradeneeded = () => request.result.createObjectStore('gate');
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (blocked) { db.close(); return; }
+          db.onversionchange = () => { db.close(); connection = null; };
+          resolve(db);
+        };
         request.onerror = () => reject(request.error);
       }).catch(error => { connection = null; throw error; });
       return connection;
@@ -24,21 +31,37 @@ const MAWProgress = (() => {
       return work();
     }
     return async work => {
-      let db, tx;
+      let db, tx, store, previous;
       try { db = await openGate(); } catch { return fallback(work); }
-      try { tx = db.transaction('gate', 'readwrite'); } catch (error) {
-        if (error.name !== 'InvalidStateError') throw error;
+      try {
+        tx = db.transaction('gate', 'readwrite');
+        store = tx.objectStore('gate');
+        previous = store.get(name);
+      } catch {
+        db.close?.();
         connection = null;
         return fallback(work);
       }
-      await new Promise(resolve => {
-        const store = tx.objectStore('gate'), previous = store.get(name);
+      let entered = false;
+      await new Promise((resolve, reject) => {
         previous.onsuccess = () => {
-          const committed = work(previous.result);
-          if (committed) store.put(committed, name);
+          entered = true;
+          let committed;
+          try { committed = work(previous.result); } catch (error) { reject(error); return; }
+          if (committed) {
+            try { store.put(committed, name); }
+            catch {
+              // The profile is already saved. Discard the failed gate, never replay the credit.
+              db.close?.();
+              connection = null;
+              resolve();
+            }
+          }
         };
         tx.oncomplete = tx.onabort = resolve;
       });
+      // Once work ran, localStorage may already hold the credit even if the gate aborted.
+      if (!entered) return fallback(work);
     };
   }
 
@@ -98,17 +121,39 @@ const MAWProgress = (() => {
     return { ...save, dm: save.dm - cost, upgrades: { ...save.upgrades, [id]: rank + 1 } };
   }
 
-  function credit(save, mode, score, amount) {
+  function bestLevel(save) {
+    return Math.max(...[save,save.riftRecord,save.endlessRecord,...Object.values(save.overrunRecords || {})]
+      .map(record => record?.bestLevel || 0));
+  }
+
+  function freeTraining(save, ranks) {
+    return bestLevel(save) >= ranks[0].level && !Object.values(save.training).some(Boolean);
+  }
+
+  function train(save, id, rank, ranks, claim = false) {
+    const rule = ranks[rank];
+    if (!rule || save.training[id] !== rank || bestLevel(save) < rule.level) return save;
+    // A free choice made in another tab must never turn this claim into a purchase.
+    if (claim !== freeTraining(save, ranks)) return save;
+    const cost = claim ? 0 : rule.cost;
+    if (save.dm < cost) return save;
+    return { ...save, dm: save.dm - cost, training: { ...save.training, [id]: rank + 1 } };
+  }
+
+  function credit(save, mode, score, amount, overrun = false) {
     const key = mode === 'rift' ? 'riftRecord' : mode === 'endless' ? 'endlessRecord' : null;
-    const previous = key ? save[key] : save;
+    const previous = overrun ? save.overrunRecords?.[mode] ?? { bestTime: 0, bestKills: 0, bestLevel: 0 }
+      : key ? save[key] : save;
     const best = {
       bestTime: Math.max(previous.bestTime, score.bestTime),
       bestKills: Math.max(previous.bestKills, score.bestKills),
       bestLevel: Math.max(previous.bestLevel, score.bestLevel)
     };
-    return { ...save, dm: Math.min(Number.MAX_SAFE_INTEGER, save.dm + amount), ...(key ? { [key]: best } : best) };
+    const update = overrun ? { overrunRecords: { ...save.overrunRecords, [mode]: best } }
+      : key ? { [key]: best } : best;
+    return { ...save, dm: Math.min(Number.MAX_SAFE_INTEGER, save.dm + amount), ...update };
   }
 
-  return { writerLock, create, purchase, credit };
+  return { writerLock, create, purchase, bestLevel, freeTraining, train, credit };
 })();
 if (typeof module !== 'undefined') module.exports = MAWProgress;

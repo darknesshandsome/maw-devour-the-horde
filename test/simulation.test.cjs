@@ -73,6 +73,15 @@ function steer(run) {
       const d2 = (nx - hx) ** 2 + (ny - hy) ** 2, reach2 = (radius + 50) ** 2;
       if (d2 < reach2) value -= (1 - d2 / reach2) * danger;
     }
+    // Steer clear of the red lanes while the salvo is still ahead of us.
+    for (const f of run.fronts) {
+      if (f.hit) continue;
+      const co = Math.cos(f.a), si = Math.sin(f.a);
+      const along = (f.x - nx) * co + (f.y - ny) * si;
+      const side = Math.abs((f.y - ny) * co - (f.x - nx) * si);
+      if (along >= Math.max(0, (time - f.at) * MAW.FLEET.speed) - coreRadius &&
+          along <= MAW.FLEET.reach + coreRadius && side < MAW.FLEET.width + coreRadius + 10) value -= 40;
+    }
     if (value > best) { best = value; aim = direction; }
   }
   return aim;
@@ -99,6 +108,14 @@ const cardKey = ({ kind, id }) => kind + '/' + id;
 
 function checkDraft(run) {
   const valid = new Set();
+  if ([7, 14, 24].includes(run.level)) {
+    const available = Object.keys(Catalog.mutations).filter(id => !run.mutations.has(id));
+    const keys = new Set(run.choices.map(cardKey));
+    assert.equal(run.choices.length, 3);
+    assert.equal(keys.size, 3);
+    for (const card of run.choices) assert.ok(card.kind === 'mutation' && available.includes(card.id));
+    return { keys, size: available.length };
+  }
   const unlocked = run.time >= (run.modeId === 'rift' ? 108 : 360);
   for (const [id, def] of Object.entries(Catalog.weapons)) {
     if ((!def.outer || unlocked) && !run.weapons.some(w => w.id === id && w.evolved)) valid.add('weapon/' + id);
@@ -116,8 +133,15 @@ function checkDraft(run) {
   return { keys, size: valid.size };
 }
 
-function checkedPick(run, index) {
+function checkedPick(run, index, facts = { autoFeeds: 0 }) {
+  const feeds = facts.autoFeeds;
   const card = run.choices[index], hp = run.hp, mass = run.mass, time = run.time;
+  const path = Catalog.pathOf[card.id], points = { ...run.pathPoints };
+  if (path) points[path] = Math.min(8, points[path] + 1);
+  const match = path && Catalog.paths[path].traits.some(id => run.mutations.has(id) || card.id === id);
+  const guard = run.guardPath || (match && points[path] >= 5 ? path : null);
+  const awakened = run.awakened || (match && points[path] === 8 ? path : null);
+  const heal = guard !== run.guardPath ? Math.round(.18 * run.maxHp) : card.id === 'repair' ? 30 : 0;
   let expected;
   if (card.kind === 'weapon') {
     const w = run.weapons.find(w => w.id === card.id), cap = Catalog.weapons[card.id].damage.length - 1;
@@ -129,14 +153,18 @@ function checkedPick(run, index) {
     const { level, evolved } = run.weapons.find(w => w.id === card.id);
     assert.deepEqual({ level, evolved }, expected);
   } else if (card.kind === 'passive') assert.equal(run.passives[card.id], expected);
-  assert.equal(run.mass, mass + (card.id === 'snack' ? 40 : 0));
-  assert.equal(run.hp, card.id === 'repair' ? Math.min(run.maxHp, hp + 30) : hp);
+  else if (card.kind === 'mutation') assert.ok(run.mutations.has(card.id));
+  assert.equal(run.mass, mass + 40 * (facts.autoFeeds - feeds + (card.id === 'snack' ? 1 : 0)));
+  assert.deepEqual(run.pathPoints, points);
+  assert.equal(run.guardPath, guard);
+  assert.equal(run.awakened, awakened);
+  assert.equal(run.hp, Math.min(run.maxHp, hp + heal));
 }
 
 function observe(run) {
   const facts = {
     rawUnits: 0, xpSpent: 0, food: 0, rocks: 0, devoured: 0, destroyed: 0, bosses: 0, bounty: 0,
-    damage: 0, collapses: 0, chain: 0, volley: 0, casts: 0, drafts: 0, rerolls: 0,
+    damage: 0, collapses: 0, chain: 0, volley: 0, casts: 0, drafts: 0, autoFeeds: 0, rerolls: 0,
     rain: [], tide: [], arrivals: [], fronts: [], pulses: [], fleetWarnings: [], reinforcements: 0
   };
   const activeFronts = new Map();
@@ -164,9 +192,9 @@ function observe(run) {
     }
     Run.prototype.kill.call(run, e, swallowed, delay, fullMotes, angle);
   };
-  run.hurt = (damage, knock, angle, contact) => {
-    if (run.hp > 0 && run.invulnerable <= 0) facts.damage += Math.min(damage, run.hp);
-    Run.prototype.hurt.call(run, damage, knock, angle, contact);
+  run.hurt = (damage, ...args) => {
+    if (run.hp > 0 && run.invulnerable <= 0 && !run.shielded) facts.damage += Math.min(damage, run.hp);
+    Run.prototype.hurt.call(run, damage, ...args);
   };
   run.beginCollapse = () => {
     assert.ok(run.collapseReady - run.time <= run.collapseReady * Number.EPSILON);
@@ -175,9 +203,28 @@ function observe(run) {
     Run.prototype.beginCollapse.call(run);
   };
   run.checkDraft = () => {
-    const level = run.level;
+    let { level, xp } = run;
+    const mass = run.mass, until = run.overdriveUntil;
+    // Predict automatic upgrades from the remaining pool, independently of the engine's choices.
+    const automatic = xp >= xpCost(level) && run.modeId === 'endless' && run.time >= 600 &&
+      Math.ceil(run.hp) === run.maxHp && Object.keys(Catalog.passives).every(id => run.passives[id] === 5) &&
+      Object.keys(Catalog.weapons).every(id => run.weapons.some(w => w.id === id && w.evolved));
+    let feeds = 0;
+    if (run.time >= 3) while (xp >= xpCost(level)) {
+      facts.xpSpent += xpCost(level);
+      xp -= xpCost(level++);
+      if (!automatic) break;
+      feeds++;
+    }
     Run.prototype.checkDraft.call(run);
-    if (run.level > level) facts.xpSpent += xpCost(level);
+    assert.equal(run.level, level);
+    assert.equal(run.xp, xp);
+    if (feeds) {
+      facts.autoFeeds += feeds;
+      assert.equal(run.phase, 'running');
+      assert.equal(run.mass, mass + 40 * feeds);
+      assert.equal(run.overdriveUntil, Math.max(until, run.time) + 8 * feeds);
+    }
   };
   run.spawn = (type, x, y, elite) => {
     const enemy = Run.prototype.spawn.call(run, type, x, y, elite);
@@ -212,13 +259,13 @@ function observe(run) {
     }
     return started;
   };
-  run.launchFleet = (front, count, assault) => {
+  run.launchFleet = (front, count, assault, light) => {
     if (assault) {
       const timing = activeFronts.get(front);
       assert.equal(timing.launch, undefined, 'pincer launched a front twice');
       timing.launch = run.time;
     } else if (run.waveTime >= 180) facts.reinforcements++;
-    Run.prototype.launchFleet.call(run, front, count, assault);
+    Run.prototype.launchFleet.call(run, front, count, assault, light);
   };
   run.warn = (title, sub, options) => {
     if (!options?.boss && !options?.sector) facts.fleetWarnings.push([title(), run.time]);
@@ -253,7 +300,8 @@ function checkpoint(run, scene, facts) {
   assert.ok(run.x >= 0 && run.x <= WIDTH && run.y >= 0 && run.y <= HEIGHT, 'core stays in the arena');
   assert.ok(mass >= .001 && hp >= 0 && hp <= maxHp && maxHp > 0 && xp >= 0);
   if (time >= 3 && run.phase === 'running') assert.ok(xp < xpCost(level), 'eligible XP must reach a draft');
-  assert.equal(level, 1 + facts.drafts);
+  assert.equal(level, 1 + facts.drafts + facts.autoFeeds);
+  assert.equal(run.mutations.size, [7, 14, 24].filter(mark => level >= mark).length);
   near(run.consumed, facts.rawUnits / massUnits, 'raw mass collected');
   near(xp + facts.xpSpent, facts.rawUnits / massUnits * xpFactors[run.modeId], 'XP earned and spent');
   const stats = run.stats();
@@ -290,6 +338,9 @@ function checkpoint(run, scene, facts) {
   if (run.bossWarning?.until > time) assert.ok(bosses.some(e => e.id >= run.bossWarning.firstBoss));
   assert.ok(run.chain >= 0 && run.chain < run.chainGoal);
   assert.ok(run.rerolls >= 0 && Number.isInteger(run.rerolls));
+  assert.equal(run.starburst !== null, run.weapons.some(w => w.evolved));
+  if (run.starburst !== null) assert.ok(Number.isInteger(run.starburst) && run.starburst >= 0 && run.starburst <= MAW.STARBURST.charge);
+  assert.ok(Number.isInteger(run.starbursts) && run.starbursts >= 0 && run.starbursts <= facts.casts);
   const slots = run.weapons.map(w => Number(!!Catalog.weapons[w.id].outer) + '/' + w.slot);
   assert.equal(new Set(slots).size, slots.length);
   for (const w of run.weapons) {
@@ -306,6 +357,7 @@ function checkpoint(run, scene, facts) {
   assert.equal(result.time, Math.floor(time));
   assert.equal(result.phase, run.phase);
   assert.equal(result.level, level);
+  assert.equal(result.starbursts, run.starbursts);
   assert.deepEqual(result.previous, previous);
   assert.deepEqual(result.best, { ...previous, bestKills: kills });
   assert.deepEqual([result.kills, result.enemiesDevoured, result.enemiesDestroyed, result.bossKills],
@@ -367,8 +419,10 @@ function checkSchedules(run, facts, dt) {
   }
   const pulses = [165, 207, 249, 291, 333, 365, 397, 429, 461, 493];
   for (let t = pulses.at(-1) + (rift ? 30 : 21); t <= (endless ? 1200 : 600); t += rift ? 30 : 21) pulses.push(t);
-  assert.equal(facts.pulses.length, pulses.length);
-  facts.pulses.forEach((time, index) => onStep(time, pulses[index] * (rift ? .3 : 1), 'scheduled pincer'));
+  const opening = rift ? [7, 20, 32, 42] : [9, 33, 57, 82, 109, 134];
+  const schedule = opening.concat(pulses.map(t => t * (rift ? .3 : 1)));
+  assert.equal(facts.pulses.length, schedule.length);
+  facts.pulses.forEach((time, index) => onStep(time, schedule[index], 'scheduled pincer'));
   assert.ok(facts.reinforcements > 0, 'post-opening fleet reinforcements');
   assert.ok(facts.fronts.length >= facts.pulses.length);
   for (const front of facts.fronts) {
@@ -387,6 +441,8 @@ function snapshot(run, scene) {
   return createHash('sha256').update(JSON.stringify([
     run.time, run.phase, run.x, run.y, run.mass, run.hp, run.xp, run.level, run.consumed, run.kills, run.metrics,
     run.weapons, run.passives, [...run.synergies], run.rerolls, run.choices, run.chain, run.collapse, run.breach,
+    run.pathPoints, run.guardPath, run.awakened, run.pathDistance, run.stormAt, run.tideAt,
+    [...run.mutations], run.trailDistance, run.echoAt, run.polarisAt, run.shellAt, run.relay, run.relays, run.starburst, run.starbursts,
     run.massRain, run.gravityTideUntil, run.nextEndlessBoss, run.nextEvent(), run.enemies, run.shots,
     run.hostile, run.motes, run.effects, run.zones, run.volatileFuses, run.bossWaves, run.fronts,
     scene.particles.items.slice(0, scene.particles.count)
@@ -399,7 +455,10 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
   assert.deepEqual([run.massRain, run.gravityTideActive, run.breach, run.anomaly, run.visibleBanner],
     [null, false, null, null, null]);
   assert.deepEqual([run.fronts, run.bossWaves, run.volatileFuses], [[], [], []]);
+  assert.deepEqual(run.nextEvent(), { id: 'pincer', at: mode === 'rift' ? 7 : 9 });
+  run.time = mode === 'rift' ? 7 : 33;
   assert.deepEqual(run.nextEvent(), { id: 'swarm', at: mode === 'rift' ? 13.5 : 45 });
+  run.time = 0;
   const scene = Object.create(Scene.prototype);
   scene.resetJuice();
   scene.setPresentation('high', true);
@@ -425,7 +484,9 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
     if (frame % steeringCadence === 0) aim = steer(run);
     const ready = run.activeRemaining, activeDeadline = run.activeReady;
     let kills = run.kills;
-    if (frame % skillCadence === 0 && (core !== 'whitehole' || run.hp < run.maxHp - 7)) {
+    // At full hull White Hole can still fire Starburst or clear incoming projectiles.
+    if (frame % skillCadence === 0 && (core !== 'whitehole' || run.starburstReady || run.hp < run.maxHp - 7 ||
+        run.hostile.some(p => (p.x-run.x)**2+(p.y-run.y)**2<100**2))) {
       run.triggerActive(...aim);
       facts.volley = Math.max(facts.volley, run.kills - kills);
     }
@@ -471,7 +532,7 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
       }
       const index = preferredCard(run, random);
       picked.add(cardKey(run.choices[index]));
-      checkedPick(run, index);
+      checkedPick(run, index, facts);
     }
     if ((frame + 1) % samplingCadence === 0) {
       checkpoint(run, scene, facts);
@@ -481,7 +542,7 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
   checkpoint(run, scene, facts);
   const summary = { mode, core, seed, dt, prepared, time: run.time, phase: run.phase,
     level: run.level, kills: run.kills, bosses: facts.bosses, bounty: facts.bounty, casts: facts.casts,
-    rerolls: facts.rerolls, collapses: facts.collapses, minHull, peaks };
+    rerolls: facts.rerolls, autoFeeds: facts.autoFeeds, collapses: facts.collapses, starbursts: run.starbursts, minHull, peaks };
   assert.equal(run.time, target, JSON.stringify(summary));
   assert.equal(run.phase, mode === 'endless' ? 'running' : 'won');
   assert.ok(facts.drafts > 10 && facts.casts > 5 && facts.rerolls > 0 && run.kills > 100, 'pilot exercised combat and drafts');
@@ -517,6 +578,23 @@ for (const mode of Object.keys(durations)) {
     if (wide) t.diagnostic('Distinct cards picked in ' + mode + ' = ' + picked.size);
   });
 }
+
+test('the pilot can abandon a nearby asteroid to clear both incoming pincer lanes', () => {
+  const run = new Run('wormhole', {}, () => .5, 'rift');
+  run.enemies.length = 0;
+  run.nextFleet = Infinity;
+  run.spawnCredit = -10000;
+  run.facingX = Math.cos(1.16); run.facingY = Math.sin(1.16);
+  run.pincer(1);
+  run.spawn('asteroid', run.x + 220, run.y);
+  assert.equal(run.inPincer, true);
+  const heading = steer(run);
+  for (let i = 0; i < 30; i++) run.step(1/60, ...heading);
+  assert.equal(run.inPincer, false);
+  for (let i = 0; i < 150; i++) run.step(1/60);
+  assert.equal(run.hp, run.maxHp);
+  assert.ok(run.overdriveUntil > run.time);
+});
 
 test('a full seeded Rift flight reproduces every checkpoint in a fresh run in the same process', t => {
   t.mock.method(Math, 'random', () => assert.fail('seeded gameplay called Math.random'));

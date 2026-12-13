@@ -285,7 +285,6 @@ const GravityGL = (() => {
     }
 
     begin(scene, run, stats, cx, cy, scale, sx, sy) {
-      if (!this.prepare(scene)) return false;
       const gl = this.gl;
       const { width: w, height: h, budget } = scene, sky = this.sky;
       const centerX = cx - sx / scale, centerY = cy - sy / scale;
@@ -316,7 +315,6 @@ const GravityGL = (() => {
       gl.enable(gl.BLEND);
       gl.uniform4f(this.batch.view, centerX, centerY, 2 * scale / w, -2 * scale / h);
       this.used = 0;
-      return true;
     }
 
     push(x, y, w, h, angle, kind, opacity, red = 0, green = 0, blue = 0) {
@@ -382,10 +380,7 @@ const GravityGL = (() => {
     if (typeof WebGL2RenderingContext === 'undefined') return null;
     let gl;
     try { gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false }); }
-    catch (error) {
-      if (error.name !== 'SecurityError' && error.name !== 'NotAllowedError') throw error;
-      return null;
-    }
+    catch { return null; }
     return gl ? new Renderer(gl, redraw) : null;
   }
   return { create };

@@ -354,7 +354,7 @@ const AudioKit = (() => {
       } else {
         // The public state can lag behind a queued suspend request.
         ac.resume().then(() => {
-          this.nextStepTime = ac.currentTime + 0.06;
+          if (this.nextStepTime < ac.currentTime) this.nextStepTime = ac.currentTime + 0.06;
         }).catch(() => {});
       }
     }
@@ -471,13 +471,15 @@ const AudioKit = (() => {
       if (this.schedulerId) return;
       this.schedulerId = window.setInterval(() => {
         if (!this.ac || this.ac.state !== 'running') return;
-        const horizon = this.ac.currentTime + 0.15;
-        if (this.nextStepTime < this.ac.currentTime - 0.35) {
-          this.nextStepTime = this.ac.currentTime + 0.05;
+        const now = this.ac.currentTime, horizon = now + 0.15;
+        const sixteenth = 60 / this.currentBpm() / 4;
+        // Skip stale notes after a stall without shifting the next downbeat.
+        if (this.nextStepTime < now) {
+          const missed = Math.ceil((now - this.nextStepTime) / sixteenth);
+          this.nextStepTime += missed * sixteenth;
+          this.stepIndex = (this.stepIndex + missed) % 512;
         }
         while (this.nextStepTime < horizon) {
-          const bpm = this.currentBpm();
-          const sixteenth = 60 / bpm / 4;
           this.scheduleStep(this.stepIndex, this.nextStepTime, sixteenth);
           this.nextStepTime += sixteenth;
           this.stepIndex = (this.stepIndex + 1) % 512; // 32-bar full arrangement arc
@@ -1242,6 +1244,40 @@ const AudioKit = (() => {
         }
         this.tone(110, 42, .28, .24, 'sine');
         this.noiseBurst(.16, .15, 'bandpass', meta.core === 'neutron' ? 560 : 1400, 1.2);
+        return;
+      }
+
+      if (id === 'gate') {
+        const note = meta.step === 3 ? 880 : meta.step === 2 ? 698.46 : 587.33;
+        this.tone(note, note, .24, .13, 'triangle');
+        this.tone(note * 2, note * 2, .15, .05, 'sine', .04);
+        if (meta.step === 3) this.tone(1174.66, 1174.66, .42, .11, 'triangle', .1);
+        return;
+      }
+      if (id === 'evade') {
+        this.tone(440, 660, .11, .09, 'sine');
+        this.tone(880, 1174.66, .19, .08, 'triangle', .07);
+        return;
+      }
+      if (id === 'starburst') {
+        this.tone(185, 42, .36, .18, 'sine');
+        this.noiseBurst(.19, .07, 'bandpass', 1400, .65);
+        this.tone(440, 880, .22, .07, 'triangle', .025);
+        this.tone(659, 1318, .3, .05, 'sine', .085);
+        return;
+      }
+      if (id === 'shield') {
+        this.tone(830, 290, .18, .16, 'triangle');
+        this.noiseBurst(.13, .09, 'highpass', 2450, 1.2);
+        return;
+      }
+      if (id === 'echo') {
+        this.tone(176, 49, .23, .21);
+        this.tone(352, 98, .19, .055, 'triangle', .055);
+        return;
+      }
+      if (id === 'mutation') {
+        [293.66, 440, 698.46, 880].forEach((n, i) => this.tone(n * .96, n, .36, .1, 'triangle', i * .052));
         return;
       }
 

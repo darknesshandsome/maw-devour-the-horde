@@ -47,6 +47,7 @@ test('localized catalog items have entries in each language, including the named
   const groups = {
     modes: ['name', 'sub'], cores: ['name', 'role', 'detail', 'activeName', 'activeDesc'],
     weapons: ['name', 'evo', 'description', 'evolved'], passives: ['name', 'description'],
+    mutations: ['name', 'tag', 'description', 'stat'],
     synergies: ['name', 'description'], emergency: ['name', 'description'], archive: ['name', 'description', 'bonus']
   };
   for (const [group, fields] of Object.entries(groups)) {

@@ -109,11 +109,14 @@ test('results tally credited devours, accepted damage and peak chain alongside l
   assert.deepEqual(result.rewards, { mass: 1, time: 2, bosses: 5, bounty: 0, total: run.reward() });
 
   run.weapons[0].level = 1;
+  run.pathPoints.storm = 4;
   run.passives.efficiency = 2;
   run.synergies.clear();
   assert.deepEqual(result.build, {
+    pathPoints: { storm: 0, tide: 0, drift: 0 }, awakened: null,
+    guardPath: null, attuned: null, training: 0,
     coreId: 'singularity', weapons: [{ id: 'spark', level: 5, evolved: true }],
-    passives: { efficiency: 1 }, synergies: ['eventHorizonHarvest']
+    passives: { efficiency: 1 }, synergies: ['eventHorizonHarvest'], mutations: []
   });
 });
 
@@ -212,10 +215,15 @@ test('Endless results and Archive rewards agree on a fixed-step minute boundary'
 
 test('the next event uses compressed Rift boss times, elapsed sector events and Endless repeats', () => {
   for (const [mode, elapsed, event] of [
-    ['survival', 0, { id: 'swarm', at: 45 }],
+    ['survival', 0, { id: 'pincer', at: 9 }],
+    ['survival', 9, { id: 'pincer', at: 33 }],
+    ['survival', 33, { id: 'swarm', at: 45 }],
     ['survival', 260, { id: 'knight', at: 270 }],
     ['survival', 511, { id: 'shrink', at: 540 }],
-    ['rift', 0, { id: 'swarm', at: 13.5 }],
+    ['rift', 0, { id: 'pincer', at: 7 }],
+    ['rift', 7, { id: 'swarm', at: 13.5 }],
+    ['rift', 13.5, { id: 'pincer', at: 20 }],
+    ['rift', 32, { id: 'secondSwarm', at: 34.5 }],
     ['rift', 80, { id: 'knight', at: 81 }],
     ['rift', 81, { id: 'massRain', at: 92 }],
     ['rift', 108, { id: 'gravityTide', at: 123 }],

@@ -43,16 +43,20 @@ const MAWUI = (() => {
     const { bestTime, bestKills, bestLevel } = record;
     const previous = { bestTime, bestKills, bestLevel };
     return {
-      time, phase: run.phase, modeId: run.modeId, level: run.level, kills: run.kills,
-      collapses: run.collapses, bossKills: run.bossKills, bestVolley: run.bestVolley, ...run.metrics,
+      time, phase: run.phase, modeId: run.modeId, overrun: run.overrun, level: run.level, kills: run.kills,
+      defeatCause: run.defeatCause, starbursts: run.starbursts,
+      collapses: run.collapses, bossKills: run.bossKills, eliteKills: run.eliteKills, bestVolley: run.bestVolley, relays: run.relays, ...run.metrics,
       previous, best: bestRecord(previous, achieved),
       rewards: {
         mass: run.massReward(), time: 2 * Math.floor(time / 60),
-        bosses: 5 * run.bossKills, bounty: run.bountyDM, total: run.reward()
+        bosses: 5 * run.bossKills, bounty: run.bountyDM,
+        ...(run.overrun ? { overrun: run.overrunDM } : {}), total: run.reward()
       },
       build: {
-        coreId: run.coreId, weapons: run.weapons.map(({ id, level, evolved }) => ({ id, level, evolved })),
-        passives: { ...run.passives }, synergies: [...run.synergies]
+        coreId: run.coreId, pathPoints: { ...run.pathPoints }, awakened:run.awakened,
+        guardPath: run.guardPath, attuned: run.attuned, training: run.training,
+        weapons: run.weapons.map(({ id, level, evolved }) => ({ id, level, evolved })),
+        passives: { ...run.passives }, synergies: [...run.synergies], mutations: [...run.mutations]
       }
     };
   }

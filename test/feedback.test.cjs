@@ -32,6 +32,167 @@ function swallow(run, offset = 16) {
   return rock;
 }
 
+test('blink markers follow the actual destination at the walls, in shrinking space and on a queued turn', () => {
+  const scene = makeScene(), run = new MAW.Run('wormhole');
+  run.enemies.length = 0;
+  run.director = () => {};
+  const marks = [];
+  const c = new Proxy({ translate(x, y) { marks.push([x, y]); } }, {
+    get: (obj, key) => obj[key] || (() => {})
+  });
+  run.time = 579;
+  run.x = run.bounds().right - run.coreRadius - 14;
+  run.facingX = run.facingY = 1;
+  const { x, y } = run;
+  scene.skillAim(c, run, run.stats());
+  assert.equal(run.x, x);
+  assert.ok(run.triggerActive());
+  assert.deepEqual(marks, [[run.x - x, run.y - y]]);
+  assert.equal(run.x, run.bounds().right - run.coreRadius);
+  marks.length = 0;
+  scene.skillAim(c, run, run.stats());
+  assert.equal(marks.length, 0);
+  for (let i = 0; i < 59; i++) run.step(.05);
+  const before = run.y;
+  assert.equal(run.triggerActive(0, -1), false);
+  assert.ok(run.bufferedActive);
+  scene.skillAim(c, run, run.stats());
+  assert.deepEqual(marks, [[0, -120]]);
+  run.step(.05);
+  assert.equal(run.y, before - 120);
+  assert.equal(run.bufferedActive, null);
+  run.time = 600;
+  run.x = run.bounds().right - run.coreRadius;
+  run.facingY = 0;
+  marks.length = 0;
+  scene.skillAim(c, run, run.stats());
+  assert.equal(marks.length, 0);
+  assert.equal(run.triggerActive(), false);
+});
+
+test('Pulsar range marks and both beams use the same heading and reach, and hide while recharging', () => {
+  const scene = makeScene(), run = new MAW.Run('pulsar');
+  const ends = [];
+  let a = 0;
+  const c = new Proxy({
+    rotate(v) { a += v; },
+    lineTo(x, y) { if (x > 300 && y === 0) ends.push([Math.round(x * Math.cos(a)), Math.round(x * Math.sin(a))]); }
+  }, { get: (obj, key) => obj[key] || (() => {}) });
+  run.facingX = 0; run.facingY = -1;
+  scene.skillAim(c, run, run.stats());
+  assert.deepEqual(ends, [[0, -350], [0, 350]]);
+  assert.ok(run.triggerActive());
+  const beams = run.effects.filter(f => f.kind === 'lance');
+  assert.deepEqual(beams.map(f => [f.x2 - run.x, f.y2 - run.y]), ends);
+  scene.skillAim(c, run, run.stats());
+  assert.equal(ends.length, 2);
+});
+
+test('close Wraith warnings stay above Starburst and visible Volatile blasts with either motion setting', () => {
+  const run = quietRun(), ghost = run.spawn('wraith',run.x+48,run.y);
+  ghost.phased = true;
+  run.fx('starburst',run.x,run.y,{color:'#ffcd65',radius:400,life:.35});
+  run.fx('volatileBlast',run.x+40,run.y,{radius:90,life:.35});
+  run.fx('volatileBlast',run.x+600,run.y,{radius:90,life:.35});
+  for (const reduced of [false,true]) {
+    const marks = [], scene = makeScene();
+    const c = new Proxy({ arc(x,y,r) {
+      if (x === ghost.x && y === ghost.y && r >= ghost.r) marks.push([c.globalCompositeOperation,r]);
+    } }, { get: (target,k) => target[k] ?? (() => {}) });
+    Object.assign(scene,{ c,canvas:{width:800,height:600},width:800,height:600,scale:1,leadX:0,leadY:0,
+      bounds:{},stats:{},budget:{reduced,detail:{}},background(){},enemy(){},player(){},
+      drawJuice(){},intake(){},effect(ctx,f){ marks.push(f.kind); } });
+    const draw = time => {
+      marks.length = 0;
+      ghost.phaseLeft = time;
+      scene.draw(run,null,false);
+      assert.deepEqual(marks.slice(0,2),['starburst','volatileBlast']);
+      assert.equal(marks[2]?.[0],'source-over');
+      return marks[2][1];
+    };
+    const early = draw(.54), late = draw(.08);
+    if (reduced) assert.equal(early,late);
+    else assert.ok(early>late);
+    ghost.phaseLeft = .65;
+    marks.length = 0;
+    scene.draw(run,null,false);
+    assert.deepEqual(marks,['starburst','volatileBlast']);
+  }
+});
+
+test('a charging gunner marks the firing side, including with reduced motion', () => {
+  const scene = makeScene(), run = quietRun();
+  const e = run.spawn('spitter',run.x - 200,run.y);
+  e.shotTimer = .15; e.angle = .45;
+  for (const reduced of [true,false]) {
+    scene.budget = { reduced };
+    const marks = [], ctx = new Proxy({}, { get: (_, key) => (...args) => {
+      if (key === 'rotate' || key === 'arc') marks.push([key,...args]);
+    }});
+    scene.warning(ctx,e,run.stats());
+    assert.deepEqual(marks[0], ['rotate', e.angle]);
+    assert.ok(marks.some(([key,x]) => key === 'arc' && x > e.r));
+  }
+});
+
+test('Starburst marks its true radius with a stationary rim even in reduced motion', () => {
+  const scene = makeScene(), radius = MAW.STARBURST.radius;
+  for (const reduced of [true,false]) {
+    scene.budget = { reduced };
+    const radii = [], rays = [];
+    const c = new Proxy({
+      arc(x,y,r) { radii.push(r); },
+      lineTo(x,y) { rays.push(Math.hypot(x,y)); },
+      fillRect() { assert.fail('no screen flash'); }
+    }, { get: (obj, key) => obj[key] ?? (() => {}) });
+    scene.effect(c, {kind:'starburst',x:0,y:0,color:'#ffcd65',age:.11,life:.35,radius});
+    assert.ok(radii.includes(radius));
+    assert.ok([...radii,...rays].every(r => r > 0 && r <= radius));
+    if (reduced) assert.deepEqual(rays, []);
+    else assert.ok(rays.length >= 8 && rays.length <= 24 && radii.length >= 2);
+  }
+});
+
+test('nova markers point inside both safe gaps during the warning and the expanding wave', () => {
+  const scene = makeScene(), opening = .37;
+  for (const [radius, warning] of [[65,true], [36,false], [230,false], [MAW.NOVA.reach,false]]) {
+    const marks = [];
+    let aim;
+    const ctx = new Proxy({}, { get: (_, key) => (...args) => {
+      if (key === 'rotate') aim = args[0];
+      if ((key === 'moveTo' || key === 'lineTo') && Number.isFinite(aim)) marks.push([aim, ...args]);
+      if (key === 'restore') aim = undefined;
+    } });
+    scene.nova(ctx, 0, 0, radius, opening, warning);
+    assert.equal(marks.length, 12);
+    for (const [index, [angle, x, y]] of marks.entries()) {
+      assert.equal(angle, opening + (index < 6 ? 0 : Math.PI));
+      assert.ok(x > 0 && Math.abs(Math.atan2(y, x)) < MAW.NOVA.gap);
+    }
+  }
+});
+
+test('Overrun shows all eight firing lanes at their locked angle before the volley', () => {
+  const scene = makeScene();
+  const run = new MAW.Run('quasar', {}, () => .5, 'survival', true);
+  run.kill(run.spawn('husk', run.x - 110, run.y - 70, true), false);
+  const [z] = run.zones;
+  const rays = [];
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => {
+    for (const arg of args) if (typeof arg === 'number') assert.ok(Number.isFinite(arg), name);
+    if (name === 'moveTo' && Math.hypot(...args) < 20) rays.push(args);
+  } });
+  scene.zone(ctx, z, 0);
+  run.y += 100;
+  for (let i = 0; i < 60; i++) run.step(dt);
+  assert.equal(rays.length, 8);
+  assert.equal(run.hostile.length, 8);
+  for (const [i, [x, y]] of rays.entries()) {
+    const {vx, vy} = run.hostile[i];
+    assert.ok(Math.abs(x * vy - y * vx) < 1e-8 && x * vx + y * vy > 0);
+  }
+});
+
 test('equipment glyphs stay distinguishable without relying on color', () => {
   const icon = runInNewContext(sceneSource + '\nSpace.icon', { MAW, Catalog, I18n });
   const shapes = new Map();
@@ -452,6 +613,51 @@ test('boss finales answer the riff and add drum fills without changing tempo or 
   assert.equal(notes.length, baseline);
 });
 
+test('a full sound queue preserves active, level and victory cues during mass devours', () => {
+  const run = quietRun();
+  run.time = 3;
+  for (let i = 0; i < 50; i++) run.spawn('swarmer', run.x + 60, run.y);
+  run.triggerActive();
+  run.checkDraft();
+  assert.equal(run.kills, 50);
+  assert.equal(run.phase, 'draft');
+  for (const id of ['ready', 'warp', 'win']) run.signal(id);
+  for (const id of ['inversion', 'active', 'level', 'ready', 'warp', 'win']) assert.ok(run.sounds.includes(id), id);
+  assert.ok(run.sounds.length <= 24);
+});
+
+test('resuming keeps an already queued beat and recovers a stale audio clock', async () => {
+  const audio = new AudioEngine();
+  audio.ac = { currentTime: 1, suspend: async () => {}, resume: async () => {} };
+  audio.stepIndex = 72;
+  audio.nextStepTime = 1.19;
+  audio.setSuspended(true);
+  audio.setSuspended(false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(audio.nextStepTime, 1.19);
+  assert.equal(audio.stepIndex, 72);
+  audio.ac.currentTime = 5;
+  audio.setSuspended(false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(audio.nextStepTime >= 5);
+});
+
+test('a slow frame skips missed beats instead of playing them all at once', () => {
+  let tick;
+  const Engine = runInNewContext(readFileSync(require.resolve('../music.js'), 'utf8') + '\nAudioKit.Engine',
+    { window: { setInterval(callback) { tick = callback; return 1; } } });
+  const audio = new Engine(), notes = [];
+  audio.ac = { state: 'running', currentTime: 1.28 };
+  audio.mode = audio.lastActiveMode = 'boss';
+  audio.nextStepTime = 1;
+  audio.scheduleStep = (step, time) => notes.push([step, time]);
+  audio.startScheduler();
+  tick();
+  assert.ok(notes.length > 0 && notes.every(([, time]) => time >= audio.ac.currentTime));
+  assert.equal(notes[0][0], 3);
+  assert.ok(Math.abs(notes[0][1] - (1 + 3 * 60 / 148 / 4)) < 1e-9);
+});
+
 test('active cues have a distinct attack per core and respect the effects mute switch', () => {
   const audio = new AudioEngine(), tones = [], attacks = new Set();
   audio.ac = { currentTime: 0 };
@@ -470,6 +676,29 @@ test('active cues have a distinct attack per core and respect the effects mute s
   audio.sfxMuted = true;
   audio.sfx('ready'); audio.sfx('active', { core: 'binary' });
   assert.equal(tones.length, 2);
+});
+
+test('gates play a rising three-note sequence and the new combat cues respect mute', () => {
+  const audio = new AudioEngine(), pitches = [];
+  audio.ac = { currentTime: 0 };
+  audio.tone = freq => pitches.push(freq);
+  audio.noiseBurst = () => {};
+  const notes = [1, 2, 3].map(step => {
+    pitches.length = 0;
+    audio.sfx('gate', { step });
+    return pitches[0];
+  });
+  assert.ok(notes[0] < notes[1] && notes[1] < notes[2]);
+  for (const cue of ['mutation', 'echo', 'shield', 'gate', 'evade', 'starburst']) {
+    pitches.length = 0;
+    audio.sfxMuted = false;
+    audio.sfx(cue, { step: 1 });
+    assert.ok(pitches.length && pitches.every(Number.isFinite));
+    audio.sfxMuted = true;
+    pitches.length = 0;
+    audio.sfx(cue, { step: 1 });
+    assert.equal(pitches.length, 0);
+  }
 });
 
 test('a charged chain answers the last beat with ascending stereo notes', () => {

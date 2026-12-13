@@ -48,6 +48,9 @@ const I18n = (() => {
       metricRpm: '吸积盘速',
       activeCooldown: '冷却 {n} 秒',
       launch: '开始吞噬',
+      overrun: '狂潮',
+      overrunSub: '精英反击 · 每艘 +2 DM',
+      overrunTip: '狂潮会增加敌军数量和耐久。每消灭一艘精英多得 2 DM。击破精英 1 秒后，弹幕会沿八条红线射出。吞噬能阻止反击，但重甲舰无法靠接触吞噬。狂潮单独计分，暗物质共用。',
       bestPrefix: '最佳 {t}',
       noRecord: '未记录',
       archiveUpgradeReady: '{n} DM · 可强化',
@@ -80,9 +83,15 @@ const I18n = (() => {
       hudNext: '下一事件 · {name}',
       hudReady: '就绪',
       hudQueued: '已预按',
+      tagStarburst: '进化 + 解锁星爆',
+      burstFull: '★ 星爆蓄满',
+      burstCharge: '星爆 {n}/{max}',
+      burstUnlock: '首次进化武器即可解锁星爆。8 级起，偶数级普通选卡的首张会优先给出已装备的最高等级武器，直到首次进化。',
+      burstHelp: '星爆蓄满时，主动技额外清除周围弹丸，并对半径 {radius} 内的敌人造成 {damage} 伤害。每击破 {charge} 艘敌舰再充满一次。',
+      resStarbursts: '本局释放星爆 {n} 次',
       hudSeconds: '{n} 秒',
       upcoming: {
-        swarm: '蜂群涌动', secondSwarm: '蜂群涌动', fleet: '主力舰队', knight: '脉冲骑士',
+        pincer: '两翼夹击', swarm: '蜂群涌动', secondSwarm: '蜂群涌动', fleet: '主力舰队', knight: '脉冲骑士',
         massRain: '质量雨', gravityTide: '引力潮汐', outer: '外环解锁', dwarf: '白矮星',
         shrink: '边界收缩', abyssBoss: '深渊首领潮', finish: '航程结束'
       },
@@ -108,6 +117,9 @@ const I18n = (() => {
 
       guideBountyTarget: '击破标记运输舰 · {dm} DM · {s}s',
       guideBountyBeacon: '飞入青色信标接悬赏 · {dm} DM · {s}s',
+      guideRelay: '穿过金色星门 {n}/3 · {s}秒 · 重骰 +1 和超频',
+      bannerRelayTitle: '星门接力完成',
+      bannerRelaySub: '重骰 +1 · 武器超频 5 秒',
       guideAnomaly: '星域出现引力奇观 · 沿菱形箭头飞入获取强力增益 · {s}s',
       guideCollapse: '引力坍缩',
       guideStartTouch: '拖动屏幕移动 · 靠近金色碎岩卷入引力圈进食',
@@ -122,6 +134,7 @@ const I18n = (() => {
       guideLateFoes: '{anchor}能抵抗牵引。{volatile}被武器或绞碎击破时会留下爆炸预警圈，直接吞噬可获得额外质量。',
 
       buffOverdrive: '超频吸积',
+      snackBoost: '额外获得 {s} 秒超频，盘速和射速变为 2.4 倍。',
       buffSiphon: '质量虹吸',
       buffFrenzy: '奇点狂潮',
       buffMagnet: '磁暴磁吸',
@@ -134,7 +147,8 @@ const I18n = (() => {
       bannerSwarmTitle: '蜂群涌动',
       bannerSwarmSub: '敌群正在集结',
       bannerPincerTitle: '两翼夹击',
-      bannerPincerSub: '离开两条红色炮线',
+      bannerPincerSub: '躲开两条红色炮线 · 超频 +2 秒',
+      evadeText: '闪避超频 +2 秒',
       bannerFleetTitle: '主力舰队来袭',
       bannerFleetSub: '增援将从多个方向逼近',
       bannerOuterTitle: '外环已解锁',
@@ -168,16 +182,72 @@ const I18n = (() => {
       bannerGravityTideEndSub: '引力半径和蒸发速率恢复正常',
 
       draftTitle: '吸积强化',
+      mutationTitle: '星核异变',
+      mutationRound: '本局异变 {n}/3',
+      mutationPath: '同系 5 点触发偏转，8 点觉醒',
+      choosePath: '选择本局路线',
+      pathChosen: '本局路线',
+      pathPreviewTitle: '技能树预览',
+      pathFirst: '下一手有同系武器',
+      pathSecond: '下两手各有同系武器',
+      pathRemaining: '觉醒还差 {n} 点',
+      pathGap: '还差 {n} 点',
+      pathActive: '已点亮',
+      guardNow: '获得偏转',
+      guardRepair: '偏转 · 修复 {n} 点',
+      pathPickNow: '选 {keys} 即可点亮',
+      pathAvailable: '本手可点亮，点节点查看牌号。',
+      pathPowerIf: '选择{name}后觉醒伤害 +25%',
+      pathBonus: '专长 +1 点',
+      pathPower: '觉醒伤害 +25%',
+      mutationNext: '下次异变 · LV.{n}',
+      mutationDone: '本局异变已集齐',
+      resRelays: '星门接力',
+      resElite: '击破精英',
+      shellReady: '护甲就绪',
       draftHintTouch: '轻触卡片装备或升级',
       draftHintKey: '按 {keys} 选卡',
       draftPending: '还有 {n} 次',
+      takeAll: '全拿 · 消耗 3 次选择',
       tagEmergency: '应急补给',
       tagPassive: '被动强化',
       tagEvolve: '终极进化',
       tagUpgrade: '升级',
+      tagFocus: '专精',
+      treeName: '技能树',
+      trainingTitle: '航程专长',
+      trainingGuide: '每局 7 级选择路线，自动启用该系专长。档案只提升等级。达到 7 级后首条免费，其余按标价购买。历史最高 LV.{n}。',
+      freeTraining: '免费专长',
+      trainClaim: '免费领取',
+      trainingEffects: ['选择路线后，同系武器保底从 1 手增加到 2 手', '选择路线时额外获得 1 点', '同系觉醒技能伤害提高 25%'],
+      treeGuide: '武器、被动和异变各加 1 点。7 级选本局路线，14、24 级还可选其他系异变。首条集齐 8 点和同系异变的路线觉醒，每局限一条。',
+      pathAwake: '{name}觉醒',
+      pathReady: '本张觉醒',
+      pathGuard: '偏转',
+      guardGuide: '首次集齐 5 点和同系异变时触发偏转，立即修复约 18% 最大完整度，本局受到的猎手扇形弹伤害减半。全拿按卡片编号依次生效。',
+      pathUnlock: '点亮',
+      pathNeed: '缺同系异变',
+      pathClosed: '觉醒已锁',
+      pathTraits: '异变二选一',
+      pathInfo: {
+        storm: { name: '雷暴', role: '连锁雷击', nodes: ['急速', '跳跃电弧', '无尽雷链'], effects: [
+          '盘速与射速 ×1.14', '每 1.65 秒电击最多 3 艘敌舰，每艘 24 伤害',
+          '改为每 0.75 秒电击最多 7 艘，每艘 44 伤害，优先锁定首领与精英'] },
+        tide: { name: '潮汐', role: '清弹续航', nodes: ['深引力', '涤荡', '吞星巨浪'], effects: [
+          '绞碎伤害 ×1.35', '每 2.4 秒清除半径 155 内的普通敌弹并造成 30 伤害',
+          '改为每 1.45 秒扫荡半径 245，造成 65 伤害。命中至少 6 艘敌舰恢复 3 完整度'] },
+        drift: { name: '掠星', role: '移动射击', nodes: ['轻盈', '侧翼光矛', '十字星闪'], effects: [
+          '移动速度 ×1.1', '每移动 150 单位向两侧发射光束，射程 240，造成 35 伤害',
+          '改为每移动 100 单位发射十字光束，射程 350，造成 66 伤害并无敌 0.2 秒'] }
+      },
       tagNewWeapon: '新武器',
       statInstant: '立即生效',
-      statDps: '每秒伤害 ',
+      statDps: '基础秒伤 ',
+      statShots: '每轮弹数 ',
+      statTargets: '目标上限 ',
+      statRadius: '作用半径 ',
+      statMines: '布雷上限 ',
+      statRate: '基础射速（次/秒）',
       statDmg: '伤害 ',
       statAwakened: '形态觉醒 · {u}{v}',
       synergyCallout: '+ 激活共鸣 · {name}',
@@ -187,6 +257,7 @@ const I18n = (() => {
       stripOuter: '外环槽位',
       stripLocked: '未解锁',
       rerollLabel: '重骰',
+      rerollFocus: '共鸣必出 · {name}',
       rerollMaxed: '已全满',
       rerollMaxedTitle: '所有可用强化均已在当前卡池中',
       slotEvolved: '终极进化',
@@ -240,7 +311,7 @@ const I18n = (() => {
       guideModes: '航程',
       guideModeSurvival: '生存 {min} 分钟即可获胜，途中会遇到两名首领。',
       guideModeRift: '生存 {min} 分钟即可获胜。双倍经验，两名首领会更快到来。',
-      guideModeEndless: '没有时间上限。敌人越来越强，首领会反复出现，挑战自己的生存纪录。',
+      guideModeEndless: '没有时限。首领会反复出现。10 分钟后应急进食增加 8 秒超频，只有这一张卡时自动领取。',
       guideControls: '操作',
       guideControlAction: '动作',
       guideControlKeyboard: '键盘 / 鼠标',
@@ -251,22 +322,22 @@ const I18n = (() => {
       guideCtrlMute: '静音',
       guideCtrlTouchKey: '触屏',
       guideCtrlTouch: '按住并拖动战场',
-      guidePickKeys: '1、2、3 或点击卡片 / R 重骰',
+      guidePickKeys: '1、2、3 或点击选卡 / R 重骰 / T 消耗 3 次普通选择全拿',
       guidePauseKeys: 'P / Esc',
       guideTouchActive: '轻触右下角的主动技按钮',
-      guideTouchDraft: '轻触卡片 / 重骰按钮',
+      guideTouchDraft: '轻触卡片、重骰或全拿按钮',
       guideTouchPause: '轻触右上角的暂停按钮',
       guideTouchMute: '轻触右上角的音乐或音效按钮',
       guideCards: [
         {
           id: 'swallow', title: '质量与蒸发', accent: '#e29d48',
           body: '靠近金色碎岩和敌人，将它们卷进引力圈吞噬。吞噬和拾取金色微粒都会增加质量和经验。质量越高，核心越大、引力越强，但移动更慢。质量一直在蒸发，持续进食才能维持体型。',
-          tip: '碎岩可以直接吞。敌机撞到核心会掉完整度。'
+          tip: '碎岩可以直接吞。撞上敌舰会掉完整度。开局猎手会预判走位，粉色三线锁定后再变向。每发扇形弹扣约 18% 最大完整度，偏转可减半。'
         },
         {
           id: 'disk', title: '吸积盘', accent: '#79c9dc',
-          body: '武器绕着核心自动开火。经验攒满时从三张卡里选一张强化。武器满级后再选一次就会进化。',
-          tip: '凑齐特定装备会激活共鸣。暂停时可以查阅当前构筑。'
+          body: '武器自动开火。8 级起，偶数级普通选卡优先给出等级最高的已装武器，直到首次进化。满级再选一次就能进化。首次进化送一发星爆，随下次主动技清场。之后每击破 160 艘敌舰重新蓄满。重骰预告的共鸣装备必出。',
+          tip: '同系卡攒到 3、5 点会点亮技能。7 级选异变定本局路线，下一手有同系武器。14、24 级仍可转向，首条集齐 8 点和同系异变的路线觉醒。暂停可看技能树。'
         },
         {
           id: 'collapse', title: '引力坍缩', accent: '#f0cb7f',
@@ -275,7 +346,7 @@ const I18n = (() => {
         },
         {
           id: 'events', title: '星域事件', accent: '#6cc9c0',
-          body: '红线亮起就是两翼夹击，横向躲开。青色信标是悬赏，追上运输舰能赚暗物质。紫金色的引力奇观会给一段强力增益。',
+          body: '12 秒内按顺序穿过三道金色星门，获得 1 次重骰和 5 秒超频。夹击时横移到红色准星消失，躲开两道炮火可得 2 秒超频。青色信标是悬赏，紫金色菱形提供临时增益。',
           tip: '收集质量、生存和击破首领都会赚取暗物质，可在「奇点档案」花费。击破首领还会补 1 次重骰。'
         }
       ],
@@ -301,6 +372,21 @@ const I18n = (() => {
       resDestroyed: '击毁敌舰',
       resChain: '最长连吞',
       resDamage: '完整度损失',
+      lastHit: '致命一击',
+      defeatTips: {
+        collision: '敌舰撞击 · 沿敌群侧面移动，让引力先绞碎它们，别让敌舰贴上核心。',
+        wraith: '幽影撞击 · 看到紫圈里的叹号就拉开距离，等幽影现形后再放技能。',
+        dash: '冲锋撞击 · 看到冲锋路线锁定后，向侧面移动避开。',
+        meteor: '陨石 · 离开落点预警圈再回头收集微粒。',
+        pincer: '舰队夹击 · 横穿红线离开炮道，留意另一侧的第二道预警。',
+        volatile: '爆裂体自爆 · 击破后立刻撤出爆炸圈，等爆炸结束再靠近。',
+        orb: '敌弹 · 敌舰前方出现粉红光圈时横移。连吞触发坍缩，或点出潮汐 5 点清弹。',
+        fan: '猎手扇形弹 · 粉色三线锁定后变向，穿过弹道空隙。集齐 5 点和同系异变可让扇形弹伤害减半。',
+        nova: '新星冲击 · 提前对准青色缺口，让冲击波从身边掠过。',
+        ring: '环形弹幕 · 先拉开距离，再从两列敌弹之间穿过。',
+        mirror: '镜面反弹 · 弹体被反射后会飞向你刚才的位置，继续横移。',
+        retaliation: '精英反击 · 先拉开距离，再移到两条红线之间。吞噬能阻止反击，但不要硬撞重甲舰。'
+      },
       resLevel: '最终等级',
       resCollapse: '引力坍缩',
       resBosses: '击破首领',
@@ -320,6 +406,7 @@ const I18n = (() => {
       rewardTime: '时长 +{n}',
       rewardBoss: '首领 +{n}',
       rewardBounty: '悬赏 +{n}',
+      rewardOverrun: '狂潮 +{n}',
       rewardHeld: '当前持有 {n} DM',
       btnRetry: '再次吞噬',
       savePending: '有更改尚未保存，关闭或刷新页面可能丢失进度。',
@@ -330,7 +417,7 @@ const I18n = (() => {
       aboutVersion: 'MAW · Devour the Horde　v{v}',
       aboutLead: '这是一个还在开发中的试玩版，用来验证「吞噬成长、吸积盘构筑、引力坍缩」这套核心循环。现在的内容量、数值和界面都不是最终样子，后续版本会继续调整。',
       aboutScope: '试玩内容',
-      aboutScopeText: '{cores} 种星核 · {modes} 种航程 · {weapons} 种武器 · {passives} 种被动 · {synergies} 组共鸣 · 2 名首领',
+      aboutScopeText: '{cores} 种星核 · {modes} 种航程 · {weapons} 种武器 · {passives} 种被动 · {synergies} 组共鸣 · {mutations} 种异变 · 2 名首领',
       aboutSave: '存档',
       aboutSaveText: '战绩和永久升级只保存在当前浏览器，换设备或清除浏览器数据后不会保留。',
       aboutDesign: '设计与程序',
@@ -351,32 +438,32 @@ const I18n = (() => {
         singularity: {
           name: '奇点', role: '均衡',
           detail: '初始质量 100，兼顾移速、引力与续航。',
-          activeName: '奇点潮汐', activeDesc: '释放超强引力波将附近敌群与微粒瞬间拖向视界，绞碎翻倍 1.2 秒。'
+          activeName: '奇点潮汐', activeDesc: '吸入附近敌人和微粒，绞碎伤害提升至 2.1 倍，持续 1.2 秒。'
         },
         pulsar: {
           name: '脉冲星', role: '机动',
           detail: '移速提高 25%，盘速提高 30%，引力半径缩小 20%。',
-          activeName: '极轴双束', activeDesc: '沿航向与反方向喷射双道穿透相对论射线，造成高额伤害并短暂加速。'
+          activeName: '极轴双束', activeDesc: '沿虚线向两侧各发射 350 单位穿透光束，拦截沿途敌弹。短暂加速并无敌 0.65 秒。'
         },
         quasar: {
           name: '类星体', role: '吞噬',
           detail: '带着 150 质量出发，引力半径扩大 40%，移速降低 25%。',
-          activeName: '耀变喷发', activeDesc: '消耗少量质量引爆大范围紫罗兰辐射震波，重创敌群并清除附近敌弹。'
+          activeName: '耀变喷发', activeDesc: '消耗最多 14 点质量，引爆大范围震波，重创敌群并清除附近敌弹。'
         },
         wormhole: {
           name: '虫洞', role: '折跃',
           detail: '轻巧灵活，擅长瞬移脱险与穿插收割。',
-          activeName: '空间折跃', activeDesc: '沿移动方向短距跃迁 120 单位，并获得短暂无敌帧。'
+          activeName: '空间折跃', activeDesc: '向菱形落点折跃，最远 120 单位，短暂无敌。叉号表示方向受阻。'
         },
         magnetar: {
           name: '磁星', role: '磁吸',
           detail: '微粒拾取半径扩大 80%，用连锁闪电击破敌群，再从远处收取质量。',
-          activeName: '磁暴过载', activeDesc: '释放多段高能连锁雷击，并开启 3 秒全场微粒磁吸。'
+          activeName: '磁暴过载', activeDesc: '雷击最多 8 个目标，打断附近射手蓄力，清除 155 范围内的敌弹，吸引全场微粒 3 秒。'
         },
         binary: {
           name: '双子星', role: '双持',
           detail: '两门武器在吸积盘两侧开火。初始质量 70，蒸发速率提高 20%。',
-          activeName: '潮汐超频', activeDesc: '2.6 秒内吸积盘转速与全武器射速飙升至 2.4 倍。'
+          activeName: '潮汐超频', activeDesc: '增加 2.6 秒超频时间，吸积盘转速和全武器射速达到 2.4 倍。'
         },
         whitehole: {
           name: '白洞', role: '修复',
@@ -386,11 +473,11 @@ const I18n = (() => {
         neutron: {
           name: '中子星', role: '反震',
           detail: '额外获得 25 点完整度。受击反震对附近敌人造成 16 伤害，冷却 1.6 秒。',
-          activeName: '铁壳星震', activeDesc: '引爆致密星震重创并强减速附近敌群，完整度上限越高伤害越强。'
+          activeName: '铁壳星震', activeDesc: '星震重创并减速 210 范围内的敌群，清弹并吸引微粒。伤害随最大完整度提高。一次击毁 4 艘敌舰修复 6 点。'
         }
       },
       weapons: {
-        spark: { name: '火花喷流', evo: '螺旋炮', description: '沿盘面射出高速等离子弹。', evolved: '双股螺旋弹穿透敌群。' },
+        spark: { name: '火花喷流', evo: '螺旋炮', description: '沿盘面射出高速等离子弹。', evolved: '双股螺旋弹，每枚最多命中三个目标。' },
         shard: { name: '碎晶风暴', evo: '碎片新星', description: '扇形散射的晶片会微微追踪目标。', evolved: '向整圈发射十二枚制导碎片。' },
         lance: { name: '光子长矛', evo: '轨道光矛', description: '沿盘面切线释放穿透光束。', evolved: '高能光矛留下三秒灼烧轨迹。' },
         arc: { name: '等离子电弧', evo: '风暴之冠', description: '闪电在相邻目标间连续跳跃。', evolved: '一道闪电最多串联十个目标。' },
@@ -417,10 +504,18 @@ const I18n = (() => {
         ionStorm: { name: '离子风暴', description: '火花喷流命中时有 35% 几率溅射连锁电弧。' },
         crystalWell: { name: '晶簇引力井', description: '每次引力脉冲向外迸射 6 枚追踪碎晶。' },
         scorchHorizon: { name: '焦土视界', description: '光子长矛射程延长 40%，并始终留下灼烧轨迹。' },
-        superCollapse: { name: '坍缩耀斑', description: '每次六连吞引力坍缩额外喷射 12 枚灼热星弹。' },
-        gravityMine: { name: '磁牵雷网', description: '暗物质雷主动牵引附近敌机，爆炸范围扩大 35%。' },
-        meteorMatrix: { name: '轨道轰炸矩阵', description: '彗星轰击冷却缩短 22%，命中额外溅落质量微粒。' },
+        superCollapse: { name: '坍缩耀斑', description: '每次引力坍缩额外喷射 12 枚灼热星弹。' },
+        gravityMine: { name: '磁牵雷网', description: '暗物质雷牵引附近敌舰，爆炸半径从 70 增至 95。' },
+        meteorMatrix: { name: '轨道轰炸矩阵', description: '彗星轰击冷却缩短 22%，每个落点额外掉落总计 10 点质量的微粒。' },
         eventHorizonHarvest: { name: '视界收割', description: '引力脉冲和绞碎击破敌舰时掉落全额质量微粒。' }
+      },
+      mutations: {
+        blades: { name: '双星刃', tag: '近身防守', description: '两枚刃星绕核心飞行，切开敌舰并拦截普通敌弹。', stat: '每次命中 30 伤害' },
+        startrail: { name: '彗尾追击', tag: '移动射击', description: '每移动 120 距离就发射 3 枚追踪碎晶。折跃也计入距离。', stat: '每枚 16 伤害' },
+        echo: { name: '脉冲回响', tag: '主动连携', description: '施放主动技 0.6 秒后，从当前位置释放震波，伤敌并清除普通敌弹。', stat: '伤害 48 · 半径 180' },
+        dynamo: { name: '坍缩回流', tag: '连吞续航', description: '每次引力坍缩都修复 3 点完整度，并加速主动技恢复。', stat: '剩余冷却 −2 秒' },
+        polaris: { name: '极星猎手', tag: '猎杀强敌', description: '每 3 秒雷击附近敌舰，优先攻击精英和首领，对它们造成双倍伤害。', stat: '伤害 60 / 120' },
+        shell: { name: '相位护甲', tag: '抵挡伤害', description: '立即抵挡下一次伤害，破甲后无敌 0.65 秒。护甲可反复恢复。', stat: '恢复时间 14 秒' }
       },
       emergency: {
         snack: { name: '应急进食', description: '立即补充 40 质量。' },
@@ -477,6 +572,9 @@ const I18n = (() => {
       metricRpm: 'DISK RPM',
       activeCooldown: '{n}s COOLDOWN',
       launch: 'LAUNCH RUN',
+      overrun: 'Overrun',
+      overrunSub: 'Elite volleys · +2 DM',
+      overrunTip: 'Overrun sends larger, tougher fleets. Each elite earns 2 extra DM. A destroyed elite fires along eight red lines after 1 second. Devouring it prevents the volley, but you can’t devour armored ships by touching them. Records are separate. DM is shared.',
       bestPrefix: 'BEST {t}',
       noRecord: '--:--',
       archiveUpgradeReady: '{n} DM · READY',
@@ -509,9 +607,15 @@ const I18n = (() => {
       hudNext: 'Next · {name}',
       hudReady: 'Ready',
       hudQueued: 'Queued',
+      tagStarburst: 'Evolve + Starburst',
+      burstFull: '★ Starburst full',
+      burstCharge: 'Starburst {n}/{max}',
+      burstUnlock: 'Evolve a weapon to unlock Starburst. From level 8 until your first evolution, regular even-level drafts lead with your highest-level equipped weapon.',
+      burstHelp: 'At full charge, your skill also clears nearby shots and deals {damage} damage within {radius} units. Destroy or devour {charge} ships to recharge Starburst.',
+      resStarbursts: 'Starbursts fired · {n}',
       hudSeconds: '{n}s',
       upcoming: {
-        swarm: 'Swarm Surge', secondSwarm: 'Swarm Surge', fleet: 'Main fleet', knight: 'Pulse Knight',
+        pincer: 'Pincer', swarm: 'Swarm Surge', secondSwarm: 'Swarm Surge', fleet: 'Main fleet', knight: 'Pulse Knight',
         massRain: 'Mass Rain', gravityTide: 'Gravity Tide', outer: 'Outer ring', dwarf: 'White Dwarf',
         shrink: 'Arena shrink', abyssBoss: 'Abyss bosses', finish: 'Flight ends'
       },
@@ -537,6 +641,9 @@ const I18n = (() => {
 
       guideBountyTarget: 'Destroy the marked courier · {dm} DM · {s}s',
       guideBountyBeacon: 'Fly into the cyan beacon to take the bounty · {dm} DM · {s}s',
+      guideRelay: 'Gold gate {n}/3 · {s}s · +1 reroll & Overdrive',
+      bannerRelayTitle: 'GATE RELAY COMPLETE',
+      bannerRelaySub: '+1 reroll · 5s of Overdrive',
       guideAnomaly: 'Anomaly nearby · follow the diamond marker · {s}s',
       guideCollapse: 'COLLAPSE',
       guideStartTouch: 'Drag to steer. Pull golden rocks into your well to feed.',
@@ -551,6 +658,7 @@ const I18n = (() => {
       guideLateFoes: '{anchor} ships resist your pull. A {volatile} destroyed by weapons or shred leaves a blast ring. Swallow one for bonus mass.',
 
       buffOverdrive: 'OVERDRIVE',
+      snackBoost: 'Adds {s}s of Overdrive for 2.4× orbit and fire speed.',
       buffSiphon: 'MASS SIPHON',
       buffFrenzy: 'FRENZY',
       buffMagnet: 'MAG-VACUUM',
@@ -563,7 +671,8 @@ const I18n = (() => {
       bannerSwarmTitle: 'SWARM SURGE',
       bannerSwarmSub: 'Hostiles converging',
       bannerPincerTitle: 'PINCER ASSAULT',
-      bannerPincerSub: 'Dodge both red lanes',
+      bannerPincerSub: 'Dodge both red lanes for 2s of Overdrive',
+      evadeText: 'Dodge · +2s Overdrive',
       bannerFleetTitle: 'FLEET REINFORCEMENTS',
       bannerFleetSub: 'Watch for wings closing in from new directions',
       bannerOuterTitle: 'OUTER RING ONLINE',
@@ -597,16 +706,72 @@ const I18n = (() => {
       bannerGravityTideEndSub: 'Pull radius and evaporation return to normal',
 
       draftTitle: 'ACCRETION DRAFT',
+      mutationTitle: 'CORE MUTATION',
+      mutationRound: 'Run mutation {n}/3',
+      mutationPath: 'Deflection at 5 matching points · Awaken at 8',
+      choosePath: 'Choose your path',
+      pathChosen: 'Run path',
+      pathPreviewTitle: 'Skill tree preview',
+      pathFirst: 'Matching weapon next hand',
+      pathSecond: 'Matching weapon for 2 drafts',
+      pathRemaining: '{n} to awaken',
+      pathGap: 'Need {n} more',
+      pathActive: 'Active',
+      guardNow: 'Gain Deflection',
+      guardRepair: 'Deflection · +{n} hull',
+      pathPickNow: 'Pick {keys} to unlock',
+      pathAvailable: 'Unlockable this hand. Tap a node to see which cards qualify.',
+      pathPowerIf: 'Choose {name} for +25% awakened damage',
+      pathBonus: '+1 path point',
+      pathPower: '+25% awakened damage',
+      mutationNext: 'Next mutation · LV.{n}',
+      mutationDone: 'All three mutations chosen',
+      resRelays: 'Gate relays',
+      resElite: 'Elites defeated',
+      shellReady: 'Shell ready',
       draftHintTouch: 'Tap a card to take it',
       draftHintKey: 'Press {keys} to pick',
       draftPending: '{n} more',
+      takeAll: 'Take all · use 3 picks',
       tagEmergency: 'EMERGENCY',
       tagPassive: 'PASSIVE',
       tagEvolve: 'EVOLVED',
       tagUpgrade: 'UPGRADE',
+      tagFocus: 'FOCUS',
+      treeName: 'Skill tree',
+      trainingTitle: 'Path training',
+      trainingGuide: 'Choose your path at level 7 each run. Its training activates automatically. The first path is free after reaching level 7. Others cost the listed price. Best level · {n}.',
+      freeTraining: 'Free path',
+      trainClaim: 'Claim free',
+      trainingEffects: ['Get a matching weapon offer in two hands instead of one', 'Gain 1 extra point when choosing this path', 'Its awakened skill deals 25% more damage'],
+      treeGuide: 'Weapons, passives and mutations add 1 point each. Choose a path at level 7. You can pivot at 14 and 24. Only the first path with 8 points and a matching mutation awakens.',
+      pathAwake: '{name} awakened',
+      pathReady: 'Awaken now',
+      pathGuard: 'Deflection',
+      guardGuide: 'The first path with 5 points and a matching mutation grants Deflection. Restore about 18% of max hull once and halve hunter fan damage for this run. Take all resolves in card order.',
+      pathUnlock: 'Unlock',
+      pathNeed: 'Needs mutation',
+      pathClosed: 'Awakening locked',
+      pathTraits: 'Either mutation',
+      pathInfo: {
+        storm: { name: 'Storm', role: 'Chain lightning', nodes: ['Rapid fire', 'Forked arc', 'Chain tempest'], effects: [
+          'Orbit and fire speed ×1.14', 'Zap up to 3 ships for 24 damage each every 1.65s',
+          'Now strikes up to 7 ships for 44 each every 0.75s. Prioritizes bosses and elites'] },
+        tide: { name: 'Tide', role: 'Clear shots', nodes: ['Deep pull', 'Undertow', 'Devouring tide'], effects: [
+          'Shred damage ×1.35', 'Clear ordinary shots and deal 30 damage within 155 units every 2.4s',
+          'Now deals 65 damage within 245 units every 1.45s. Hitting 6 or more ships restores 3 hull'] },
+        drift: { name: 'Drift', role: 'Move to fire', nodes: ['Agility', 'Broadside', 'Cross flare'], effects: [
+          'Move speed ×1.1', 'Every 150 units traveled, fire side beams for 35 damage with 240 range',
+          'Every 100 units instead, fire crossing beams for 66 damage with 350 range and gain 0.2s immunity'] }
+      },
       tagNewWeapon: 'NEW',
       statInstant: 'INSTANT',
-      statDps: 'DPS ',
+      statDps: 'Base DPS ',
+      statShots: 'Shots ',
+      statTargets: 'Max targets ',
+      statRadius: 'Radius ',
+      statMines: 'Mine cap ',
+      statRate: 'Base shots/s ',
       statDmg: 'DMG ',
       statAwakened: 'AWAKENED · {u}{v}',
       synergyCallout: '+ RESONANCE · {name}',
@@ -616,6 +781,7 @@ const I18n = (() => {
       stripOuter: 'OUTER',
       stripLocked: 'LOCKED',
       rerollLabel: 'REROLL',
+      rerollFocus: 'Guaranteed · {name}',
       rerollMaxed: 'MAXED',
       rerollMaxedTitle: 'All available upgrades are already shown',
       slotEvolved: 'EVOLVED',
@@ -669,7 +835,7 @@ const I18n = (() => {
       guideModes: 'Flight modes',
       guideModeSurvival: 'Survive {min} minutes to win. Two bosses arrive along the way.',
       guideModeRift: 'Survive {min} minutes to win. Earn double XP and face two bosses sooner.',
-      guideModeEndless: 'Fly without a time limit. Enemy strength rises, bosses return, and every run is a chance to beat your best.',
+      guideModeEndless: 'No time limit. Bosses return. After 10 minutes, Emergency Feed adds 8s of Overdrive and is taken automatically when it is the only card.',
       guideControls: 'Controls',
       guideControlAction: 'Action',
       guideControlKeyboard: 'Keyboard / mouse',
@@ -680,22 +846,22 @@ const I18n = (() => {
       guideCtrlMute: 'Mute',
       guideCtrlTouchKey: 'Touch',
       guideCtrlTouch: 'Touch and drag on the field',
-      guidePickKeys: '1, 2, 3 or click a card / R to reroll',
+      guidePickKeys: '1, 2, 3 or click to pick / R to reroll / T to spend 3 regular picks on all cards',
       guidePauseKeys: 'P / Esc',
       guideTouchActive: 'Tap the bottom-right skill button',
-      guideTouchDraft: 'Tap a card / tap Reroll',
+      guideTouchDraft: 'Tap a card, Reroll or Take all',
       guideTouchPause: 'Tap Pause at the top right',
       guideTouchMute: 'Tap Music or SFX at the top right',
       guideCards: [
         {
           id: 'swallow', title: 'Mass and evaporation', accent: '#e29d48',
           body: 'Steer near golden rocks and enemies to pull them in. Swallowing targets and picking up gold motes both earn mass and XP. More mass gives you a bigger core and a wider pull, at the cost of speed. Keep feeding to offset constant evaporation.',
-          tip: 'Rocks are safe to swallow. Enemies that reach the core cost hull.'
+          tip: 'Rocks are safe. Enemy contact damages hull. Early hunters lead your movement. Turn once the three pink lines lock. A fan shot costs about 18% of max hull, halved by Deflection.'
         },
         {
           id: 'disk', title: 'The accretion disk', accent: '#79c9dc',
-          body: 'Weapons orbit your core and fire automatically. When the XP bar fills, choose one of three upgrade cards. Pick a maxed weapon once more to evolve it.',
-          tip: 'Some equipment pairs activate a resonance. Check your current build in the pause menu.'
+          body: 'Weapons fire automatically. From level 8, regular even-level drafts favor your highest-level weapon until one evolves. Pick a maxed weapon again to evolve it. Your first evolution adds Starburst to your next skill. Recharge it with 160 ship kills. Rerolls include the previewed resonance item.',
+          tip: 'Unlock skills at 3 and 5 points. Your level 7 mutation sets your path and guarantees a matching weapon offer. You can pivot at 14 and 24. The first path with 8 points and a matching mutation awakens. Pause to see the tree.'
         },
         {
           id: 'collapse', title: 'Gravity collapse', accent: '#f0cb7f',
@@ -704,7 +870,7 @@ const I18n = (() => {
         },
         {
           id: 'events', title: 'Sector events', accent: '#6cc9c0',
-          body: 'Red lines mean a pincer attack: move sideways out of the lanes. A cyan beacon is a bounty: chase the courier down for Dark Matter. Violet-gold anomalies hand you a short, strong buff.',
+          body: 'Cross three gold gates in order within 12s for a reroll and 5s of Overdrive. During a pincer, move until the red sight disappears. Dodge both shots for 2s of Overdrive. Cyan beacons offer bounties. Violet diamonds grant buffs.',
           tip: 'Earn Dark Matter from collected mass, time survived, and boss defeats. Spend it in the Archive. Each boss defeat also adds 1 reroll.'
         }
       ],
@@ -730,6 +896,21 @@ const I18n = (() => {
       resDestroyed: 'Enemies destroyed',
       resChain: 'Longest chain',
       resDamage: 'Hull damage taken',
+      lastHit: 'Final hit',
+      defeatTips: {
+        collision: 'Ship collision · Skirt the pack and let gravity shred ships before they touch your core.',
+        wraith: 'Wraith · Back away from the purple circle with an exclamation mark. Cast your skill once the ship reappears.',
+        dash: 'Charge · Sidestep once the charge path locks in.',
+        meteor: 'Meteor · Leave the marked impact zone before circling back for motes.',
+        pincer: 'Fleet pincer · Cross out of the red lane and watch for the second lane on the opposite flank.',
+        volatile: 'Volatile blast · Leave the blast circle after the kill. Move back in once it detonates.',
+        orb: 'Enemy shot · Strafe when a pink ring appears in front of a ship. Chain devours or invest 5 points in Tide to clear shots.',
+        fan: 'Hunter fan · Turn once the three pink lines lock and thread the gaps. Pair 5 points with a matching mutation to halve fan damage.',
+        nova: 'Nova wave · Line up with a cyan gap before the wave reaches you.',
+        ring: 'Ring barrage · Back away to widen the gaps, then slip between two rows of bullets.',
+        mirror: 'Reflected shot · Keep strafing. Reflected shots aim at the spot you just left.',
+        retaliation: 'Elite volley · Back away and slip between two red lines. Devouring an elite prevents the volley, but avoid ramming armored ships.'
+      },
       resLevel: 'LEVEL',
       resCollapse: 'COLLAPSES',
       resBosses: 'BOSSES',
@@ -749,6 +930,7 @@ const I18n = (() => {
       rewardTime: 'Time +{n}',
       rewardBoss: 'Boss +{n}',
       rewardBounty: 'Bounty +{n}',
+      rewardOverrun: 'Overrun +{n}',
       rewardHeld: 'Bank {n} DM',
       btnRetry: 'RUN AGAIN',
       savePending: 'Some changes are unsaved. Closing or reloading this page may lose progress.',
@@ -759,7 +941,7 @@ const I18n = (() => {
       aboutVersion: 'MAW · Devour the Horde, v{v}',
       aboutLead: 'This is a work-in-progress demo. It exists to test the core loop: feed to grow, build the disk, chain swallows into a collapse. The amount of content, the balance and the interface are not final and will keep changing.',
       aboutScope: 'IN THE DEMO',
-      aboutScopeText: '{cores} cores · {modes} modes · {weapons} weapons · {passives} passives · {synergies} resonances · 2 bosses',
+      aboutScopeText: '{cores} cores · {modes} modes · {weapons} weapons · {passives} passives · {synergies} resonances · {mutations} mutations · 2 bosses',
       aboutSave: 'SAVES',
       aboutSaveText: 'Records and permanent upgrades are stored in this browser only. They do not follow you to another device and are lost if you clear browser data.',
       aboutDesign: 'DESIGN & CODE',
@@ -780,32 +962,32 @@ const I18n = (() => {
         singularity: {
           name: 'Singularity', role: 'BALANCED',
           detail: 'Starts with 100 mass. Balanced thrust, gravity well, and sustain.',
-          activeName: 'Tidal Surge', activeDesc: 'Yanks nearby foes & motes toward the horizon, doubling shred for 1.2s.'
+          activeName: 'Tidal Surge', activeDesc: 'Pulls in nearby foes and motes. Shred deals 2.1× damage for 1.2s.'
         },
         pulsar: {
           name: 'Pulsar', role: 'AGILE',
           detail: '+25% thrust, +30% disk RPM, and -20% gravity pull radius.',
-          activeName: 'Polar Jets', activeDesc: 'Fires twin piercing relativistic beams fore & aft, granting a speed burst.'
+          activeName: 'Polar Jets', activeDesc: 'Pierce and intercept shots for 350 units along both guides. Gain a speed burst and 0.65s of immunity.'
         },
         quasar: {
           name: 'Quasar', role: 'DEVOURER',
           detail: 'Starts at 150 mass with +40% pull radius, -25% thrust, +10% evaporation.',
-          activeName: 'Blazar Nova', activeDesc: 'Burns a sliver of mass to detonate a wide blast and clear enemy orbs.'
+          activeName: 'Blazar Nova', activeDesc: 'Spends up to 14 mass to blast nearby foes and clear enemy orbs.'
         },
         wormhole: {
           name: 'Wormhole', role: 'BLINK',
           detail: 'Nimble chassis built for instant phase-blinks and flanking runs.',
-          activeName: 'Phase Blink', activeDesc: 'Warps 120 units along your heading with brief invulnerability frames.'
+          activeName: 'Phase Blink', activeDesc: 'Blink to the diamond up to 120 units away with brief invulnerability. X means blocked.'
         },
         magnetar: {
           name: 'Magnetar', role: 'MAGNET',
           detail: '+80% mote pickup range. Shred packs with chain lightning, then vacuum drops.',
-          activeName: 'Flux Overload', activeDesc: 'Strikes up to 8 chained targets and triggers a 3s wide-range mote vacuum.'
+          activeName: 'Flux Overload', activeDesc: 'Zap up to 8 targets, interrupt nearby gunners and clear shots within 155 units. Attract all motes for 3s.'
         },
         binary: {
           name: 'Binary', role: 'TWIN-DISK',
           detail: 'Dual starter weapons on opposing mounts. Starts at 70 mass, +20% evaporation.',
-          activeName: 'Tidal Overdrive', activeDesc: 'Boosts disk RPM and all weapon fire rates to 2.4× for 2.6s.'
+          activeName: 'Tidal Overdrive', activeDesc: 'Adds 2.6s of Overdrive at 2.4× orbit and fire speed.'
         },
         whitehole: {
           name: 'White Hole', role: 'REPAIR',
@@ -815,11 +997,11 @@ const I18n = (() => {
         neutron: {
           name: 'Neutron Star', role: 'BULWARK',
           detail: '+25 max hull. Retaliates with a 16-damage shockwave when hit (1.6s CD).',
-          activeName: 'Crust Quake', activeDesc: 'Crushes and slows nearby foes; damage scales with your max hull.'
+          activeName: 'Crust Quake', activeDesc: 'Crush, slow and clear shots within 210 units. Pull in motes. Damage scales with max hull. Destroy 4 or more ships with the quake to repair 6 hull.'
         }
       },
       weapons: {
-        spark: { name: 'Spark Jet', evo: 'Helix Cannon', description: 'Fires rapid plasma bolts along the disk.', evolved: 'Twin piercing helix streams.' },
+        spark: { name: 'Spark Jet', evo: 'Helix Cannon', description: 'Fires rapid plasma bolts along the disk.', evolved: 'Twin helix bolts hit up to three targets each.' },
         shard: { name: 'Shard Storm', evo: 'Shrapnel Nova', description: 'Fanned crystalline shards that gently home.', evolved: 'Fires 12 homing shards in a full ring.' },
         lance: { name: 'Photon Lance', evo: 'Orbital Lance', description: 'Piercing tangential beam along the disk.', evolved: 'Leaves a 3s searing burn line.' },
         arc: { name: 'Plasma Arc', evo: 'Storm Crown', description: 'Chain lightning leaping between foes.', evolved: 'Arcs across up to 10 targets.' },
@@ -847,9 +1029,17 @@ const I18n = (() => {
         crystalWell: { name: 'Crystal Well', description: 'Every Graviton Pulse unleashes 6 homing crystal shards.' },
         scorchHorizon: { name: 'Scorch Horizon', description: 'Photon Lance gains +40% range and always leaves burn trails.' },
         superCollapse: { name: 'Super Collapse', description: 'Gravity Collapse fires 12 scorching Nova bolts outward.' },
-        gravityMine: { name: 'Gravity Minefield', description: 'Dark Mines pull nearby foes inward with +35% blast radius.' },
-        meteorMatrix: { name: 'Orbital Matrix', description: 'Comet cooldown -22% and impacts scatter extra mass motes.' },
+        gravityMine: { name: 'Gravity Minefield', description: 'Dark Mines pull nearby foes inward. Blast radius grows from 70 to 95.' },
+        meteorMatrix: { name: 'Orbital Matrix', description: 'Comet cooldown falls by 22%. Each impact drops 10 mass in motes.' },
         eventHorizonHarvest: { name: 'Event Horizon Harvest', description: 'Graviton Pulse and shred kills leave full-value mass motes.' }
+      },
+      mutations: {
+        blades: { name: 'Twin Blades', tag: 'Close defense', description: 'Two blades orbit the core, slicing through enemies and intercepting ordinary bullets.', stat: '30 damage per hit' },
+        startrail: { name: 'Startrail', tag: 'Keep moving', description: 'Fire 3 homing shards for every 120 units you travel. Blink distance counts.', stat: '16 damage per shard' },
+        echo: { name: 'Pulse Echo', tag: 'Skill follow-up', description: 'A shockwave hits enemies and clears ordinary bullets at your position 0.6s after each cast.', stat: '48 damage · 180 radius' },
+        dynamo: { name: 'Collapse Dynamo', tag: 'Chain recovery', description: 'Each Gravity Collapse repairs 3 hull and cuts your remaining skill cooldown.', stat: '−2s of cooldown' },
+        polaris: { name: 'Polaris', tag: 'Elite hunter', description: 'Strike every 3s. Elites and bosses take priority and suffer double damage.', stat: '60 / 120 damage' },
+        shell: { name: 'Phase Shell', tag: 'Damage block', description: 'Block the next hit, then stay invulnerable for 0.65s. The shell recharges after each break.', stat: '14s recharge' }
       },
       emergency: {
         snack: { name: 'Emergency Feed', description: 'Instantly restore 40 mass.' },
@@ -888,6 +1078,7 @@ const I18n = (() => {
     weapon: id => pack().weapons[id] || DICT.zh.weapons[id],
     passive: id => pack().passives[id] || DICT.zh.passives[id],
     synergy: id => pack().synergies[id] || DICT.zh.synergies[id],
+    mutation: id => pack().mutations[id] || DICT.zh.mutations[id],
     emergency: id => pack().emergency[id] || DICT.zh.emergency[id],
     archive: id => pack().archive[id] || DICT.zh.archive[id]
   };
