@@ -23,7 +23,7 @@ function eventTarget(target) {
 }
 
 function emit(target, type, props = {}) {
-  const event = { target, button: 0, detail: 1, defaultPrevented: false, ...props,
+  const event = { type, target, button: 0, detail: 1, defaultPrevented: false, ...props,
     preventDefault() { this.defaultPrevented = true; } };
   const path = [];
   for (let node = target; node; node = node.parent) path.push(node);
@@ -146,6 +146,7 @@ class Element {
     if (type === 'webgl2') return null;
     return this.context ??= new Proxy({
       globalAlpha: 1, globalCompositeOperation: 'source-over',
+      createImageData: (w,h) => ({ data:new Uint8ClampedArray(w*h*4) }),
       arc(x, y, radius) { assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(radius) && radius >= 0); },
       ellipse(x, y, rx, ry) { assert.ok([x, y, rx, ry].every(Number.isFinite) && rx >= 0 && ry >= 0); },
       createRadialGradient() { return { addColorStop() {} }; },
@@ -154,7 +155,7 @@ class Element {
   }
 }
 
-function makeApp(shared = new Map(), { coarse = false, reduced = false, clipboard, random, indexedDB } = {}) {
+function makeApp(shared = new Map(), { coarse = false, reduced = false, clipboard, random, indexedDB, images } = {}) {
   const window = eventTarget({ innerWidth: 1024, innerHeight: 768, setInterval: () => 1 });
   const document = new Element('document');
   document.document = document;
@@ -191,7 +192,7 @@ function makeApp(shared = new Map(), { coarse = false, reduced = false, clipboar
       width = 1024;
       height = 768;
       naturalWidth = 1024;
-      set src(value) { this.url = value; this.onload(); }
+      set src(value) { this.url = value; images?.push(this); this.onload(); }
       get src() { return this.url; }
     },
     matchMedia(query) {
@@ -484,7 +485,7 @@ test('level seven in any flight opens one free path even with zero DM and no rep
     app.action('close');
     app.tap('#overrun'); app.tap('#start');
     quiet(app.run);
-    app.run.time = 10; app.run.level = 6; app.run.xp = require('../engine.js').xpNeeded(6);
+    app.run.time = 12; app.run.level = 6; app.run.xp = require('../engine.js').xpNeeded(6);
     app.frame(0); app.frame(25);
     app.key('Digit1');
     app.key('KeyP'); app.action('quit');
@@ -544,7 +545,7 @@ test('only the first mutation chooses this run’s path, using the training rank
     assert.equal(run.pathPoints.storm, 0);
     assert.equal(run.upgrades.mass, 2);
     quiet(run);
-    run.level = 6; run.time = 10; run.xp = 76;
+    run.level = 6; run.time = 12; run.xp = 76;
     app.frame(0); app.frame(30);
     app.key('Digit1');
     assert.equal(run.attuned, 'storm');
@@ -860,6 +861,87 @@ test('presentation changes redraw the paused field and clearing Settings restore
   assert.equal(app.run.time, time);
 });
 
+test('the guide loads its turntable on demand and exposes every hull, boss and mount in both languages', () => {
+  for (const lang of ['zh','en']) {
+    const app = makeApp(stored(saveKey,{lang}),{ reduced:true });
+    app.tap('#guide-open');
+    const panel = app.$('#hangar'), canvas = app.$('#hangar-canvas');
+    assert.equal(app.$('[data-model]'),null);
+    let drawn=0;
+    canvas.getContext('2d').putImageData = frame => {
+      assert.ok(frame.data.some(v=>v>64),'model raster has visible pixels');
+      drawn++;
+    };
+    panel.open=true;
+    emit(panel,'toggle');
+    assert.equal(app.$('#hangar-spin').hidden,true);
+    assert.equal(panel.querySelectorAll('[data-model]').length,20);
+    assert.equal(app.$('#hangar-name').textContent,lang==='zh'?'漂流舰':'Drifter');
+    app.frame(30);
+    assert.equal(drawn,1);
+    app.tap('[data-model="dwarf"]');
+    assert.equal(app.$('#hangar-name').textContent,lang==='zh'?'白矮星':'White Dwarf');
+    assert.match(app.$('#hangar-tip').textContent,lang==='zh'?/青色缺口/:/cyan gap/);
+    app.tap('[data-model="serpent"]');
+    assert.equal(app.$('#hangar-name').textContent,lang==='zh'?'机械巨蛇':'Gear Serpent');
+    assert.match(app.$('#hangar-tip').textContent,lang==='zh'?/尾甲/:/segments/);
+    app.tap('#hangar-mounts');
+    const mounts=Array.from(panel.querySelectorAll('[data-model]'),node=>node.dataset.model);
+    assert.equal(mounts.length,18);
+    assert.deepEqual(mounts.sort(),Object.keys(require('../catalog.js').weapons).sort());
+    app.tap('[data-model="lance"]');
+    assert.equal(app.$('[data-model="lance"]').getAttribute('aria-pressed'),'true');
+    assert.match(app.$('#hangar-tip').textContent,lang==='zh'?/秒/:/3s/);
+    app.frame(80);
+    assert.equal(drawn,2,'several selection changes only need one draw');
+    app.action('close');
+    app.frame(120);
+    assert.equal(app.$('#dialog').open,false);
+    assert.equal(drawn,2);
+  }
+});
+
+test('dragging, spinning and exiting a paused exhibit never advances the run or leaves a callback', () => {
+  const app = makeApp();
+  app.tap('#start'); app.frame(0); app.frame(50);
+  app.tap('#pause'); app.action('guide');
+  const time = app.run.time, yaw = app.$('#hangar-turn');
+  const panel = app.$('#hangar'), canvas = app.$('#hangar-canvas');
+  panel.open=true; emit(panel,'toggle');
+  app.frame(75);
+  const origin=yaw.value;
+  const move = (type,x,id=1)=>emit(canvas,type,{pointerId:id,clientX:x,clientY:15});
+  move('pointerdown',3); move('pointermove',45,2);
+  app.frame(109);
+  assert.equal(yaw.value,origin);
+  move('pointermove',62); move('pointercancel',62);
+  app.frame(160);
+  const moved=yaw.value;
+  assert.notEqual(moved,origin);
+  move('pointermove',90); app.frame(200);
+  assert.equal(yaw.value,moved);
+  app.tap('#hangar-reset'); app.frame(225);
+  assert.equal(yaw.value,origin);
+  yaw.value='360'; emit(yaw,'input'); app.frame(250);
+  assert.equal(Number(yaw.value),360);
+  app.tap('#hangar-spin'); app.frame(280); app.frame(350);
+  assert.notEqual(Number(yaw.value),360);
+  assert.equal(app.run.time,time);
+  app.setMotion(true);
+  assert.equal(app.$('#hangar-spin').hidden,true);
+  assert.equal(app.$('#hangar-spin').getAttribute('aria-pressed'),'false');
+  app.setMotion(false);
+  assert.equal(app.$('#hangar-spin').hidden,false);
+  panel.open=false; emit(panel,'toggle');
+  assert.equal(app.frames.size,0);
+  panel.open=true; emit(panel,'toggle'); app.tap('#hangar-spin');
+  app.action('back-pause');
+  assert.equal(app.frames.size,0);
+  assert.equal(app.run.phase,'paused');
+  app.key('KeyP'); app.frame(400); app.frame(455);
+  assert.ok(app.run.time>time);
+});
+
 test('an unset shake preference tracks system motion without being saved by unrelated actions', async () => {
   const shared = new Map();
   const app = makeApp(shared, { reduced: true });
@@ -885,6 +967,7 @@ test('an unset shake preference tracks system motion without being saved by unre
 
 test('a pointer toggle leaves Enter free to launch while keyboard focus stays on Overrun', () => {
   const app = makeApp();
+  app.tap('#begin'); app.tap('#free-flight');
   const toggle = app.$('#overrun');
   toggle.focus();
   emit(toggle, 'click', { detail: 0 });
@@ -1204,7 +1287,7 @@ test('the star map previews the chosen branch and its training before committing
     app.tap('#start');
     const run=app.run;
     quiet(run);
-    run.time=10; run.level=6; run.xp=require('../engine.js').xpNeeded(6); run.pathPoints.storm=3; run.hp=94.6;
+    run.time=12; run.level=6; run.xp=require('../engine.js').xpNeeded(6); run.pathPoints.storm=3; run.hp=94.6;
     app.frame(0); app.frame(25);
     const guard=lang==='en'?/Deflection/:/偏转/;
     assert.equal(app.$('.draft-grid').querySelectorAll('.branch-card').length,3);
@@ -1291,13 +1374,34 @@ test('drafts show pending picks, actual supply outcomes and only the three obtai
   assert.doesNotMatch(app.$('.draft-lv-tag').textContent, /more/);
 });
 
+test('the HUD docks mutations and passives in one row under the active skill button', () => {
+  const app = makeApp(stored(saveKey, { lang: 'en' }));
+  app.tap('#start');
+  const run = app.run;
+  quiet(run);
+  run.time = 10;
+  run.applyCard({ kind: 'mutation', id: 'echo' });
+  run.xp = 16;
+  run.makeDraft = () => [{ kind: 'passive', id: 'magnet' }, { kind: 'passive', id: 'speed' }];
+  app.frame(0); app.frame(34);
+  app.key('Digit1');
+  assert.deepEqual(app.$('.hud-dock').children.map(node => node.id), ['quest-readout', 'chart-readout', 'flight-actions', 'passives']);
+  assert.deepEqual(app.$('#flight-actions').children.map(node => node.id), ['blink-action']);
+  const rows = app.$('#passives').querySelectorAll('.slot-row');
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].children.map(slot => slot.className), ['slot trait', 'slot filled']);
+  assert.match(app.$('#passives').textContent, /^PASSIVES/);
+  assert.ok(app.$('.hud-bottom').querySelector('#loadout'));
+  assert.ok(app.$('.hud-bottom').querySelector('#onboarding-toast'));
+});
+
 test('the first card marks the route to evolution and rerolling clears the hint', () => {
   for (const lang of ['zh','en']) {
     const app = makeApp(stored(saveKey,{ lang,core:'binary',bestTime:12 }));
     app.tap('#start');
     const run = app.run, hint = lang === 'zh' ? /专精/ : /Focus/i;
     quiet(run); run.addWeapon('spark'); run.weapons[0].level = 3;
-    run.time = 5; run.level = 7; run.xp = 94; run.rerolls = 1;
+    run.time = 12; run.level = 7; run.xp = 94; run.rerolls = 1;
     app.frame(0); app.frame(20);
     assert.match(app.$('[data-pick="0"]').textContent, hint);
     app.key('KeyR');
@@ -1312,7 +1416,7 @@ test('evolution, charged skill, pause and retry show one consistent Starburst st
     const run = app.run, title = lang === 'zh' ? /星爆/ : /Starburst/i;
     quiet(run); run.addWeapon('spark'); run.weapons[0].level = 5;
     assert.ok(app.$('#burst-state').hidden);
-    run.time = 5; run.level = 7; run.xp = 94;
+    run.time = 12; run.level = 7; run.xp = 94;
     app.frame(0); app.frame(20);
     assert.equal(run.phase, 'draft');
     assert.match(app.$('[data-pick="0"]').textContent, title);
@@ -1364,7 +1468,7 @@ test('held movement survives chained picks, but releasing or leaving the tab cle
     app.tap('#start');
     const run = app.run;
     quiet(run);
-    run.time = 3;
+    run.time = 12;
     run.xp = 40;
     app.key('KeyD');
     app.frame(0); app.frame(20);
@@ -1391,7 +1495,7 @@ test('only a fresh draft plays the staggered card entrance', () => {
   const app = makeApp();
   app.tap('#start');
   quiet(app.run);
-  app.run.time = 3;
+  app.run.time = 12;
   app.run.xp = 40;
   app.frame(0); app.frame(20);
   const cards = () => app.$('.draft-stage').className;
@@ -1406,15 +1510,15 @@ test('only a fresh draft plays the staggered card entrance', () => {
   assert.doesNotMatch(cards(), /is-continuing/);
 });
 
-test('Take All works after a reroll by T or tap, respects held inputs and stops before mutations', () => {
+test('Take All works after a reroll by T or tap, respects held inputs and stops for retrofits and mutations', () => {
   for (const lang of ['zh', 'en']) {
     const app = makeApp(stored(saveKey, {lang}), {coarse:lang==='zh',random:()=>.15});
     app.tap('#start');
     const run = app.run;
     quiet(run);
-    run.time = 4; run.level = 3;
+    run.time = 12; run.level = 1;
     const cost = n => n*n+5*n+10;
-    run.xp = cost(3)+cost(4)+cost(5)+cost(6)+cost(7)+cost(8);
+    run.xp = cost(1)+cost(2)+cost(3)+cost(4)+cost(5)+cost(6)+cost(7)+cost(8);
     app.frame(0); app.frame(35);
     const all = () => app.$('[data-action="take-all"]');
     assert.ok(all().textContent.includes(lang==='zh'?'全拿':'Take all'));
@@ -1423,9 +1527,20 @@ test('Take All works after a reroll by T or tap, respects held inputs and stops 
     for (const flag of ['repeat','metaKey','altKey','ctrlKey','isComposing']) {
       assert.equal(emit(app.$('#dialog'), 'keydown', { key:'t', [flag]:true }).defaultPrevented, false);
     }
-    assert.equal(run.level, 4);
+    assert.equal(run.level, 2);
     if (lang==='zh') app.action('take-all');
     else assert.ok(emit(app.$('#dialog'),'keydown',{key:'T',code:'Unidentified'}).defaultPrevented);
+    assert.equal(run.level, 5);
+    assert.equal(all(), null);
+    assert.equal(app.key('KeyT').defaultPrevented, false);
+    assert.equal(run.canReroll(), false);
+    assert.match(app.$('#dialog-title').textContent,/专属改装|Retrofit/);
+    app.key('KeyR');
+    assert.equal(run.rerolls, 1);
+    app.key('Digit1');
+    assert.equal(run.mod, 'cinder');
+    assert.equal(run.level, 6);
+    app.key('Digit2');
     assert.equal(run.level, 7);
     assert.equal(run.phase, 'draft');
     assert.ok(hand.every(id => run.hasOwned(id)));
@@ -1449,7 +1564,7 @@ test('draft shortcuts pick each numbered card once with physical or character-on
     app.tap('#start');
     const run = app.run, dialog = app.$('#dialog');
     quiet(run);
-    run.time = 3;
+    run.time = 12;
     run.xp = 16 + 24 + 34;
     run.makeDraft = () => ids.map(id => ({ kind: 'passive', id }));
     app.frame(0); app.frame(34);
@@ -1581,10 +1696,13 @@ test('character-only arrows, Enter, M and Escape work, including keypad Enter', 
   for (const code of ['', 'NumpadEnter']) {
     const app = makeApp();
     const press = (key, target = app.document.body) => emit(target, 'keydown', { key });
+    app.tap('#characters');
     press('ArrowRight', app.$('.core-option'));
     const core = app.document.activeElement;
     assert.equal(core?.dataset.core, 'pulsar');
     emit(core, 'keydown', { code, key: 'Enter' });
+    assert.equal(app.$('#menu-shell').dataset.page, 'play');
+    emit(app.document.activeElement, 'keydown', { code, key: 'Enter' });
     assert.equal(app.run?.coreId, 'pulsar');
     press('m');
     assert.ok(app.audio.sfxMuted && app.audio.musicMuted);
@@ -1720,7 +1838,8 @@ test('each core keeps its own skill emblem from selection to the HUD and pause s
   const paths = new Set();
   for (const button of makeApp().$('#core-options').children) {
     const id = button.dataset.core;
-    const app = makeApp(stored(saveKey, { lang: 'en' }));
+    const app = makeApp(stored(saveKey, { lang: 'en',core:id }));
+    app.tap('#characters');
     app.$('#core-options').querySelector('[data-core="' + id + '"]').click();
     const emblem = selector => app.$(selector).querySelector('.emblem');
     const mark = emblem('#core-active');
@@ -1728,6 +1847,8 @@ test('each core keeps its own skill emblem from selection to the HUD and pause s
     const path = mark.querySelector('path').getAttribute('d');
     assert.ok(path && !paths.has(path), id);
     paths.add(path);
+    app.tap('#core-quest [data-port="play"]');
+    app.tap('#free-flight');
     app.tap('#start');
     assert.equal(app.run.coreId, id);
     assert.equal(emblem('#blink-action').querySelector('path').getAttribute('d'), path);
@@ -1828,6 +1949,28 @@ test('a 55 ms collapse stop leaves the rest of a slow frame playable', () => {
   assert.equal(app.run.time, 3 / 60);
 });
 
+test('a large collapse keeps the flash but lets a steering change through on the next step',()=>{
+  for (const interval of [17,43]) {
+    const app=makeApp();
+    app.tap('#start');
+    const r=app.run;
+    quiet(r);
+    app.frame(0);
+    for (let i=0;i<32;i++) r.spawn('swarmer',r.x+60+i,r.y);
+    r.beginCollapse();
+    r.collapse.age=.44;
+    app.frame(interval);
+    assert.equal(r.collapse.fired,true);
+    assert.ok(r.bestCollapse>=12);
+    assert.ok(app.scene.collapseFlash>0);
+    const x=r.x;
+    app.key('KeyD');
+    app.frame(interval+34);
+    assert.ok(r.x>x);
+    assert.ok(r.phase==='running');
+  }
+});
+
 test('tiny touch jitter keeps position and the last aim while larger drags reach full speed', () => {
   const app = makeApp(stored(saveKey, { core: 'wormhole', bestTime: 12 }), { coarse: true });
   app.tap('#start');
@@ -1906,6 +2049,58 @@ test('unavailable WebGL drivers fall back and pending shaders keep no full-size 
   assert.ok(app.run.time > 0);
 });
 
+test('a late star shader failure leaves the flight playable and a restored context can relink all passes', () => {
+  let created=0, failed=true;
+  const { app, canvas } = startWebGL({
+    createProgram:()=>++created, getProgramParameter:p=>p!==3 || !failed,
+    getAttachedShaders:()=>[], getProgramInfoLog:()=>'simulated star link failure'
+  });
+  assert.equal(created,3);
+  assert.equal(app.scene.renderer,'Canvas 2D');
+  app.frame(0); app.frame(50);
+  assert.ok(app.run.time>0);
+  assert.equal(created,3,'no repeated compilation when the driver refuses the program');
+  failed=false;
+  emit(canvas,'webglcontextlost'); emit(canvas,'webglcontextrestored');
+  app.frame(75); app.frame(100);
+  assert.equal(created,6);
+  assert.equal(app.scene.renderer,'WebGL 2');
+});
+
+test('small fleet images are reused at combat scale and full detail returns at high pixel density', () => {
+  const app = makeApp(stored(settingsKey,{ webgl:false }));
+  app.tap('#start');
+  const scene = app.scene, unit = app.run.spawn('drifter',app.run.x+105,app.run.y);
+  const sprite = scene.sprites.drifter, used = new Set();
+  const ctx = new Proxy({ drawImage(image){used.add(image);} },{get:(o,k)=>o[k]??(()=>{})});
+  scene.scale = 1; scene.dpr = 1;
+  for(let i=0;i<10;i++) { unit.age+=.08; scene.enemy(ctx,unit); }
+  assert.equal(used.size,2);
+  assert.ok(sprite.small.flight.every(f=>used.has(f)));
+  used.clear(); scene.dpr=3;
+  scene.enemy(ctx,unit);
+  assert.ok(sprite.flight.some(f=>used.has(f)));
+  used.clear(); scene.setReducedMotion(true); scene.enemy(ctx,unit);
+  assert.ok(used.has(sprite.tex));
+});
+
+test('a single local quad presents the current core while reduced motion freezes its time', () => {
+  const draws=[], uniforms=[];
+  const { app } = startWebGL({
+    getUniformLocation:(p,name)=>name,
+    uniform4f:(name,...v)=>{ if (name==='state') uniforms.push(v); },
+    drawArrays:(mode,start,count)=>draws.push(count)
+  });
+  app.frame(0); app.frame(43);
+  assert.deepEqual(draws.slice(-2),[3,4]);
+  assert.ok(uniforms.at(-1)[0]>0);
+  app.scene.setReducedMotion(true);
+  app.frame(64);
+  assert.equal(uniforms.at(-1)[0],0);
+  assert.equal(uniforms.at(-1)[3],0);
+  assert.ok(uniforms.at(-1)[2]>0);
+});
+
 test('WebGL shader compilation can finish during pause without blocking or advancing the flight', () => {
   let done = false, checks = 0;
   const { app, canvas } = startWebGL({
@@ -1925,7 +2120,7 @@ test('WebGL shader compilation can finish during pause without blocking or advan
   const time = app.run.time;
   done = true;
   app.frame(100);
-  assert.equal(checks, 2);
+  assert.equal(checks, 3, 'sky, fleet and star are linked before switching renderers');
   assert.equal(app.$('#renderer-name').textContent, 'WebGL 2');
   assert.equal(canvas.width, app.$('#field').width);
   assert.equal(app.run.time, time);
@@ -1968,6 +2163,26 @@ test('menu idle time can prepare the renderer without a run or full-size game sc
   assert.ok(!off.scene);
 });
 
+test('sustained stalls lower only the WebGL layer and restore sharpness with headroom', () => {
+  const { app, canvas } = startWebGL();
+  const field = app.$('#field'), scene = app.scene;
+  app.setPixelRatio(1);
+  const initial = [app.run.time,app.run.x,app.run.y,scene.scale];
+  const sample = (frames, ms) => {
+    for (let i=0;i<frames;i++) scene.sampleFrame(5,ms);
+    scene.draw(app.run,null,false);
+    assert.deepEqual([app.run.time,app.run.x,app.run.y,scene.scale],initial);
+    assert.deepEqual([field.width,field.height],[1024,768]);
+    return [canvas.width,canvas.height];
+  };
+  assert.deepEqual(sample(24,25),[1024,768]);
+  assert.deepEqual(sample(1,130),[1024,768]);
+  assert.deepEqual(sample(16,55),[768,576]);
+  assert.deepEqual(sample(120,16),[1024,768]);
+  scene.setPresentation('low',true);
+  assert.deepEqual(sample(40,66),[1024,768]);
+});
+
 test('WebGL batches visible objects and redraws a frozen run on context loss and recovery', () => {
   const { app, canvas, batches } = startWebGL();
   assert.equal(app.scene.renderer, 'WebGL 2');
@@ -1993,6 +2208,23 @@ test('WebGL batches visible objects and redraws a frozen run on context loss and
   assert.equal(run.phase, 'paused');
 });
 
+test('crowded ships in the pull field keep GPU batching while hazards stay on top',()=>{
+  const {app,batches}=startWebGL(), {run,scene}=app;
+  quiet(run);
+  for(let i=0;i<180;i++){
+    const e=run.spawn(i%2?'drifter':'swarmer',run.x+(i%24)*6,run.y+Math.floor(i/24)*5);
+    e.trailCount=6;e.trailHead=12;e.trail=new Float32Array(16);
+  }
+  run.hostileOrb(run.x,run.y,0,130,10,'fan');
+  const last=[];
+  scene.c.drawImage=img=>last.push(img);
+  batches.length=0;
+  scene.draw(run,null,false);
+  assert.ok(batches.reduce((n,[,count])=>n+count,0)>=180);
+  assert.equal(last.at(-1),scene.hunterBolt);
+  assert.equal(run.enemies.length,180);
+});
+
 test('ordinary ships and friendly shots share a batch but hostile shots and bosses stay in front', () => {
   const { app, batches } = startWebGL();
   const { run, scene } = app, drawn = [];
@@ -2001,14 +2233,14 @@ test('ordinary ships and friendly shots share a batch but hostile shots and boss
   run.spawn('anchor', run.x + 118, run.y, true);
   run.spawn('drifter', run.x + 113, run.y).flash = .1;
   const p = { x: run.x + 55, y: run.y, life: .3, angle: .2 };
-  for (const kind of ['shard', 'spark', 'nova']) run.shots.push({ ...p, kind });
+  for (const kind of ['shard', 'spark', 'nova', 'sickle', 'rime']) run.shots.push({ ...p, kind });
   run.shots.push({ ...p, x: run.x + 3000 }, { ...p, life: 0 });
   run.hostile.push(p);
   const before = JSON.stringify(run.shots);
   scene.c.drawImage = image => drawn.push(image);
   batches.length = 0;
   scene.draw(run, null, false);
-  assert.deepEqual(batches, [[4, 16]]);
+  assert.deepEqual(batches, [[4, 18]]);
   assert.equal(JSON.stringify(run.shots), before);
   assert.equal(drawn.filter(img => Object.values(scene.bolts).includes(img)).length, 0);
   for (const img of [scene.sprites.dwarf.tex, scene.sprites.knight.tex, scene.sprites.drifter.white,
@@ -2018,6 +2250,42 @@ test('ordinary ships and friendly shots share a batch but hostile shots and boss
   scene.draw(run, null, false);
   assert.equal(batches.length, 0);
   for (const img of Object.values(scene.bolts)) assert.ok(drawn.includes(img));
+});
+
+test('WebGL uploads all projectile rows and gives Sun Sickle and Moonfrost separate tiles after restoration',()=>{
+  const kinds=['spark','shard','nova','sickle','rime'];
+  const hulls=require('../models.js').hulls.length;
+  const rows=Math.ceil((hulls+kinds.length)/4), atlases=[], shaders=[];
+  let data;
+  const { app, canvas, batches }=startWebGL({
+    texImage2D(...args) {
+      const image=args.at(-1);
+      if (image?.width===576) atlases.push([image.width,image.height]);
+    },
+    shaderSource(_,source){ shaders.push(source); },
+    bufferSubData(_target,_offset,values,start,n){ data=values.slice(start,start+n); }
+  });
+  const {run,scene}=app;
+  quiet(run);
+  for (const [i,kind] of kinds.entries()) run.shots.push({x:run.x+40+i*10,y:run.y,life:.6,angle:0,kind});
+  for (const restored of [false,true]) {
+    if (restored) {
+      atlases.length=shaders.length=0;
+      emit(canvas,'webglcontextlost');
+      emit(canvas,'webglcontextrestored');
+    }
+    batches.length=0;
+    scene.draw(run,null,false);
+    assert.deepEqual(batches,[[4,kinds.length]]);
+    assert.ok(atlases.some(([,height])=>height===rows*144));
+    assert.ok(shaders.some(src=>src.includes('texture(fleet, coord') && src.includes('vec2(4.0, '+rows+'.0)')));
+    for (const [i,kind] of kinds.entries()) {
+      const offset=i*11;
+      assert.equal(data[offset+6],3+hulls+i,kind);
+      assert.equal(data[offset+2],kind==='sickle'?18:13);
+      assert.ok(Math.abs(data[offset+3]-(kind==='sickle'?11:5.2))<.001);
+    }
+  }
 });
 
 test('recovering hulls stay in the GPU batch with directional recoil and readable boss details', () => {
@@ -2105,6 +2373,161 @@ test('attached leeches show live drain separately from evaporation and disappear
   run.kill(a, false); run.kill(b, false);
   app.frame(150);
   assert.doesNotMatch(app.$('#buff-strip').innerHTML, /leech/i);
+});
+
+test('last pressed direction takes over immediately, including a skill between simulation ticks', () => {
+  const app = makeApp(stored(saveKey, { core:'wormhole', bestTime:12 }));
+  app.tap('#start');
+  const { run, frame, key, window } = app;
+  quiet(run); frame(0);
+  key('KeyD'); frame(18);
+  const x = run.x;
+  key('ArrowLeft');
+  emit(window, 'keydown', { code:'KeyD', repeat:true });
+  key('Space');
+  assert.equal(run.x, x - 120, 'blink uses the newest heading, not the previous simulation facing');
+  frame(36);
+  assert.ok(run.vx < 0);
+  emit(window, 'keyup', { code:'ArrowLeft' });
+  frame(55);
+  assert.ok(run.vx > 0, 'the previous held key takes over on release');
+});
+
+test('a sub-frame tap moves once, while pause, blur and drafts discard pending taps', () => {
+  for (const interrupt of ['none', 'pause', 'blur', 'draft']) {
+    const app = makeApp();
+    app.tap('#start');
+    const { run, frame, key, window } = app;
+    quiet(run); frame(0);
+    const x = run.x;
+    key('ArrowRight');
+    emit(window, 'keyup', { code:'ArrowRight' });
+    if (interrupt === 'pause') { key('KeyP'); key('KeyP'); }
+    if (interrupt === 'blur') { emit(window, 'blur'); key('KeyP'); }
+    if (interrupt === 'draft') {
+      run.time = 4; run.xp = 16;
+      frame(20);
+      assert.equal(run.phase,'draft');
+      key('Digit1');
+    }
+    frame(24); frame(43);
+    assert.equal(run.phase,'running');
+    if (interrupt === 'none') assert.ok(run.x > x && run.x < x + 3);
+    else if (interrupt !== 'draft') assert.equal(run.x, x);
+    const stop = run.x;
+    frame(80);
+    assert.equal(run.x, stop, interrupt);
+  }
+});
+
+test('a quick direction tap aims an immediate or queued blink once without an extra step', () => {
+  for (const queued of [false,true]) {
+    const app = makeApp(stored(saveKey, {core:'wormhole',bestTime:12}));
+    app.tap('#start');
+    const {run,key,window,frame} = app;
+    quiet(run); frame(0);
+    if (queued) run.activeReady = run.blinkReady = .03;
+    const {x,y} = run;
+    key('KeyW');
+    emit(window,'keyup',{ code:'KeyW' });
+    frame(6);
+    key('Space');
+    if (queued) {
+      assert.equal(run.bufferedActive.my,-1);
+      assert.equal(run.y,y);
+    } else assert.equal(run.y,y-120);
+    frame(55);
+    assert.equal(run.x,x);
+    assert.equal(run.y,y-120);
+  }
+});
+
+test('a radial skill leaves a short movement tap available for a dodge', () => {
+  const app = makeApp(stored(saveKey,{core:'singularity',bestTime:12}));
+  app.tap('#start');
+  const {run,key,window,frame} = app;
+  quiet(run); frame(0);
+  const y=run.y;
+  key('KeyW');
+  emit(window,'keyup',{ code:'KeyW' });
+  key('Space');
+  assert.ok(run.activeRemaining > 0);
+  frame(18);
+  assert.ok(run.y < y);
+  const after=run.y;
+  frame(55);
+  assert.equal(run.y,after);
+});
+
+test('a second press while a cast is queued cannot eat a new movement tap', () => {
+  const app = makeApp(stored(saveKey, {core:'wormhole',bestTime:12}));
+  app.tap('#start');
+  const {run,key,window,frame} = app;
+  quiet(run); frame(0);
+  run.activeReady = run.blinkReady = .05;
+  key('Space');
+  const {x,y,bufferedActive} = run;
+  assert.ok(bufferedActive);
+  key('KeyW');
+  emit(window,'keyup',{ code:'KeyW' });
+  key('Space');
+  assert.equal(run.bufferedActive,bufferedActive);
+  frame(18);
+  assert.ok(run.y < y);
+  const moved=run.y;
+  frame(70);
+  assert.equal(run.x,x+120);
+  assert.equal(run.y,moved);
+});
+
+test('a quick stick flick is sampled once, never after a cast, pointer cancellation or capture loss', () => {
+  for (const action of ['flick','cast','held','pointercancel','lostpointercapture']) {
+    const app = makeApp(stored(saveKey, {core:'wormhole',bestTime:12}), {coarse:true});
+    app.tap('#start');
+    const {run,frame} = app;
+    quiet(run); frame(0);
+    const {x,y} = run, field = app.$('#field');
+    const p = {pointerType:'touch',pointerId:1,clientX:90,clientY:140};
+    emit(field,'pointerdown',p);
+    emit(field,'pointermove',{...p,clientY:104});
+    if (action==='held') frame(18);
+    if (action==='cast') emit(app.$('#blink-action'),'pointerdown',{pointerType:'touch',pointerId:2});
+    emit(field,action.startsWith('pointer') || action==='lostpointercapture' ? action : 'pointerup',p);
+    frame(61);
+    const distance = action==='cast' ? 120 : ['flick','held'].includes(action) ? run.stats().speed/60 : 0;
+    assert.equal(run.x,x);
+    assert.ok(Math.abs(run.y - (y-distance))<.001, action);
+    const after = run.y;
+    frame(101);
+    assert.equal(run.y,after);
+  }
+});
+
+test('high refresh presents intermediate positions without advancing the simulation or aiming through walls', () => {
+  const app = makeApp(stored(saveKey, {core:'wormhole'}));
+  app.tap('#start');
+  const {run, scene, key, frame} = app;
+  quiet(run);
+  const e=run.spawn('drifter',run.x+173,run.y);
+  const positions=[], enemies=[];
+  const player=scene.player.bind(scene), enemy=scene.enemy.bind(scene);
+  scene.player=(ctx, view, stats)=>{positions.push([view.x,view.y,view.angle,view.facingX]);player(ctx,view,stats);};
+  scene.enemy=(ctx, ship, x = ship.x, y = ship.y)=>{if (ship===e) enemies.push(x);enemy(ctx,ship,x,y);};
+  key('KeyD');frame(0);frame(17);
+  const before=JSON.stringify([run.time,run.x,run.angle,e.x,e.y,run.hp,run.mass]);
+  frame(22);frame(28);
+  assert.equal(JSON.stringify([run.time,run.x,run.angle,e.x,e.y,run.hp,run.mass]),before);
+  assert.ok(positions.at(-2)[0] < positions.at(-1)[0]);
+  assert.ok(positions.at(-2)[2] < positions.at(-1)[2]);
+  assert.ok(enemies.at(-2) > enemies.at(-1));
+  run.x=run.bounds().right-run.coreRadius;
+  frame(31);
+  assert.equal(positions.at(-1)[0],run.x);
+  app.key('KeyA');frame(32);
+  assert.equal(positions.at(-1)[3],-1);
+  app.key('KeyP');
+  const frozen=run.x;scene.draw(run,null,false,.01,{x:1,y:0});
+  assert.equal(positions.at(-1)[0],frozen);
 });
 
 test('a second touch casts along the stick and tab hiding pauses without catching up the run clock', () => {
@@ -2347,6 +2770,22 @@ test('DPR changes redraw paused and draft fields and preserve CSS-pixel joystick
   assert.equal(field.hasPointerCapture(1), false);
 });
 
+test('guardian defeats name the enemy or hazard before offering advice in both languages', async () => {
+  for (const [source, zh, en] of [
+    ['serpent',/机械巨蛇.*尾甲/,/Gear Serpent.*segments/],
+    ['dock',/母舰船坞.*避开/,/Carrier dock.*[Aa]void/],
+    ['grid',/十字光阵.*镜盾/,/Beam grid.*Prism Ward/]
+  ]) {
+    for (const lang of ['zh','en']) {
+      const app=makeApp(stored(saveKey,{lang}));
+      app.tap('#start'); quiet(app.run); app.run.hp=1;
+      app.run.hostileOrb(app.run.x,app.run.y,0,10,10,source);
+      app.frame(0);app.frame(35);await finishSaves();
+      assert.match(app.$('.defeat-tip')?.textContent || '',lang==='zh'?zh:en);
+    }
+  }
+});
+
 test('a lethal Wraith impact explains how to avoid its return in either language', async () => {
   for (const lang of ['zh','en']) {
     const app = makeApp(stored(saveKey,{lang}));
@@ -2392,6 +2831,9 @@ test('results put retry before the full build and allow one deliberate Enter wit
     const panel = app.$('#dialog'), total = app.save(saveKey).dm;
     assert.equal(panel.dataset.kind, 'result');
     const block = app.$('.dialog-pad').children;
+    assert.ok(block.indexOf(app.$('.reward-panel')) >= 0);
+    assert.ok(block.indexOf(app.$('.reward-panel')) < block.indexOf(app.$('.dialog-actions')));
+    assert.ok(block.indexOf(app.$('.dialog-actions')) < block.indexOf(app.$('.results-grid')));
     assert.ok(block.indexOf(app.$('.dialog-actions')) < block.indexOf(app.$('.build-overview')));
     assert.match(app.$('[data-action="retry"]').textContent, /Enter/);
     for (const target of [app.$('[data-action="copy"]'), app.$('[data-action="archive"]'), app.$('#copy-text')]) {
@@ -2450,4 +2892,991 @@ test('localized results preserve zero previous bests and copy the same awarded r
       assert.equal(textarea.selected, true);
     }
   }
+});
+
+test('voyage forks interrupt a draft once and number keys never buy the next offer', () => {
+  for (const [mode,at,lang] of [['survival',32,'zh'],['rift',14,'en'],['endless',32,'zh']]) {
+    const app=makeApp(stored(saveKey,{mode,lang}));
+    app.tap('#start');
+    const run=app.run, v=run.voyage;
+    quiet(run);
+    run.time=at-.01;
+    run.xp=16;
+    app.frame(0); app.frame(34);
+    const dialog=app.$('#dialog');
+    assert.equal(dialog.dataset.kind,'course');
+    assert.equal(app.$('#dialog-title').textContent,lang==='zh'?'选择下一片星域':'Plot your course');
+    const [first,second]=v.offer.options;
+    assert.notEqual(first,second);
+    assert.equal(dialog.querySelectorAll('[data-course]').length,3);
+    assert.ok(app.$('[data-course="0"] .sector-art'));
+    v.market(run);
+    const frozen=run.time;
+    app.key('KeyR'); app.key('Space'); app.key('KeyP'); app.frame(166);
+    assert.equal(run.time,frozen);
+    assert.equal(v.offer.kind,'route');
+    app.key('Numpad2',dialog);
+    assert.equal(v.region,second);
+    assert.equal(run.weapons.length,1);
+    assert.equal(v.offer.kind,'deal');
+    emit(dialog,'keydown',{code:'Numpad2',repeat:true});
+    assert.equal(v.offer.kind,'deal');
+    app.key('Digit3',dialog);
+    assert.equal(v.contracts.size,0);
+    assert.equal(run.phase,'draft');
+    assert.equal(dialog.dataset.kind,'draft');
+    assert.ok(app.$('#refit'));
+    assert.ok(app.$('.chart-preview'));
+    app.key('Digit1');
+    assert.equal(run.phase,'running');
+    assert.equal(dialog.open,false);
+    app.key('KeyP');
+    assert.equal(run.phase,'paused');
+  }
+});
+
+test('both Shift keys leave ships, bullets and input untouched while Space and pause still work', () => {
+  for (const coarse of [true,false]) {
+    const app=makeApp(new Map(),{coarse});
+    app.tap('#start');
+    const r=app.run;
+    quiet(r);
+    const prey=r.spawn('charger',r.x+77,r.y);
+    r.hostileOrb(r.x+40,r.y,0,120,5);
+    assert.ok(!app.$('#sling-action'));
+    for (const code of ['ShiftLeft','ShiftRight']) {
+      app.key(code);emit(app.window,'keyup',{code});
+    }
+    emit(app.window,'keydown',{key:'Shift'});
+    app.key('KeyP');
+    emit(app.window,'keyup',{key:'Shift'});
+    assert.equal(app.$('#dialog').dataset.kind,'pause');
+    assert.doesNotMatch(app.$('#dialog').textContent,/Shift|弹弓|抓取|投掷/i);
+    assert.equal(r.enemies[0],prey);
+    assert.equal(prey.hp,prey.maxHp);
+    assert.equal(r.hostile.length,1);
+    assert.equal(r.activeRemaining,0);
+    app.action('resume');
+    if (coarse) emit(app.$('#blink-action'),'pointerdown',{pointerType:'touch',pointerId:2});else app.key('Space');
+    assert.ok(r.activeRemaining>0);
+    assert.ok(prey.hp<prey.maxHp);
+  }
+});
+
+test('logbook merges first discoveries at settlement and the refit UI powers only unlocked entries', async () => {
+  const shared=stored(saveKey,{lang:'en',logbook:['thrower','thrower','__proto__','unknown','quarry','yard']});
+  const app=makeApp(shared);
+  const otherTab=makeApp(shared);
+  otherTab.tap('#logbook-open');
+  otherTab.tap('[data-log="badges"]');
+  app.tap('#logbook-open');
+  assert.equal(app.$('#dialog').dataset.kind,'logbook');
+  assert.equal(app.$('#dialog').querySelectorAll('.charted').length,2);
+  app.tap('[data-log="badges"]');
+  assert.equal(app.$('#dialog').querySelectorAll('.charted').length,1);
+  app.action('close'); app.tap('#start');
+  const r=app.run, v=r.voyage;
+  quiet(r);
+  v.sample(r,'chain',45); v.sample(r,'prism',3);
+  for (const id of ['binary','maw','glass']) v.found.add(id);
+  for (const id of ['comet','arc','tether','nova']) {
+    r.addWeapon(id);
+    r.weapons.at(-1).level=2;
+  }
+  v.updateFusions(r);
+  app.key('KeyP');
+  assert.equal(app.$('[data-fit="swarm"]').disabled,true);
+  app.tap('[data-fit="prism"]');
+  assert.equal(v.form,'prism');
+  assert.equal(app.$('[data-fit="prism"]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual([...v.fusions],['thunder','circuit']);
+  app.tap('[data-fit="rain"]');
+  assert.deepEqual([...v.fusions],['circuit','rain']);
+  app.action('quit'); await finishSaves();
+  const logged=app.save(saveKey).logbook;
+  for (const id of ['counter','naturalist','prism','rain','smith','sailor']) assert.ok(logged.includes(id),id);
+  assert.equal(logged.includes('__proto__'),false);
+  assert.equal(new Set(logged).size,logged.length);
+  assert.match(app.$('.voyage-recap').textContent,/Navigator/);
+  assert.doesNotMatch(app.$('.voyage-recap').textContent,/Slingshot/);
+  app.action('menu');
+  const total=Object.keys(require('../frontier.js').entries).length;
+  assert.equal(total,45);
+  assert.ok(app.$('#logbook-open').title.endsWith(logged.length+' / '+total));
+  app.tap('#logbook-open');
+  app.tap('[data-log="badges"]');
+  assert.equal(app.$('#dialog').querySelectorAll('.charted').length,4);
+  otherTab.receiveStorage(saveKey);
+  assert.equal(otherTab.$('#dialog').querySelectorAll('.charted').length,4);
+  assert.equal(otherTab.$('#logbook-open').title,app.$('#logbook-open').title);
+  const next=makeApp(shared);
+  next.tap('#logbook-open');
+  next.tap('[data-log="badges"]');
+  assert.equal(next.$('#dialog').querySelectorAll('.charted').length,4);
+});
+
+test('the hangar forecasts the real first fork through core, mode and language changes',()=>{
+  const app=makeApp(stored(saveKey,{mode:'survival',lang:'zh',bestLevel:4,logbook:['carrier','twins']}));
+  app.tap('#begin'); app.tap('#free-flight');
+  const routes=()=>app.$('#launch-chart').querySelectorAll('.departure-tile').map(n=>n.dataset.sector);
+  const pair=routes();
+  assert.equal(new Set(pair).size,2);
+  assert.match(app.$('#launch-chart').textContent,/00:32/);
+  app.tap('[data-mode="rift"]');
+  app.tap('.pilot-chip');
+  app.tap('#core-options [data-core="neutron"]');
+  app.tap('#port-back');
+  app.tap('#lang-switch [data-lang="en"]');
+  assert.equal(app.$('#free-flight').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#launch-chart').hidden,false);
+  assert.equal(app.$('[data-mode="rift"]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(routes(),pair);
+  assert.match(app.$('#launch-chart').textContent,/First fork.*00:14/);
+  app.tap('#launch-chart');
+  assert.equal(app.$('#dialog').dataset.kind,'logbook');
+  assert.equal(app.$('#dialog').querySelectorAll('.incoming').length,2);
+  app.action('close');
+  app.tap('#start');
+  const r=app.run;
+  assert.equal(r.coreId,'neutron');
+  quiet(r);
+  r.voyage.draw(['x','y','z']); // Other random encounters cannot move the fork.
+  r.time=13.99;app.frame(0);app.frame(40);
+  assert.equal(r.phase,'course');
+  assert.deepEqual([...r.voyage.offer.options],pair);
+  app.key('Digit2');
+  assert.equal(r.voyage.region,pair[1]);
+  assert.match(app.$('#chart-readout').textContent,/Boss 40s/);
+});
+
+test('a queued opening draft shows its timer without resurrecting the retired controls',()=>{
+  for(const coarse of [true,false]){
+    const app=makeApp(stored(saveKey,{lang:'en',bestLevel:3,career:{schema:2,tracked:'wormhole'}}),{coarse});
+    app.tap('#start');
+    const r=app.run;quiet(r);r.time=3;r.xp=40;
+    app.frame(0);app.frame(35);
+    if(coarse)app.tap('[data-pick="0"]');else app.key('Digit1');
+    assert.equal(r.phase,'running');
+    r.time=3.9;app.frame(70);app.frame(115);
+    const flash=app.$('#chart-flash');
+    assert.doesNotMatch(flash.textContent,/Sling|Shift/);
+    assert.match(app.$('#quest-readout').textContent,/Clean gates 0\/3/);
+    assert.match(app.$('#xp-value').textContent,/24.*0\.\ds/);
+    r.cleanGates=3;
+    app.frame(152);app.frame(189);
+    assert.match(app.$('#quest-readout').textContent,/Wormhole · Unlock on finish/);
+    assert.match(app.$('#quest-readout').className,/complete/);
+    app.frame(235);app.frame(283);
+    r.time=4.699;app.frame(308);app.frame(350);
+    assert.equal(r.phase,'draft');
+    assert.equal(r.level,3);
+    assert.equal(r.xp,0);
+  }
+});
+
+test('Prism Ward appears in the localized HUD and disappears when it blocks a hit',()=>{
+  for(const lang of ['zh','en']){
+    const app=makeApp(stored(saveKey,{lang,bestLevel:10}));
+    app.tap('#start');
+    const r=app.run;quiet(r);
+    const badge=lang==='zh'?/镜盾 ×1/:/Prism Ward ×1/;
+    r.voyage.gridWard=true;
+    app.frame(0);app.frame(85);
+    assert.match(app.$('#buff-strip').textContent,badge);
+    r.invulnerable=0;r.hurt(5);
+    app.frame(168);app.frame(251);
+    assert.doesNotMatch(app.$('#buff-strip').textContent,badge);
+    assert.equal(r.hp,r.maxHp);
+  }
+});
+
+test('a fusion earned before any form appears on the HUD and in the recap even on repeat flights',async()=>{
+  for (const lang of ['zh','en']) {
+    const app=makeApp(stored(saveKey,{lang,logbook:['well'],bestLevel:5}));
+    app.tap('#start');
+    const r=app.run,v=r.voyage;
+    quiet(r);
+    r.addWeapon('pulse');
+    r.weapons[0].level=3;
+    r.time=32;
+    v.enter(r,'quarry');
+    assert.ok(!v.form && v.has('well'));
+    app.frame(0);app.frame(75);
+    const hud=app.$('#chart-readout').textContent;
+    app.key('KeyP');
+    app.action('quit');await finishSaves();
+    const name=lang==='zh'?/微型黑洞/:/Pocket Singularity/;
+    assert.match(app.$('.voyage-recap').textContent,name);
+    assert.match(hud,/◇1/);
+    app.action('copy');await Promise.resolve();
+    const copy=app.$('#copy-text').value;
+    assert.match(copy,name);
+    assert.match(copy,lang==='zh'?/陨石矿区/:/Amber Belt/);
+    assert.doesNotMatch(copy,/null|undefined|<p>/);
+  }
+});
+
+test('the port opens five destinations and previews locked cores without equipping them', async()=>{
+  const app=makeApp(), page=()=>app.$('#menu-shell').dataset.page;
+  assert.equal(page(),'home');
+  assert.equal(app.$('#port-panel').querySelectorAll('.port-option').length,5);
+  assert.match(app.$('#characters').textContent,/2 \/ 8/);
+  app.key('ArrowDown');
+  assert.equal(app.document.activeElement.id,'begin');
+  app.key('ArrowDown',app.document.activeElement);
+  assert.equal(app.document.activeElement.id,'characters');
+  app.tap('#characters');
+  assert.equal(page(),'cores');
+  assert.equal(app.$('#core-options').querySelectorAll('.is-locked').length,6);
+  app.tap('[data-core="pulsar"]');
+  app.tap('[data-core="magnetar"]');
+  assert.match(app.$('#core-quest').textContent,/二阶段后打断它，6 秒内击败/);
+  assert.equal(app.$('#dossier-name').textContent,'磁星');
+  assert.equal(app.$('[data-core="pulsar"]').getAttribute('aria-pressed'),'true');
+  app.tap('#core-quest [data-port="skills"]');
+  assert.equal(page(),'skills');
+  assert.equal(app.$('#view-magnetar').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#port-panel').querySelectorAll('.skill-point').length,9);
+  app.tap('#view-wormhole'); app.tap('#preview-drift-2');
+  assert.match(app.$('.skill-focus').textContent,/相位步.*0.82/);
+  app.tap('#lang-switch [data-lang="en"]');
+  assert.match(app.$('.skill-focus').textContent,/Phase step.*0.82/);
+  assert.equal(app.$('#preview-drift-2').getAttribute('aria-pressed'),'true');
+  app.key('Escape');
+  assert.equal(app.$('#dossier-name').textContent,'Magnetar');
+  app.key('Escape'); assert.equal(page(),'home');
+  app.tap('#preferences'); assert.equal(app.$('#dialog').dataset.kind,'settings');
+  app.action('close');
+  app.tap('#talent-book'); assert.equal(page(),'talents');
+  assert.ok(app.$('#upgrade-armor').disabled);
+  app.tap('[data-port="campaign"]');
+  app.tap('#level-glass');
+  assert.ok(app.$('#start').disabled);
+  assert.match(app.$('.stage-info').textContent,/First clear Crimson Nest/);
+  app.key('Enter',app.$('#level-glass'));
+  assert.equal(app.run,undefined);
+  app.tap('#level-quarry'); app.tap('#start');
+  assert.equal(app.run.mission.id,'quarry');
+  assert.equal(app.run.coreId,'pulsar');
+  await finishSaves();
+  assert.equal(app.save(saveKey).core,'pulsar');
+});
+
+test('old saves preserve the equipped character, scores, archives, training and real discoveries',async()=>{
+  const original={dm:281,core:'magnetar',bestLevel:6,bestTime:112,lang:'en',mode:'endless',
+    upgrades:{hull:2},training:{tide:1},logbook:['serpent','carrier','thrower','well','circuit','rain'],
+    overrunRecords:{rift:{bestLevel:22,bestTime:170,bestKills:1300}}};
+  const shared=stored(saveKey,original),app=makeApp(shared);
+  assert.match(app.$('#characters').textContent,/7 \/ 8/);
+  app.tap('#characters');app.tap('[data-core="pulsar"]');
+  await finishSaves();
+  const updated=app.save(saveKey);
+  assert.equal(updated.dm,281);
+  assert.equal(updated.training.tide,1);
+  assert.equal(updated.upgrades.hull,2);
+  assert.deepEqual(updated.overrunRecords.rift,original.overrunRecords.rift);
+  assert.deepEqual(updated.career.kept,['quasar','magnetar','binary','whitehole','neutron']);
+  assert.equal(updated.career.schema,2);
+  assert.ok(updated.logbook.includes('counter'));
+  const next=makeApp(shared);
+  next.tap('#characters');
+  next.tap('[data-core="wormhole"]');
+  assert.match(next.$('#core-quest').textContent,/0 \/ 3/);
+  next.tap('[data-core="magnetar"]'); next.tap('#core-quest [data-port="play"]');
+  next.tap('#free-flight');next.tap('#start');
+  assert.equal(next.run.mission,undefined); assert.equal(next.run.coreId,'magnetar');
+  assert.equal(next.run.modeId,'endless'); assert.equal(next.run.hp,150);
+});
+
+test('previewing an unlocked core is independent from equipping it, even with a forged locked selection',async()=>{
+  const app=makeApp(stored(saveKey,{core:'quasar',career:{schema:1,level:1}}));
+  app.tap('#skill-book');
+  app.tap('#view-pulsar');
+  app.tap('[data-port="target"]');
+  assert.equal(app.$('#core-options [data-core="singularity"]').getAttribute('aria-pressed'),'true');
+  app.tap('[data-port="equip"]');
+  assert.equal(app.$('#core-options [data-core="pulsar"]').getAttribute('aria-pressed'),'true');
+  app.tap('#core-quest [data-port="play"]'); app.tap('#start');
+  assert.equal(app.run.coreId,'pulsar');
+  await finishSaves();
+  assert.equal(app.save(saveKey).core,'pulsar');
+});
+
+function launchQuarry(app) {
+  app.tap('#begin'); app.tap('#level-quarry'); app.tap('#start');
+  const r=app.run;
+  assert.equal(r.mission.id,'quarry');
+  quiet(r);
+  r.time=r.mission.bossAt-.01;
+  app.frame(0); app.frame(35);
+  const boss=r.enemies.find(e=>e.objective);
+  assert.equal(boss.type,'serpent');
+  return {r,boss};
+}
+function finishQuarry(app,ores=3,hp=90) {
+  const {r,boss}=launchQuarry(app);
+  r.oreDevoured=ores; r.bestCollapse=ores*3; r.level=7; r.hp=hp;
+  r.kill(boss,false);
+  app.frame(75);
+  assert.equal(r.phase,'won');
+  return r.reward();
+}
+
+test('a real guardian clear banks the first reward and three stars, opens the next stage and keeps free records separate',async()=>{
+  const riftRecord={bestTime:13,bestLevel:4,bestKills:52};
+  const shared=stored(saveKey,{mode:'rift',riftRecord,dm:57});
+  const app=makeApp(shared), reward=finishQuarry(app);
+  await finishSaves();
+  const before=app.save(saveKey);
+  assert.equal(before.dm,57+reward+15);
+  assert.deepEqual(before.riftRecord,riftRecord);
+  assert.equal(before.bestTime,0);
+  assert.equal(before.career.records.quarry.mask,7);
+  assert.equal(before.career.records.quarry.fastest,44);
+  assert.equal(app.$('#dialog').dataset.kind,'result');
+  assert.match(app.$('.run-growth').textContent,/新星章 \+3.*白洞/);
+  assert.match(app.$('.reward-panel').textContent,/首次通关 \+15/);
+  assert.ok(app.$('.record-flag'));
+  app.action('stages');
+  assert.equal(app.$('#level-yard').getAttribute('aria-pressed'),'true');
+  app.tap('#start');
+  assert.equal(app.run.mission.id,'yard');
+  assert.equal(app.run.voyage.region,'yard');
+  const replay=makeApp(shared), reward2=finishQuarry(replay,0,20);
+  await finishSaves();
+  assert.equal(replay.save(saveKey).dm,before.dm+reward2);
+  assert.equal(replay.save(saveKey).career.records.quarry.mask,7);
+  assert.doesNotMatch(replay.$('.reward-panel').textContent,/首次通关/);
+  assert.doesNotMatch(replay.$('#dialog tbody tr').textContent,/新纪录/);
+});
+
+test('three stars unlock two talent ranks, refunds persist and battle and free flight use the same build',async()=>{
+  const shared=new Map(),app=makeApp(shared);
+  finishQuarry(app); await finishSaves();
+  app.action('talents');
+  const dm=app.save(saveKey).dm;
+  app.tap('#upgrade-armor'); await finishSaves();
+  app.tap('#upgrade-armor'); await finishSaves();
+  assert.equal(app.save(saveKey).career.talents.armor,2);
+  assert.equal(app.save(saveKey).dm,dm);
+  assert.ok(app.$('#upgrade-scout').disabled);
+  app.tap('#refund-armor'); await finishSaves();
+  app.tap('#upgrade-scout'); await finishSaves();
+  assert.deepEqual(app.save(saveKey).career.talents,{scout:1,armor:1,strike:0});
+  for (const free of [false,true]) {
+    const next=makeApp(shared);
+    next.tap('#begin');
+    if (free) { next.tap('#free-flight'); next.tap('[data-mode="endless"]'); }
+    next.tap('#start');
+    assert.equal(next.run.hp,110);
+    assert.equal(next.run.stats().magnet,70*1.15);
+    assert.equal(next.run.mission?.id,free?undefined:'yard');
+  }
+});
+
+test('simultaneous clears, rank purchases and failed saves cannot duplicate first-clear stars or currency',async()=>{
+  const shared=stored(saveKey,{dm:90});
+  const first=makeApp(shared),second=makeApp(shared);
+  first.failWrites(true);
+  const a=finishQuarry(first,2,80); await finishSaves();
+  assert.equal(first.$('#save-warning').hidden,false);
+  const b=finishQuarry(second,4,10); await finishSaves();
+  assert.equal(second.save(saveKey).career.records.quarry.mask,5);
+  first.failWrites(false); first.tap('#save-retry'); await finishSaves();
+  assert.equal(first.save(saveKey).dm,90+a+b+15);
+  assert.equal(first.save(saveKey).career.records.quarry.mask,7);
+  assert.equal(first.save(saveKey).career.bests.whitehole,8);
+  const x=makeApp(shared),y=makeApp(shared);
+  x.tap('#talent-book'); y.tap('#talent-book');
+  x.tap('#upgrade-scout'); y.tap('#upgrade-scout'); await finishSaves();
+  assert.equal(x.save(saveKey).career.talents.scout,1);
+  x.receiveStorage(saveKey); y.receiveStorage(saveKey);
+  x.tap('#upgrade-scout'); y.tap('#upgrade-armor'); await finishSaves();
+  assert.deepEqual(x.save(saveKey).career.talents,{scout:2,armor:0,strike:0});
+  x.tap('#refund-scout'); await finishSaves();
+  y.receiveStorage(saveKey);
+  assert.ok(!y.$('#upgrade-armor').disabled);
+});
+
+test('a timed-out campaign can retry the same stage and then retire with no victory bonus',async()=>{
+  const shared=stored(saveKey,{lang:'en'}),app=makeApp(shared);
+  const {r}=launchQuarry(app);
+  assert.match(app.$('#chart-readout').textContent,/Ore 0\/3/);
+  app.key('KeyP'); assert.match(app.$('.pause-stage').textContent,/Devour 3 rich ore rocks.*0 \/ 3/);
+  app.action('resume');
+  r.time=r.mode.duration-.01; app.frame(110);app.frame(165);
+  await finishSaves();
+  assert.equal(r.phase,'lost');
+  assert.match(app.$('#dialog-title').textContent,/Time expired/);
+  assert.doesNotMatch(app.$('.defeat-tip').textContent,/Final hit/);
+  assert.equal(app.save(saveKey).career.records.quarry.mask,0);
+  assert.match(app.$('.result-record').textContent,/Clear time—/);
+  app.action('retry'); assert.equal(app.run.mission.id,'quarry');
+  app.run.cleanGates=3;
+  app.key('KeyP'); app.action('quit'); await finishSaves();
+  assert.match(app.$('.run-growth').textContent,/Wormhole/);
+  assert.equal(app.save(saveKey).career.records.quarry.fastest,0);
+  assert.equal(app.save(saveKey).career.records.quarry.mask,0);
+  app.action('characters');
+  assert.equal(app.$('#dossier-name').textContent,'Wormhole');
+  app.tap('[data-port="equip"]');
+  app.tap('#core-quest [data-port="play"]'); app.tap('#start');
+  assert.equal(app.run.coreId,'wormhole');
+});
+
+test('tracking a locked core is reversible, survives reload, and shows both remaining steps on a loss',async()=>{
+  const shared=stored(saveKey,{lang:'en'});
+  const app=makeApp(shared);
+  app.tap('#characters');app.tap('[data-core="binary"]');
+  assert.match(app.$('#core-quest').textContent,/Equip 2 fusions/);
+  app.tap('#track-quest');await finishSaves();
+  assert.equal(app.save(saveKey).career.tracked,'binary');
+  assert.equal(app.$('#track-quest').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#dossier-name').textContent,'Binary');
+  app.tap('#track-quest');await finishSaves();
+  assert.equal(app.save(saveKey).career.tracked,null);
+  app.tap('#track-quest');await finishSaves();
+  const next=makeApp(shared);
+  next.tap('#begin');
+  assert.match(next.$('.quest-pin').textContent,/Tracking · Binary/);
+  next.tap('#free-flight');assert.match(next.$('.quest-pin').textContent,/Equip 2 fusions/);
+  next.tap('#start');
+  const r=next.run;
+  quiet(r); r.voyage.fusions=['well'];
+  next.frame(0);next.frame(45);next.frame(90);
+  assert.equal(r.coreId,'singularity');
+  assert.equal(r.upgrades.target,'binary');
+  assert.match(next.$('#quest-readout').textContent,/Fusions 1\/2 · Evolve –/);
+  next.key('KeyP');
+  assert.match(next.$('.pause-stage').textContent,/Equip 2 fusions.*four levels/);
+  next.action('quit');await finishSaves();
+  assert.match(next.$('.run-growth').textContent,/Binary/);
+  assert.match(next.$('.run-growth').textContent,/Run 1 \/ 3.*Best 1/);
+  assert.match(next.$('.quest-advice').textContent,/Fusions 1\/2 · Evolutions 0\/1/);
+  assert.equal(next.save(saveKey).career.tracked,'binary');
+  assert.equal(next.save(saveKey).career.bests.binary,1);
+});
+
+test('Neutron settlement reports hull at carrier defeat, not hull after recovery or the previous best',async()=>{
+  for (const lang of ['zh','en']) {
+    const shared=stored(saveKey,{lang,career:{schema:2,tracked:'neutron',bests:{neutron:4},records:{quarry:{mask:1}}}});
+    const app=makeApp(shared);
+    app.tap('#begin'); app.tap('#level-yard'); app.tap('#start');
+    const r=app.run;
+    quiet(r);r.time=r.mission.bossAt-.01;app.frame(0);app.frame(35);
+    const boss=r.enemies.find(e=>e.objective);
+    for (const dock of boss.parts) r.kill(dock,false);
+    r.hp=r.maxHp*.71;
+    r.kill(boss,false);
+    r.hp=r.maxHp;
+    app.frame(75);await finishSaves();
+    assert.match(app.$('.quest-advice').textContent,lang==='en'?/71%.*80%.*four docks again/:/71%.*80%.*重拆 4 座/);
+    assert.equal(app.save(saveKey).career.bests.neutron,4);
+    assert.equal(app.save(saveKey).career.tracked,'neutron');
+  }
+});
+
+test('an interrupted guardian defeated too late reports the measured delay and the six-second window',async()=>{
+  const app=makeApp(stored(saveKey,{lang:'en',career:{schema:2,tracked:'magnetar'}}));
+  const {r,boss}=launchQuarry(app);
+  r.voyage.lateBreak=true;boss.counterAt=r.time-6.01;
+  r.kill(boss,false);
+  app.frame(75);await finishSaves();
+  assert.match(app.$('.quest-advice').textContent,/6\.01s.*6s limit/);
+  assert.equal(app.save(saveKey).career.bests.magnetar,1);
+});
+
+test('both sides of a paid talent are free to switch and a refund removes only that row',async()=>{
+  const shared=stored(saveKey,{lang:'en',career:{schema:2,records:{quarry:{mask:7}}}});
+  const app=makeApp(shared);
+  app.tap('#talent-book');
+  assert.equal(app.$('#port-panel').querySelectorAll('.talent-side').length,18);
+  assert.equal(app.$('#talent-armor-0-1').disabled,true);
+  for (let i=0;i<2;i++) { app.tap('#upgrade-armor');await finishSaves(); }
+  assert.equal(app.$('#talent-armor-0-0').getAttribute('aria-pressed'),'true');
+  for (let i=0;i<2;i++) { app.tap('#talent-armor-'+i+'-1');await finishSaves(); }
+  assert.equal(app.$('#talent-armor-0-1').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#talent-armor-0-0').getAttribute('aria-pressed'),'false');
+  assert.equal(app.save(saveKey).career.alternates.armor,3);
+  assert.equal(app.$('#upgrade-scout').disabled,true);
+  app.tap('#refund-armor');await finishSaves();
+  assert.equal(app.save(saveKey).career.alternates.armor,1);
+  assert.ok(!app.$('#upgrade-scout').disabled);
+  const next=makeApp(shared);
+  next.tap('#begin');next.tap('#start');
+  assert.equal(next.run.maxHp,100);
+  assert.equal(next.run.perks.repair,true);
+  assert.equal(next.run.perks.screen,undefined);
+  assert.equal(next.run.stats().regen,.6);
+});
+
+test('campaign hides free controls and a stale mode click cannot launch an unselected run',()=>{
+  const app=makeApp();
+  const controls=['#flight-options','#launch-chart','#overrun'];
+  app.tap('#begin'); app.tap('#level-glass');
+  for (const id of controls) assert.equal(app.$(id).hidden,true,id);
+  assert.equal(app.$('#start .launch-label').textContent,'未解锁');
+  app.tap('#free-flight');
+  for (const id of controls) assert.equal(app.$(id).hidden,false,id);
+  app.tap('[data-mode="rift"]'); app.tap('#overrun');
+  app.tap('#campaign');
+  assert.equal(app.$('#level-quarry').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#start .launch-label').textContent,'开始吞噬');
+  for (const id of controls) assert.equal(app.$(id).hidden,true,id);
+  app.tap('[data-mode="rift"]'); app.tap('#start');
+  assert.equal(app.run.mission.id,'quarry');
+  assert.equal(app.run.overrun,false);
+});
+
+test('the home Play action after victory opens the same next stage as the campaign shortcut',async()=>{
+  const app=makeApp();
+  finishQuarry(app);
+  await finishSaves();
+  app.action('menu');
+  assert.match(app.$('.port-chapter').textContent,/锈海舰坟/);
+  app.tap('#begin');
+  assert.equal(app.$('#level-yard').getAttribute('aria-pressed'),'true');
+});
+
+test('the guide opens a flight selection, and a locked preview cannot strand the next launch',()=>{
+  const app=makeApp();
+  app.tap('#begin'); app.tap('#level-yard');
+  assert.ok(app.$('#start').disabled);
+  app.tap('#guide-open'); assert.match(app.$('#dialog').textContent,/战役与成长/);
+  app.action('plan'); assert.equal(app.$('#dialog').open,false);
+  assert.equal(app.$('#level-quarry').getAttribute('aria-pressed'),'true');
+  assert.equal(app.$('#start').disabled,false);
+  app.key('Enter',app.$('#level-quarry'));
+  assert.equal(app.run.mission.id,'quarry');
+});
+
+test('signature preview, first mutation, pause sheet and hybrid tier II describe the same active skill',()=>{
+  const app=makeApp(stored(saveKey,{lang:'en'}));
+  app.tap('#skill-book'); app.tap('#preview-tide-1');
+  assert.match(app.$('.skill-focus').textContent,/Gravity sink.*2.5s/);
+  app.tap('#port-back'); app.tap('#begin'); app.tap('#start');
+  const r=app.run; quiet(r);
+  r.time=12; r.level=6; r.xp=require('../engine.js').xpNeeded(6);
+  app.frame(0); app.frame(35);
+  const opening=app.$('[data-pick="1"] .signature');
+  assert.equal(opening.querySelector('b').textContent,'Gravity sink I');
+  assert.match(opening.textContent,/1\.5s/);
+  app.key('Digit2'); app.key('Space');
+  assert.equal(r.attuned,'tide'); assert.equal(r.voyage.wells.length,1);
+  app.key('KeyP'); app.action('tree');
+  assert.match(app.$('#tree-list .signature').textContent,/Gravity sink I/);
+  app.action('resume');
+  r.level=13;r.xp=require('../engine.js').xpNeeded(13);
+  app.frame(80);app.frame(120);
+  const upgrade=app.$('.draft-head .signature');
+  assert.equal(upgrade.querySelector('b').textContent,'Gravity sink II');
+  assert.match(upgrade.textContent,/2\.5s/);
+  const other=r.choices.findIndex(c=>require('../catalog.js').pathOf[c.id]!=='tide');
+  assert.ok(other>=0);
+  app.key('Digit'+(other+1));
+  assert.equal(r.attuned,'tide');
+  r.activeReady=r.time; app.key('Space');
+  const well=r.voyage.wells.at(-1);
+  assert.equal(well.until-r.time,2.5);
+});
+
+test('arrow keys move through the title and keep the new stage button focused after a redraw',()=>{
+  const app=makeApp();
+  const active=()=>app.document.activeElement;
+  app.key('ArrowRight',app.$('#characters'));
+  assert.equal(active().id,'skill-book');
+  app.key('ArrowLeft',app.$('#characters'));
+  assert.equal(active().id,'preferences');
+  app.tap('#begin');
+  app.key('ArrowDown',app.$('#level-quarry'));
+  assert.equal(active(),app.$('#level-yard'));
+  assert.equal(app.$('#start').disabled,true);
+  app.key('Enter',active());
+  assert.equal(app.run,undefined);
+  app.key('ArrowUp',app.$('#level-yard'));
+  assert.equal(active(),app.$('#level-quarry'));
+  assert.equal(app.$('#start').disabled,false);
+  app.tap('#free-flight');
+  app.key('ArrowRight',app.$('[data-mode="survival"]'));
+  assert.equal(active().dataset.mode,'rift');
+  app.key('Enter',active());
+  assert.equal(app.run.modeId,'rift');
+});
+
+test('skill keyboard navigation inspects a locked character and returns to the same portrait',()=>{
+  const app=makeApp();
+  const active=()=>app.document.activeElement;
+  app.tap('#skill-book');
+  app.key('ArrowRight',app.$('#view-pulsar'));
+  assert.equal(active().id,'view-quasar');
+  app.key('ArrowDown',active());
+  assert.equal(active().id,'preview-storm-0');
+  app.key('ArrowRight',active());
+  app.key('ArrowDown',active());
+  assert.equal(active(),app.$('#preview-tide-1'));
+  assert.equal(active().getAttribute('aria-pressed'),'true');
+  app.key('ArrowUp',active());
+  app.key('ArrowUp',active());
+  assert.equal(active().id,'view-quasar');
+  app.key('Escape',active());
+  app.tap('#begin');app.tap('#start');
+  assert.equal(app.run.coreId,'singularity');
+});
+
+test('upgrade rows navigate without picking, preserve labels and accept numeric choices after a reroll',()=>{
+  const app=makeApp(stored(saveKey,{lang:'en'}));
+  app.tap('#start');
+  const run=app.run;
+  quiet(run);
+  run.time=run.draftAt; run.xp=16;
+  run.makeDraft=avoid=>(avoid?['lance','shard','pulse']:['spark','nova','arc']).map(id=>({kind:'weapon',id}));
+  app.frame(0);app.frame(34);
+  assert.equal(app.$('.upgrades').querySelectorAll('.card-copy').length,3);
+  assert.equal(app.$('[data-pick="0"] .weapon-sketch').dataset.glyph,'spark');
+  assert.match(app.$('[data-pick="0"] .card-copy').textContent,/Spark Jet/);
+  app.key('ArrowUp',app.$('#dialog'));
+  assert.equal(app.document.activeElement.dataset.pick,'2');
+  app.key('ArrowDown',app.document.activeElement);
+  assert.equal(app.document.activeElement.dataset.pick,'0');
+  assert.equal(run.phase,'draft');
+  app.key('KeyR',app.document.activeElement);
+  assert.equal(app.$('[data-pick="1"] .weapon-sketch').dataset.glyph,'shard');
+  app.key('Digit2',app.$('#dialog'));
+  assert.ok(run.weapons.some(w=>w.id==='shard'));
+  assert.equal(run.phase,'running');
+});
+
+test('late equipment art replaces fallback glyphs in both the loadout and the open upgrade rows',()=>{
+  const images=[];
+  const app=makeApp(new Map(),{images});
+  const png=readFileSync(join(root,'assets/equipment.png'));
+  const sheet=images.find(image=>image.src==='./assets/equipment.png'||image.src==='data:image/png;base64,'+png.toString('base64'));
+  assert.ok(sheet);
+  app.tap('#start');
+  const run=app.run;
+  run.time=run.draftAt; run.xp=16;
+  run.makeDraft=()=>[{kind:'weapon',id:'arc'},{kind:'passive',id:'regen'},{kind:'emergency',id:'repair'}];
+  app.frame(0);app.frame(34);
+  const spark=app.$('#loadout [data-glyph="spark"]');
+  const arc=app.$('[data-pick="0"] .weapon-sketch');
+  const repair=app.$('[data-pick="2"] .weapon-sketch');
+  assert.equal(spark.width,72);
+  assert.equal(arc.width,520);
+  const crops=[];
+  for (const canvas of [spark,arc,repair]) {
+    canvas.getContext('2d').drawImage=(image,...args)=>{
+      assert.equal(image,sheet);
+      crops.push(args);
+    };
+  }
+  sheet.naturalWidth=png.readUInt32BE(16);
+  sheet.naturalHeight=png.readUInt32BE(20)-1;
+  sheet.onload();
+  assert.equal(crops.length,0);
+  sheet.naturalHeight++;
+  sheet.onload();
+  assert.deepEqual(crops,[
+    [0,0,32,32,0,0,32,32],
+    [96,0,32,32,0,0,32,32],
+    [192,96,32,32,0,0,32,32]
+  ]);
+  assert.ok([spark,arc,repair].every(c=>c.width===32 && c.height===32));
+});
+
+test('audio labels never replace the pixel icons on language changes',()=>{
+  const app=makeApp();
+  for(const lang of ['en','zh']){
+    app.tap('#lang-switch [data-lang="'+lang+'"]');
+    for(const kind of ['music','sound']){
+      const selector='#menu-tools .'+kind+'-toggle';
+      app.tap(selector);
+      assert.equal(app.$(selector+' .relic').textContent,'');
+      assert.ok(app.$(selector+' [data-i18n]').textContent.length);
+    }
+  }
+});
+
+test('the build planner enforces the two-trait limit but never preselects a new run',()=>{
+  const app=makeApp(stored(saveKey,{lang:'en'}));
+  app.tap('#skill-book');
+  assert.ok(app.$('#plan-2-storm').disabled);
+  app.tap('#plan-1-tide');
+  assert.match(app.$('.skill-plan b').textContent,/Pair.*Gravity sink I/);
+  assert.match(app.$('.skill-plan p').textContent,/1\.5s/);
+  assert.match(app.$('.planned-build').textContent,/Event arc III.*Gravity sink II.*Star tide/);
+  assert.deepEqual(Array.from(app.$('.planned-build').querySelectorAll('span'),el=>el.textContent),['Event arc III','+ Gravity sink II','+ Star tide']);
+  assert.ok(!app.$('#plan-2-storm').disabled);
+  app.tap('#plan-2-tide');
+  app.tap('#preview-tide-2');
+  assert.ok(app.$('#plan-2-tide').disabled);
+  assert.equal(app.$('#plan-2-storm').getAttribute('aria-pressed'),'true');
+  assert.match(app.$('.skill-plan').textContent,/Specialize.*Thunderfall/);
+  assert.match(app.$('.skill-plan p').textContent,/20%/);
+  app.key('ArrowRight',app.$('#plan-2-storm'));
+  assert.equal(app.document.activeElement.id,'plan-2-drift');
+  app.tap('#lang-switch [data-lang="zh"]');
+  assert.match(app.$('.skill-plan').textContent,/专精.*踏星/);
+  assert.match(app.$('.planned-build').textContent,/深井 III.*专精.*踏星/);
+  assert.equal(app.$('.planned-build').querySelectorAll('span')[1].textContent,'+ 专精 −20%');
+  app.tap('#port-back'); app.tap('#begin'); app.tap('#start');
+  assert.deepEqual([app.run.attuned,app.run.secondPath,app.run.finisher],[null,null,null]);
+});
+
+test('a mastery trial selects the right pilot and still lets the player choose the stage or go back',async()=>{
+  const app=makeApp();
+  app.tap('#talent-book'); app.tap('#seals-tab'); app.tap('#seal-quasar');
+  assert.equal(app.$('#fly-trial'),null);
+  app.tap('#seal-pulsar');
+  assert.match(app.$('#fly-trial').textContent,/脉冲星/);
+  app.tap('#fly-trial');
+  assert.ok(!app.run);
+  assert.equal(app.$('#level-quarry').getAttribute('aria-pressed'),'true');
+  await finishSaves();
+  assert.equal(app.save(saveKey).core,'pulsar');
+  app.tap('#port-back');
+  assert.equal(app.$('#seal-pulsar').getAttribute('aria-pressed'),'true');
+  app.tap('#fly-trial'); app.tap('#free-flight'); app.tap('#start');
+  assert.equal(app.run.coreId,'pulsar');
+  assert.equal(app.run.imprint,null);
+});
+
+test('selecting seals from the result panel persists, works on another pilot and is free to undo',async()=>{
+  const shared=stored(saveKey,{lang:'en'}), app=makeApp(shared);
+  const {r,boss}=launchQuarry(app);
+  r.level=7; r.applyCard({id:'echo',kind:'mutation'});
+  for (let i=0;i<3;i++) {
+    r.activeReady=r.time; app.key('Space');
+  }
+  assert.equal(r.skillCasts,3);
+  app.key('KeyP');
+  assert.match(app.$('.pause-mastery').textContent,/Renewal.*1 \/ 3/);
+  app.action('resume'); app.frame(75);
+  r.kill(boss,false); app.frame(115); await finishSaves();
+  assert.equal(r.phase,'won');
+  assert.match(app.$('.run-growth').textContent,/Seal unlocked.*Renewal I/);
+  app.action('mastery');
+  assert.equal(app.$('#seals-tab').getAttribute('aria-pressed'),'true');
+  assert.match(app.$('.seal-trials').textContent,/Storm/);
+  assert.equal(app.$('.seal-trials').querySelectorAll('.won').length,1);
+  const old=app.save(saveKey);
+  app.tap('#wear-seal');await finishSaves();
+  assert.match(app.$('#wear-seal').textContent,/Unequip/);
+  assert.match(app.$('#fly-trial').textContent,/Fly as Singularity/);
+  assert.equal(app.save(saveKey).career.imprint,'singularity');
+  assert.equal(app.save(saveKey).dm,old.dm);
+  assert.deepEqual(app.save(saveKey).career.talents,old.career.talents);
+  const other=makeApp(shared);
+  other.tap('#characters'); other.tap('[data-core="pulsar"]'); other.tap('#port-back');
+  assert.match(other.$('.pilot-chip').textContent,/Pulsar.*Renewal/);
+  other.tap('#begin');other.tap('#free-flight');other.tap('#start');
+  const run=other.run; quiet(run);
+  assert.equal(run.coreId,'pulsar');
+  assert.equal(run.seal,null);
+  run.level=6;run.xp=require('../engine.js').xpNeeded(6);run.time=12;
+  other.frame(0);other.frame(50);other.key('Digit2');
+  assert.equal(run.seal,'singularity');
+  other.key('KeyP'); other.action('tree');
+  assert.match(other.$('#tree-list').textContent,/Seal.*Renewal I/);
+  const third=makeApp(shared);
+  third.tap('#talent-book'); third.tap('#seals-tab');
+  third.tap('#seal-quasar');
+  assert.equal(third.$('#wear-seal'),null);
+  third.tap('#seal-singularity'); third.tap('#wear-seal'); await finishSaves();
+  assert.equal(third.save(saveKey).career.imprint,null);
+  assert.equal(run.seal,'singularity','a different tab cannot change a build mid-run');
+});
+
+test('level 14 and 24 cards, HUD, pause and copied results agree with the keyboard selection',async()=>{
+  const clipboard=[];
+  const app=makeApp(stored(saveKey,{lang:'en'}),{clipboard:{writeText:t=>clipboard.push(t)}});
+  app.tap('#begin');app.tap('#free-flight');app.tap('#start');
+  const r=app.run; quiet(r);
+  r.time=15;
+  let stamp=0;
+  for (const [level,id] of [[7,'tide'],[14,'storm'],[24,'drift']]) {
+    r.level=level-1;r.xp=require('../engine.js').xpNeeded(r.level);
+    app.frame(stamp+=40);app.frame(stamp+=40);
+    const index=r.choices.findIndex(c=>require('../catalog.js').pathOf[c.id]===id);
+    assert.ok(index>=0);
+    const option=app.$('[data-pick="'+index+'"]');
+    if (level===14) assert.match(option.textContent,/Pair.*Event arc I/);
+    if (level===14) assert.equal(app.$('#dialog-title').textContent,'Specialize or pair');
+    if (level===24) {
+      assert.equal(app.$('#dialog-title').textContent,'Choose a finisher');
+      assert.match(app.$('.draft-head').textContent,/Gravity sink III.*Event arc II/);
+      assert.equal(option.querySelector('.extra-skill b').textContent,'Star step');
+      assert.match(option.querySelector('.extra-skill').textContent,/55 damage/);
+    }
+    app.key('Digit'+(index+1));
+  }
+  assert.match(app.$('#buff-strip').textContent,/Star step.*0\/300/);
+  app.key('KeyP');app.action('tree');
+  assert.match(app.$('#tree-list').textContent,/Gravity sink III.*Event arc II.*Star step/);
+  app.action('quit'); await finishSaves();
+  app.action('copy'); await Promise.resolve();
+  assert.match(clipboard[0],/Gravity sink III \+ Event arc II \+ Star step ×0/);
+});
+
+test('delayed save replay merges mastery paths earned by two different windows',async()=>{
+  const shared=stored(saveKey,{lang:'en'}), first=makeApp(shared), second=makeApp(shared);
+  first.failWrites(true);
+  for (const [app,id] of [[first,'echo'],[second,'blades']]) {
+    const {r,boss}=launchQuarry(app);
+    r.level=7; r.applyCard({kind:'mutation',id});
+    r.skillCasts=app===first?1:2; r.feat=app===first?6:3;
+    r.kill(boss,false); app.frame(90); await finishSaves();
+  }
+  first.failWrites(false); first.tap('#save-retry'); await finishSaves();
+  assert.deepEqual(first.save(saveKey).career.mastery.singularity,{casts:2,feat:6,paths:3});
+});
+
+test('a winning active cannot be converted into retirement by pausing before the next frame',async()=>{
+  const app=makeApp(stored(saveKey,{lang:'en'}));
+  const {r,boss}=launchQuarry(app);
+  r.time+=6;
+  boss.x=r.x+65; boss.y=r.y; boss.hp=1; boss.stage=2;
+  r.level=7; r.applyCard({kind:'mutation',id:'echo'}); r.skillCasts=2;
+  app.key('Space');
+  assert.ok(boss.dead && r.missionCleared);
+  app.key('KeyP');
+  await finishSaves();
+  assert.equal(r.phase,'won');
+  assert.equal(app.$('#dialog').dataset.kind,'result');
+  const saved=app.save(saveKey);
+  assert.ok(saved.career.records.quarry.mask&1);
+  assert.equal(saved.career.mastery.singularity.casts,3);
+  assert.equal(saved.career.mastery.singularity.paths,1);
+  assert.equal(saved.dm,r.reward()+r.mission.bonus);
+  app.frame(225); app.frame(320); await finishSaves();
+  assert.equal(app.save(saveKey).dm,saved.dm);
+});
+
+test('the bilingual demo panel reports the playable gear, retrofits, talent choices and fusions',()=>{
+  for (const lang of ['zh','en']) {
+    const app=makeApp(stored(saveKey,{lang}));
+    app.tap('#about-open');
+    const text=app.$('.about-list').textContent;
+    assert.match(text,lang==='zh' ? /24 项专属改装.*18 项天赋.*18 种武器.*16 组共鸣.*10 组融合/ :
+      /24 retrofits.*18 talents.*18 weapons.*16 resonances.*10 fusions/);
+    assert.doesNotMatch(text,/undefined|\{\w+\}/);
+  }
+});
+
+test('the skill book previews all pilots, starter retrofits, gear evolutions and pairings without equipping anything',()=>{
+  const catalog=require('../catalog.js'),langPack=require('../i18n.js');
+  for(const lang of ['zh','en']){
+    langPack.setLang(lang);
+    const app=makeApp(stored(saveKey,{lang}));
+    app.tap('#skill-book');
+    for(const [id,core] of Object.entries(catalog.cores)){
+      app.tap('#view-'+id);
+      assert.ok(app.$('.pilot-brief').textContent.includes(langPack.core(id).play));
+      assert.equal(app.$('.brief-kit').querySelectorAll('.kit-chip').length,core.starters.length);
+      for(let i=0;i<3;i++){
+        app.tap('#mod-'+i);
+        assert.ok(app.$('.mod-plan').textContent.includes(langPack.mod(core.mods[i]).description));
+        assert.equal(app.$('#mod-'+i).getAttribute('aria-pressed'),'true');
+      }
+    }
+    app.key('ArrowRight',app.$('#mod-2'));
+    assert.equal(app.document.activeElement.id,'mod-0');
+    app.tap('#view-binary');app.tap('#book-gear');
+    assert.equal(app.$('.gear-rack').querySelectorAll('.gear-cell').length,18);
+    assert.equal(app.$('.gear-rack').querySelectorAll('.gear-cell i').length,2);
+    app.key('ArrowDown',app.$('#view-binary'));
+    assert.equal(app.document.activeElement.id,'gear-needle');
+    app.key('ArrowRight',app.document.activeElement);
+    assert.equal(app.document.activeElement.id,'gear-prism');
+    app.key('ArrowDown',app.document.activeElement);
+    assert.equal(app.document.activeElement.id,'gear-aegis');
+    for (const key of Object.keys(catalog.weapons)) {
+      app.tap('#gear-'+key);
+      const text=app.$('.gear-focus').textContent;
+      const info=langPack.weapon(key);
+      assert.ok(text.includes(info.evo) && text.includes(info.evolved));
+      assert.ok(app.$('.gear-focus').querySelectorAll('.gear-link').length>=2,key);
+      assert.doesNotMatch(text,/undefined|NaN|null/);
+      assert.ok(app.$('.gear-focus .gear-link button'));
+    }
+    app.tap('#gear-sickle');
+    app.tap('.gear-link [data-id="wake"]');
+    assert.equal(app.$('#gear-wake').getAttribute('aria-pressed'),'true');
+    app.key('ArrowLeft',app.$('#book-gear'));
+    assert.ok(app.$('#mod-0'));
+    for (const [path,gear] of [['drift','wake'],['tide','seed'],['storm','sentry']]) {
+      app.tap('#preview-'+path+'-0');
+      assert.equal(app.$('.path-gear').dataset.id,gear);
+      app.tap('.path-gear');
+      assert.equal(app.$('#gear-'+gear).getAttribute('aria-pressed'),'true');
+      assert.match(app.$('.gear-access').textContent,/7.*8/);
+      app.tap('#book-tree');
+    }
+    app.tap('#port-back');app.tap('#start');
+    assert.equal(app.run.coreId,'singularity');assert.equal(app.run.mod,null);
+  }
+  langPack.setLang('zh');
+});
+
+test('retrofit rows accept only one choice, leave rerolls intact and appear in the pause sheet',()=>{
+  for (const lang of ['zh','en']){
+    const app=makeApp(stored(saveKey,{lang,core:'pulsar'}));
+    app.tap('#start');
+    const r=app.run,xp=require('../engine.js').xpNeeded;
+    r.time=12;r.level=4;r.xp=xp(4)+xp(5)+xp(6);
+    app.frame(0);app.frame(25);
+    assert.equal(app.$('#dialog-title').textContent,lang==='zh'?'专属改装':'Retrofit');
+    assert.equal(app.$('.draft-grid').querySelectorAll('.is-mod').length,3);
+    assert.equal(app.$('[data-action="reroll"]'),null);
+    assert.equal(app.$('[data-action="take-all"]'),null);
+    assert.match(app.$('[data-pick="1"]').textContent,lang==='zh'?/回锋/:/Backcut/);
+    app.key('KeyR');app.key('KeyT');
+    assert.equal(r.rerolls,2);assert.equal(r.level,5);assert.equal(r.mod,null);
+    app.key('Numpad2',app.$('#dialog'));
+    assert.equal(r.mod,'returning');assert.equal(r.attuned,null);assert.equal(r.level,6);
+    assert.ok(app.$('.draft-grid').textContent.includes(lang==='zh'?'起手强化':'Starter'));
+    app.key('Digit1');assert.equal(r.level,7);
+    app.key('Digit2');assert.equal(r.attuned,'tide');assert.equal(r.phase,'running');
+    app.key('KeyP');
+    assert.match(app.$('.build-overview > .retrofit').textContent,lang==='zh'?/回锋/:/Backcut/);
+    app.key('KeyP'); assert.equal(r.phase,'running');
+  }
+});
+
+test('pinning a fusion in a draft updates the reroll label immediately and guarantees an eligible part',()=>{
+  const app=makeApp(stored(saveKey,{lang:'en'}));
+  app.tap('#start');const r=app.run;
+  r.time=r.draftAt;r.xp=16;
+  const draw=r.makeDraft.bind(r);
+  r.makeDraft=(avoid,level)=>avoid?draw(avoid,level):['spark','sickle','prism'].map(id=>({kind:'weapon',id}));
+  app.frame(0);app.frame(30);
+  app.$('#refit').open=true;
+  assert.equal(app.$('[data-fit="sunfall"]').disabled,true);
+  app.tap('[data-fit="sunwall"]');
+  assert.equal(r.voyage.pinned,'sunwall');
+  assert.match(app.$('.reroll-btn small').textContent,/Pinned.*Bastion/);
+  app.tap('[data-fit="sunwall"]');assert.equal(r.voyage.pinned,null);
+  app.tap('[data-fit="sunwall"]');app.key('KeyR');
+  assert.equal(r.rerolls,1);
+  const index=r.choices.findIndex(c=>c.id==='aegis');
+  assert.ok(index>=0);
+  assert.match(app.$('[data-pick="'+index+'"]').textContent,/Solar Rampart/);
+  app.key('Digit'+(index+1));assert.ok(r.hasOwned('aegis'));
+  app.key('KeyP');app.$('#refit').open=true;
+  app.tap('[data-fit="sunwall"]');assert.equal(r.voyage.pinned,null);
+});
+
+test('the in-flight charge meter follows a movement retrofit, clearing it when spent',()=>{
+  const app=makeApp(stored(saveKey,{lang:'en',core:'pulsar'}));app.tap('#start');
+  const r=app.run;r.time=12; r.level=4; r.xp=require('../engine.js').xpNeeded(4);
+  app.frame(0);app.frame(25);
+  app.key('Digit3');
+  assert.equal(r.mod,'runner');
+  assert.match(app.$('#passives').textContent+app.$('#passives .slot').getAttribute('aria-label'),/Light Run/);
+  assert.equal(app.$('#retrofit-count').textContent,'0/120');
+  r.weapons[0].cooldown=10; r.trackTravel(100,100);
+  for(let t=50;t<=225;t+=25)app.frame(t);
+  assert.equal(app.$('#retrofit-count').textContent,'120/120 ✦');
+  r.weapons[0].cooldown=0;r.spawn('husk',r.x+121,r.y);
+  for(let t=250;t<=425;t+=25)app.frame(t);
+  assert.equal(app.$('#retrofit-count').textContent,'0/120');
 });

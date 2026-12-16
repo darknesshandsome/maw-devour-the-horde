@@ -115,9 +115,27 @@ test('results tally credited devours, accepted damage and peak chain alongside l
   assert.deepEqual(result.build, {
     pathPoints: { storm: 0, tide: 0, drift: 0 }, awakened: null,
     guardPath: null, attuned: null, training: 0,
-    coreId: 'singularity', weapons: [{ id: 'spark', level: 5, evolved: true }],
+    secondPath:null, finisher:null, finishes:0, finishCharge:0, imprint:null,
+    coreId: 'singularity', mod:null, weapons: [{ id: 'spark', level: 5, evolved: true }],
     passives: { efficiency: 1 }, synergies: ['eventHorizonHarvest'], mutations: []
   });
+});
+
+test('the results keep the selected seal and finisher progress even if the original run changes', () => {
+  const run = new MAW.Run('singularity', { imprint: { id:'pulsar', rank:2 } }, () => .44);
+  for (const [level,id] of [[7,'echo'],[14,'blades'],[24,'shell']]) {
+    run.level=level;
+    run.applyCard({ kind:'mutation', id });
+  }
+  run.trackTravel(0,162);
+  const { build }=UI.summarizeRun(run,{bestTime:0,bestKills:0,bestLevel:0});
+  run.imprint.rank=3;
+  run.mutations.clear();
+  run.finishCharge=0;
+  assert.deepEqual(build.imprint,{id:'pulsar',rank:2});
+  assert.deepEqual([build.attuned,build.secondPath,build.finisher],['storm','tide','drift']);
+  assert.deepEqual(build.mutations,['echo','blades','shell']);
+  assert.equal(build.finishCharge,162);
 });
 
 test('the longest chain counts a shorter Frenzy collapse and ignores swallows during collapse cooldown', () => {

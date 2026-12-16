@@ -53,8 +53,10 @@ const MAWUI = (() => {
         ...(run.overrun ? { overrun: run.overrunDM } : {}), total: run.reward()
       },
       build: {
-        coreId: run.coreId, pathPoints: { ...run.pathPoints }, awakened:run.awakened,
+        coreId: run.coreId, mod:run.mod, pathPoints: { ...run.pathPoints }, awakened:run.awakened,
         guardPath: run.guardPath, attuned: run.attuned, training: run.training,
+        secondPath:run.secondPath, finisher:run.finisher, finishes:run.finishes,
+        finishCharge:run.finishCharge, imprint:run.imprint ? {...run.imprint} : null,
         weapons: run.weapons.map(({ id, level, evolved }) => ({ id, level, evolved })),
         passives: { ...run.passives }, synergies: [...run.synergies], mutations: [...run.mutations]
       }

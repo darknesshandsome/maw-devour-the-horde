@@ -135,6 +135,22 @@ test('a charging gunner marks the firing side, including with reduced motion', (
   }
 });
 
+test('hunter shots keep their own silhouette above the playfield with either motion setting', () => {
+  for (const reduced of [true,false]) {
+    const run = quietRun(), scene = makeScene(), shots = [];
+    run.hostileOrb(run.x + 105,run.y,Math.PI,130,10);
+    run.hostileOrb(run.x + 130,run.y,Math.PI,175,18,'fan');
+    const c = new Proxy({ drawImage(image) { shots.push(image); } }, { get:(o,k)=>o[k]??(()=>{}) });
+    scene.setReducedMotion(reduced);
+    Object.assign(scene,{ c,canvas:{width:800,height:500},width:800,height:500,scale:1,
+      hostileBolt:{},hunterBolt:{},bounds:{},stats:{},background(){},player(){},drawJuice(){},intake(){} });
+    scene.draw(run,null,false);
+    assert.equal(shots.length,2);
+    assert.equal(shots[0],scene.hostileBolt);
+    assert.equal(shots[1],scene.hunterBolt);
+  }
+});
+
 test('Starburst marks its true radius with a stationary rim even in reduced motion', () => {
   const scene = makeScene(), radius = MAW.STARBURST.radius;
   for (const reduced of [true,false]) {
@@ -430,10 +446,18 @@ test('cosmetic budgets adapt to frame pressure and reuse storage while preservin
 
 test('camera follow depends on elapsed time and stays centered in reduced motion', () => {
   const run = quietRun(), a = makeScene(), b = makeScene();
+  run.vx = 145;
   for (let i = 0; i < 6; i++) a.sync(run, 1/60);
   for (let i = 0; i < 12; i++) b.sync(run, 1/120);
   assert.ok(a.leadX > 0);
   assert.ok(Math.abs(a.leadX - b.leadX) < 1e-8);
+  const lead = a.leadX;
+  run.vx = 0;
+  a.sync(run, .14);
+  assert.ok(Math.abs(a.leadX) < .21 * lead, 'a stopped pilot recenters despite the remembered heading');
+  run.vx = -190;
+  a.sync(run, .2);
+  assert.ok(a.leadX < 0 && a.leadX >= -19);
   b.setReducedMotion(true);
   b.sync(run, 1/60);
   assert.equal(b.leadX, 0);
@@ -739,6 +763,325 @@ test('Volatile warns at the actual blast radius with reduced motion and shares t
   assert.equal(scene.flares.count, 0);
 });
 
+test('meteor damage uses the marked radius and hostile warnings stay above friendly comets and skills', () => {
+  for (const reduced of [false,true]) {
+    const run = quietRun(), scene = makeScene(), order = [], radii = [];
+    const meteor = { kind:'meteor', x:run.x+12, y:run.y-6, radius:37, life:.61, color:'#ff7a65' };
+    const comet = { ...meteor, kind:'comet', radius:90, color:'#ffab72' };
+    run.zones.push(meteor,comet);
+    run.fx('starburst',run.x,run.y,{ color:'#ffcd65',radius:400,life:.32 });
+    const ctx = new Proxy({
+      globalCompositeOperation:'source-over',
+      arc(x,y,r) { radii.push(r); },
+      drawImage() { order.push('sprite'); }
+    }, { get:(o,k)=>o[k]??(()=>{}) });
+    scene.setReducedMotion(reduced);
+    Object.assign(scene,{ c:ctx,canvas:{width:800,height:500},width:800,height:500,
+      scale:1, bounds:{},stats:{},background(){},player(){order.push('player');},
+      drawJuice(){},intake(){},effect(c,f){order.push(f.kind);},
+      zone(c,z,t){
+        order.push(z.kind);
+        assert.equal(c.globalCompositeOperation,'source-over');
+        Scene.prototype.zone.call(this,c,z,t);
+      }
+    });
+    scene.draw(run,null,false);
+    assert.deepEqual(order,['comet','player','starburst','meteor']);
+    assert.ok(radii.includes(37) && radii.includes(90));
+    assert.equal(radii.some(r=>Math.abs(r-(9+28*meteor.life/1.2))<1e-8), !reduced);
+  }
+  for (const offset of [36.99,37,37.01]) {
+    const run = quietRun(), scene = makeScene(), hp = run.hp;
+    run.invulnerable=0;
+    run.zones.push({ kind:'meteor', x:run.x+offset, y:run.y, radius:37, life:dt, color:'#ff7a65' });
+    run.step(dt);
+    assert.equal(hp-run.hp,offset<37?15:0);
+    assert.equal(run.effects.filter(f=>f.kind==='strike').length,1);
+    scene.sync(run,dt);
+    const count = scene.flares.count;
+    assert.ok(count>0);
+    scene.sync(run,0);
+    assert.equal(scene.flares.count,count);
+  }
+});
+
+test('damage text cannot cover another hit at the same spot or appear when numbers are switched off', () => {
+  const run = quietRun(), scene = makeScene(), shown = [];
+  for (const [i,x] of [0,2,3,150].entries()) {
+    run.fx('label',run.x+x,run.y,{text:String(i),life:.25},'hitLabel');
+  }
+  run.fx('lance',run.x,run.y,{ x2:run.x+100,y2:run.y,life:.2 });
+  Object.assign(scene,{ c:new Proxy({},{get:()=>()=>{}}),canvas:{width:800,height:500},width:800,height:500,
+    scale:1,bounds:{},stats:{},background(){},player(){},drawJuice(){},intake(){},
+    effect(c,f){shown.push(f.text??f.kind);} });
+  scene.draw(run,null,false);
+  assert.deepEqual(shown,['lance','0','3']);
+  assert.equal(scene.hitLabels.length,0);
+  shown.length=0; scene.damageNumbers=false; scene.draw(run,null,false);
+  assert.deepEqual(shown,['lance']);
+});
+
+test('a chain of 60 resolved blasts keeps every radius in at most eight strokes',()=>{
+  for (const reduced of [false,true]) {
+    const scene=makeScene(),r=quietRun();
+    let strokes=0;
+    const outside=[],inside=[];
+    scene.setReducedMotion(reduced);
+    for(let i=0;i<60;i++)r.fx('volatileBlast',r.x+i,r.y,{age:i/60,life:1,radius:90,color:'#ff6585'});
+    const c=new Proxy({stroke(){strokes++;},arc(x,y,rad){(rad===90?outside:inside).push(x);}},
+      {get:(target,key)=>target[key] ?? (()=>{})});
+    Object.assign(scene,{c,canvas:{width:800,height:500},width:800,height:500,scale:1,bounds:{},stats:{},
+      background(){},player(){},drawJuice(){},intake(){}});
+    scene.draw(r,null,false);
+    assert.equal(outside.length,60);
+    assert.equal(new Set(outside).size,60);
+    assert.equal(inside.length,reduced?0:60);
+    assert.ok(strokes<=8);
+    assert.equal(scene.fadingBlasts.flat().length,0);
+  }
+});
+
+test('crowded blast fields batch the timers and reuse fixed rims without losing danger markers',()=>{
+  const scene=makeScene(), r=MAW.VOLATILE.radius, fuses=[];
+  for (let i=0;i<80;i++) fuses.push({ x:20*i,y:i%2?50:100,until:i<40?.5:.8 });
+  const original=scene.blastRim.bind(scene);
+  let computations=0,paints=0;
+  scene.blastRim=(...args)=>{computations++;return original(...args);};
+  const arcs=[];
+  const c={save(){},restore(){},moveTo(){},beginPath(){},setLineDash(){},
+    stroke(){paints++;},fill(){paints++;},arc(...args){arcs.push(args);}};
+  scene.volatileField(c,fuses,.38);
+  assert.ok(paints<=8,'timer paints should not multiply by the number of fuses');
+  assert.equal(arcs.filter(a=>a[2]===2.8).length,80);
+  assert.equal(arcs.filter(a=>a[2]===r && a[3]===0 && a[4]===Math.PI*2).length,80);
+  const timers=arcs.filter(a=>a[3]===-Math.PI/2);
+  assert.equal(timers.length,80);
+  assert.equal(new Set(timers.map(a=>a[4])).size,2);
+  const last=computations;
+  arcs.length=0;
+  scene.volatileField(c,fuses,.4);
+  assert.equal(computations,last,'advancing clocks should not solve circle intersections again');
+  assert.notEqual(arcs.find(a=>a[3]===-Math.PI/2)[4],timers[0][4]);
+  fuses[3]={x:200,y:250,until:.5};
+  scene.volatileField(c,fuses,.42);
+  assert.ok(computations>last,'a changed field must invalidate its edges');
+  scene.setReducedMotion(true);
+  arcs.length=0; scene.volatileField(c,fuses,.44);
+  assert.equal(arcs.filter(a=>a[2]===8 && a[3]===-Math.PI/2).length,80);
+});
+
+test('a screen full of shredded ships uses one pair of trails per color on Canvas',()=>{
+  const scene=makeScene(),run=quietRun(),colors=new Set();
+  let drawn=0,strokes=0,lines=0;
+  for (let i=0;i<120;i++) {
+    const e=run.spawn(i%3?'swarmer':'drifter',run.x+i,run.y);
+    e.trailCount=7;e.trailHead=14;e.trail=new Float32Array(16);colors.add(e.color);
+  }
+  const c=new Proxy({lineTo(){lines++;},stroke(){strokes++;}}, {get:(o,key)=>o[key]||(()=>{})});
+  Object.assign(scene,{c,canvas:{width:800,height:500},width:800,height:500,scale:1,bounds:{},stats:{},
+    background(){},vectorEnemy(){drawn++;},sprites:{},player(){},drawJuice(){},intake(){}});
+  scene.draw(run,null,false);
+  assert.equal(drawn,120);
+  assert.equal(lines,7*120);
+  assert.ok(strokes<=2*colors.size);
+  scene.setReducedMotion(true);
+  strokes=lines=0;
+  scene.draw(run,null,false);
+  assert.equal(lines,0);
+  assert.equal(drawn,240);
+});
+
+test('only simultaneous blast circles share a rim, including coincident and tangent charges', () => {
+  const scene = makeScene(), radius = MAW.VOLATILE.radius;
+  const fuses = [ { x:0, y:0, until:1 }, { x:radius, y:0, until:1 } ];
+  const tau = Math.PI * 2;
+  const length = arcs => arcs.reduce((n, a, i) => n + (i % 2 ? a : -a), 0);
+  for (let i = 0; i < 2; i++) {
+    assert.ok(Math.abs(length(scene.blastRim(fuses, i)) - tau * 2/3) < 1e-9);
+  }
+  fuses[1].x = 0;
+  assert.equal(length(scene.blastRim(fuses, 0)), tau);
+  assert.equal(length(scene.blastRim(fuses, 1)), 0);
+  fuses[1].x = radius * 2;
+  assert.equal(length(scene.blastRim(fuses, 0)), tau);
+  fuses[1].x = radius;
+  fuses[1].until += dt;
+  assert.equal(length(scene.blastRim(fuses, 0)), tau);
+
+  // Check every surviving angular segment against a direct circle test.
+  for (let i = 0; i < 24; i++) {
+    const a = i * 2.39996, d = radius * (.72 + (i % 6) * .43);
+    fuses.push({ x:d*Math.cos(a), y:d*Math.sin(a), until:1 });
+  }
+  for (let i = 0; i < fuses.length; i++) {
+    const arcs = scene.blastRim(fuses, i), f = fuses[i];
+    for (let k = 0; k < 144; k++) {
+      const a = tau * (k + .4) / 144;
+      const x = f.x + radius * Math.cos(a), y = f.y + radius * Math.sin(a);
+      const visible = !fuses.some(g => g !== f && g.until === f.until && Math.hypot(x-g.x, y-g.y) < radius);
+      assert.equal(arcs.some((start,j) => !(j%2) && start <= a && arcs[j+1] >= a), visible);
+    }
+  }
+});
+
+test('the render pose predicts a fraction of a step without mutating gameplay, including at the rim', () => {
+  const run = quietRun(), scene = makeScene(), stats = run.stats(), bounds = run.bounds();
+  const before = [run.x, run.y, run.facingX, run.facingY, run.time, run.angle, run.outerAngle];
+  const pose = scene.project(run, bounds, stats, .007, { x:1, y:-1 });
+  assert.ok(Math.abs(pose.x - run.x - stats.speed * .007 / Math.SQRT2) < 1e-9);
+  assert.ok(Math.abs(pose.y - run.y + stats.speed * .007 / Math.SQRT2) < 1e-9);
+  assert.deepEqual([run.x, run.y, run.facingX, run.facingY, run.time, run.angle, run.outerAngle], before);
+  run.step(.007,1,-1);
+  for (const k of ['x','y','angle','outerAngle','facingX','facingY']) assert.ok(Math.abs(pose[k]-run[k])<1e-9,k);
+  assert.equal(pose.visualTime, run.time);
+  run.x = bounds.right - stats.core;
+  assert.equal(scene.project(run,bounds,stats,.014,{x:1,y:0}),pose);
+  assert.equal(pose.x, run.x);
+  const next = quietRun();
+  assert.notEqual(scene.project(next,next.bounds(),next.stats(),.005,null),pose);
+});
+
+test('motion wakes wrap in place, cut on jumps or interruptions, and stay off in reduced motion', () => {
+  const run = quietRun(), scene = makeScene(), storage = scene.wake;
+  for (let i = 0; i < 50; i++) {
+    run.time += dt * 2;
+    run.x += 5;
+    scene.sync(run,dt * 2);
+  }
+  assert.equal(scene.wake, storage);
+  assert.equal(scene.wakeSize, storage.length / 3);
+  run.x -= 120;
+  scene.sync(run,0);
+  assert.equal(scene.wakeSize,1);
+  run.time += .04; scene.sync(run,.04);
+  assert.equal(scene.wakeSize,2);
+  run.time += 1; scene.sync(run,dt);
+  assert.equal(scene.wakeSize,1);
+  scene.setReducedMotion(true);
+  run.time += .05; scene.sync(run,.05);
+  assert.equal(scene.wakeSize,0);
+  scene.drawWake({}, run, 20);
+});
+
+test('recoil spring returns to rest consistently at 30 Hz and 165 Hz', () => {
+  function simulate(hz, seconds) {
+    const scene = makeScene();
+    scene.kickCamera(4,-3,12);
+    for (let i = 0; i < Math.round(hz*seconds); i++) scene.stepFx(1/hz, null);
+    return scene;
+  }
+  const a = simulate(30,.2), b = simulate(165,.2);
+  for (const key of ['kickX','kickY','kickVX','kickVY']) assert.ok(Math.abs(a[key]-b[key])<1e-10,key);
+  assert.ok(Math.hypot(a.kickX, a.kickY) < 1);
+  const settled = simulate(60,1);
+  assert.ok(Math.hypot(settled.kickX,settled.kickY)<.00001);
+});
+
+test('impact pooling keeps four strongest distinct surfaces and consumes the frame once', () => {
+  const run = quietRun(), scene = makeScene(), batch = run.impacts;
+  const cells = new Set(batch.points);
+  const targets = [0,1,2,3,4,5].map(i => run.spawn(i===3?'husk':'drifter',run.x+90+i*15,run.y));
+  for (const target of targets) target.hp = 1000;
+  [22,17,53,14,39,19].forEach((damage,i)=>run.hit(targets[i],damage,false,0));
+  run.hit(targets[3],67,false,Math.PI/2);
+  run.hit(targets[3],8,false,0);
+  run.hit(targets[2],61,false,0);
+  assert.equal(batch.hits,9);
+  assert.equal(batch.count,4);
+  assert.deepEqual(batch.points.map(p=>p.amount),[67,61,39,22]);
+  assert.equal(batch.points[0].y,run.y-targets[3].r);
+  assert.equal(batch.points[0].armored,true);
+  assert.equal(new Set(batch.points.map(p=>p.id)).size,4);
+  const frame = scene.sync(run,dt);
+  assert.equal(frame.hits,9);
+  assert.equal(frame.maxDmg,67);
+  assert.equal(frame.armored,true);
+  assert.equal(scene.flares.count,3);
+  assert.equal(batch.count,0);
+  assert.equal(scene.sync(run,dt).hits,0);
+  assert.equal(scene.summary.armored,false);
+  assert.ok(batch.points.every(p => cells.has(p)));
+});
+
+test('break sounds wait for a delayed kill, never double count and exclude devours', () => {
+  const run = quietRun(), scene = makeScene();
+  run.kill(run.spawn('drifter',run.x+130,run.y,true),false,.09);
+  swallow(run);
+  const start = scene.sync(run,dt);
+  assert.equal(start.kills,2);
+  assert.equal(start.breaks,0);
+  assert.equal(start.eliteKill,false);
+  for (let i=0;i<5;i++) {
+    run.step(dt);
+    assert.equal(scene.sync(run,dt).breaks,0);
+  }
+  run.step(dt);
+  assert.equal(scene.sync(run,dt).breaks,1);
+  assert.equal(scene.summary.eliteKill,true);
+  assert.equal(scene.sync(run,0).breaks,0);
+  assert.equal(scene.summary.eliteKill,false);
+});
+
+test('directional mounts kick from the launch socket and never flash on a targetless retry', () => {
+  for (const id of ['arc','tether','comet','lance']) {
+    const run = quietRun(), scene = makeScene();
+    run.addWeapon(id,0);
+    const w = run.weapons[0], stats = run.stats();
+    w.cooldown = 0;
+    if (id !== 'lance') {
+      Disk.step(run,dt,stats);
+      assert.equal(w.fired,0,id);
+      scene.sync(run,dt);
+      assert.equal(scene.flares.count,0,id);
+      w.cooldown=0;
+    }
+    const target = run.spawn('husk',run.x-35,run.y-85);
+    const tx = target.x, ty = target.y;
+    Disk.step(run,dt,stats);
+    const {x,y,direction} = w.muzzle;
+    const a = Catalog.weapons[id].outer ? run.outerAngle : run.angle;
+    const expected = id === 'lance' ? a + Math.PI/2 : Math.atan2(ty-y,tx-x);
+    assert.ok(Math.abs(direction-expected)<1e-9,id);
+    assert.ok(Math.abs(Math.hypot(x-run.x,y-run.y)-stats.core-(Catalog.weapons[id].outer?37:12))<1e-9);
+    run.x += 10;
+    scene.sync(run,dt);
+    const flash = scene.flares.items.find(f => f.nozzle);
+    assert.ok(flash,id);
+    const tip = id === 'lance' ? 9 : 6;
+    assert.ok(Math.abs(flash.x-x-Math.cos(direction)*tip)<1e-9);
+    assert.ok(Math.abs(flash.y-y-Math.sin(direction)*tip)<1e-9);
+    assert.equal(w.recoil,1);
+    scene.sync(run,.2);
+    assert.equal(w.recoil,0);
+    assert.equal(scene.flares.count,0);
+  }
+});
+
+test('heavy armor hits can interrupt light impacts and crowd sounds stay bounded and finite', () => {
+  const audio = new AudioEngine(), notes = [], bursts = [], pans = [];
+  audio.ac = { currentTime:1 };
+  audio.hitPan = { pan:{ setTargetAtTime(value){ pans.push(value); } } };
+  audio.tone = (...a)=>notes.push(a);
+  audio.noiseBurst = (...a)=>bursts.push(a);
+  audio.sfx('hit',{dmg:4,pan:-1});
+  assert.equal(notes.length,1);
+  audio.sfx('hit',{dmg:40,armored:true,pan:1});
+  assert.equal(notes.length,4);
+  assert.equal(bursts.length,3);
+  assert.deepEqual(pans,[-.78,.78]);
+  for (let i=0;i<100;i++) audio.sfx('hit',{dmg:i});
+  assert.equal(notes.length,4);
+  audio.sfx('kill',{count:3.2});
+  audio.sfx('kill',{count:100});
+  assert.equal(notes.length,7);
+  assert.ok(notes.every(n=>n.slice(0,4).every(Number.isFinite)));
+  audio.sfxMuted = true;
+  audio.ac.currentTime++;
+  audio.sfx('hit',{dmg:34});
+  audio.sfx('kill',{elite:true});
+  assert.equal(notes.length,7);
+});
+
 test('shot buckets reuse their storage and release every indexed enemy after a volley', () => {
   const run = quietRun();
   for (let i = 0; i < 80; i++) run.spawn('husk', 640 + i, 640);
@@ -756,4 +1099,98 @@ test('shot buckets reuse their storage and release every indexed enemy after a v
   assert.equal(bucket.entries, entries);
   assert.equal(entries.length, used);
   assert.ok(entries.every(e => e === null));
+});
+
+test('a live Gear Serpent charge shows the remaining dash, including after its phase change', () => {
+  const { guardians } = require('../voyage.js');
+  const scene = makeScene(), run = quietRun();
+  const head = guardians.summon(run,'serpent');
+  head.x=run.x+240; head.y=run.y;
+  const beams = [];
+  const ctx = new Proxy({ drawImage(image,x,y,w,h) { beams.push([w,h]); } },
+    { get: (obj,key) => obj[key] ?? (() => {}) });
+  for (const stage of [1,2]) {
+    run.time = head.guardUntil + .1;
+    if (stage === 2) run.hit(head,1e7);
+    head.next = run.time;
+    run.step(dt);
+    const forecast = run.voyage.warnings.find(p => p.owner === head.id);
+    assert.equal(forecast?.kind,'dash');
+    while (run.time < forecast.at) run.step(dt);
+    assert.ok(head.dash > 0 && head.travel < forecast.length);
+    const travel = head.travel;
+    // The core can grow or evaporate after the initial forecast.
+    const stats = run.stats();
+    scene.warning(ctx,head,stats);
+    assert.deepEqual(beams.pop(),[travel,(head.r + stats.core)*2]);
+    run.step(dt);
+    scene.warning(ctx,head,run.stats());
+    assert.ok(beams.pop()[0] < travel);
+  }
+});
+
+test('elite wrecks share paint passes while the core rim stays behind live warnings',()=>{
+  for (const reduced of [false,true]) {
+    const scene=makeScene(),r=quietRun();
+    const hits=new Set(),order=[];
+    let paint=0;
+    for (let i=0;i<90;i++) {
+      const e=r.spawn('swarmer',r.x+45+i,r.y,true);
+      r.fx('burst',e.x,e.y,{victim:e,age:(i+.5)/90,life:1,color:'#ffcc7f'});
+    }
+    r.enemies.length=0;
+    r.volatileFuses.push({x:r.x+190,y:r.y,until:r.time+.6});
+    r.hostileOrb(r.x+76,r.y,0,125,4);
+    scene.setReducedMotion(reduced);
+    const c=new Proxy({
+      stroke(){paint++;},fill(){paint++;},
+      drawImage(img){if (img===scene.hostileBolt) order.push('hostile');},
+      arc(x,y,rad,from,to){
+        if (x===r.x && y===r.y && to-from<Math.PI) order.push('core');
+        if (x>r.x && x<r.x+140 && y===r.y) hits.add(x);
+      }
+    },{get:(target,key)=>target[key] ?? (()=>{})});
+    Object.assign(scene,{c,canvas:{width:800,height:500},width:800,height:500,scale:1,bounds:{},stats:{},
+      background(){},player(){},drawJuice(){},intake(){},hostileBolt:{},volatileField(){order.push('danger');}});
+    scene.draw(r,null,false);
+    assert.equal(hits.size,90);
+    assert.ok(paint<=16,'overlapping explosions should not repaint the same layer per ship');
+    assert.ok(order.includes('core'));
+    assert.deepEqual(order.slice(-2),['danger','hostile']);
+    order.length=0; hits.clear(); r.effects.length=0;
+    scene.draw(r,null,false);
+    assert.equal(hits.size,0);
+    assert.deepEqual(order,['danger','hostile']);
+  }
+});
+
+test('dense fuse fields emphasize reachable rims and keep distant timers through motion and warps', () => {
+  const scene = makeScene(), radius = MAW.VOLATILE.radius;
+  const fuses = Array.from({length: 20}, (_, i) => ({ x: 40 * i, y: 0, until: .21 + i * .01 }));
+  const rims = [], timers = [];
+  let path, dashed = false;
+  const c = {
+    save() {}, restore() {}, moveTo() {}, fill() {},
+    beginPath() { path = []; },
+    setLineDash(dash) { dashed = dash.length > 0; },
+    arc(x, y, r, a) {
+      if (r === radius) path.push(x);
+      if (a === -Math.PI / 2) timers.push(x);
+    },
+    stroke() { if (path.length && (dashed || this.lineWidth < 2)) rims.push({ dashed, xs: path }); }
+  };
+  for (const [x, speed] of [[0, 150], [0, 360], [760, 140]]) {
+    rims.length = timers.length = 0;
+    scene.volatileField(c, fuses, .1, { x, y: 0 }, speed);
+    assert.equal(rims.length, 2);
+    assert.equal(rims[0].dashed, false);
+    assert.equal(rims[1].dashed, true);
+    assert.deepEqual(timers, fuses.map(f => f.x));
+    assert.deepEqual(rims.flatMap(r => r.xs).sort((a,b) => a-b), timers);
+    for (const f of fuses) {
+      if (Math.abs(f.x - x) <= radius + speed * MAW.VOLATILE.fuse) assert.ok(rims[1].xs.includes(f.x));
+      if (Math.abs(f.x - x) > 480) assert.ok(rims[0].xs.includes(f.x));
+    }
+    scene.setReducedMotion(true);
+  }
 });

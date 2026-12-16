@@ -17,9 +17,11 @@ const xpFactors = { survival: 1, rift: 2, endless: 1.35 };
 // Twice the least common multiple of 1–14, for half-mass drops split into up to 14 motes.
 const massUnits = 720720;
 const xpCost = level => 10 + 5 * level + level ** 2;
+const draftTime = level => [0, 3, 4.7, 6.4, 8.1, 9.8][level] ?? 11.5;
 const headings = Array.from({ length: 12 }, (_, i) => [Math.cos(Math.PI * i / 6), Math.sin(Math.PI * i / 6)]);
 const preferences = {
   pulse: 30, arc: 27, nova: 25, shard: 21, lance: 20, spark: 19, comet: 25, tether: 19, mine: 19,
+  sickle: 22, corona: 24, needle: 23, rime: 23, aegis: 24, prism: 22, sentry: 22, seed: 24, wake: 21,
   regen: 29, horizon: 25, horizonEdge: 20, speed: 23, rotation: 23, magnet: 20, grip: 15, efficiency: 19,
   shield: 21, chainKeeper: 14, collapseAmplifier: 17
 };
@@ -56,7 +58,8 @@ function steer(run) {
   }
   for (const p of run.hostile) {
     if (p.life >= .3 && (p.x - x) ** 2 + (p.y - y) ** 2 <= 170 ** 2) {
-      hazards.push([p.x + p.vx * .38, p.y + p.vy * .38, 16, coreRadius + 14]);
+      // A pink hunter bolt can cost almost a fifth of the hull. Prioritize it over a pickup.
+      hazards.push([p.x + p.vx * .38, p.y + p.vy * .38, p.source === 'fan' ? 40 : 16, coreRadius + 14]);
     }
   }
   for (const f of run.volatileFuses) if (f.until - time < .5) hazards.push([f.x, f.y, 40, 87]);
@@ -108,6 +111,11 @@ const cardKey = ({ kind, id }) => kind + '/' + id;
 
 function checkDraft(run) {
   const valid = new Set();
+  if (run.level===5) {
+    const keys=new Set(run.choices.map(cardKey));
+    assert.deepEqual([...keys],Catalog.cores[run.coreId].mods.map(id=>'mod/'+id));
+    return {keys,size:3};
+  }
   if ([7, 14, 24].includes(run.level)) {
     const available = Object.keys(Catalog.mutations).filter(id => !run.mutations.has(id));
     const keys = new Set(run.choices.map(cardKey));
@@ -117,8 +125,13 @@ function checkDraft(run) {
     return { keys, size: available.length };
   }
   const unlocked = run.time >= (run.modeId === 'rift' ? 108 : 360);
+  const blueprint = MAW.voyages.book.recipes[run.voyage.recipe]?.pair ?? [];
   for (const [id, def] of Object.entries(Catalog.weapons)) {
-    if ((!def.outer || unlocked) && !run.weapons.some(w => w.id === id && w.evolved)) valid.add('weapon/' + id);
+    const existing = run.weapons.find(w => w.id === id);
+    const used=run.weapons.filter(w=>!!Catalog.weapons[w.id].outer===!!def.outer).length;
+    if (!existing && used>=(def.outer?3:6)) continue;
+    const earlyOuter={storm:'sentry',tide:'seed',drift:'wake'}[run.attuned];
+    if ((!def.outer || unlocked || existing || blueprint.includes(id) || id===earlyOuter) && !existing?.evolved) valid.add('weapon/' + id);
   }
   for (const id of Object.keys(Catalog.passives)) {
     if ((run.passives[id] ?? 0) < 5) valid.add('passive/' + id);
@@ -154,6 +167,7 @@ function checkedPick(run, index, facts = { autoFeeds: 0 }) {
     assert.deepEqual({ level, evolved }, expected);
   } else if (card.kind === 'passive') assert.equal(run.passives[card.id], expected);
   else if (card.kind === 'mutation') assert.ok(run.mutations.has(card.id));
+  else if (card.kind === 'mod') assert.equal(run.mod,card.id);
   assert.equal(run.mass, mass + 40 * (facts.autoFeeds - feeds + (card.id === 'snack' ? 1 : 0)));
   assert.deepEqual(run.pathPoints, points);
   assert.equal(run.guardPath, guard);
@@ -193,8 +207,21 @@ function observe(run) {
     Run.prototype.kill.call(run, e, swallowed, delay, fullMotes, angle);
   };
   run.hurt = (damage, ...args) => {
-    if (run.hp > 0 && run.invulnerable <= 0 && !run.shielded) facts.damage += Math.min(damage, run.hp);
+    const massBefore = run.mass;
+    let spent = 0;
+    if (damage > 0 && run.hp > 0 && run.invulnerable <= 0 && !run.shielded && !run.voyage.gridWard) {
+      const samples = args[2] && run.voyage.form === 'shell' ? run.voyage.genes.shell : 0;
+      const reduced = samples >= 45 ? .45 : samples >= 15 ? .6 : samples >= 3 ? .75 : 1;
+      let loss = reduced === 1 ? damage : Math.max(1, Math.round(damage * reduced));
+      if (args[2] && run.perks.buffer) loss *= .85;
+      if (run.coreId === 'quasar' && massBefore >= 150 && ['orb', 'fan', 'mirror'].includes(args[3])) {
+        spent = 8;
+        loss /= 2;
+      }
+      facts.damage += Math.min(loss, run.hp);
+    }
     Run.prototype.hurt.call(run, damage, ...args);
+    if (run.coreId === 'quasar') near(run.mass, massBefore - spent, 'projectile guard cost');
   };
   run.beginCollapse = () => {
     assert.ok(run.collapseReady - run.time <= run.collapseReady * Number.EPSILON);
@@ -208,9 +235,9 @@ function observe(run) {
     // Predict automatic upgrades from the remaining pool, independently of the engine's choices.
     const automatic = xp >= xpCost(level) && run.modeId === 'endless' && run.time >= 600 &&
       Math.ceil(run.hp) === run.maxHp && Object.keys(Catalog.passives).every(id => run.passives[id] === 5) &&
-      Object.keys(Catalog.weapons).every(id => run.weapons.some(w => w.id === id && w.evolved));
+      run.weapons.length===9 && run.weapons.every(w=>w.evolved);
     let feeds = 0;
-    if (run.time >= 3) while (xp >= xpCost(level)) {
+    if (run.time >= draftTime(level)) while (xp >= xpCost(level)) {
       facts.xpSpent += xpCost(level);
       xp -= xpCost(level++);
       if (!automatic) break;
@@ -299,7 +326,7 @@ function checkpoint(run, scene, facts) {
   assertFields(run, ['x', 'y', 'facingX', 'facingY', 'angle', 'outerAngle', 'mass', 'hp', 'maxHp', 'xp', 'level', 'time', 'consumed'], 'core');
   assert.ok(run.x >= 0 && run.x <= WIDTH && run.y >= 0 && run.y <= HEIGHT, 'core stays in the arena');
   assert.ok(mass >= .001 && hp >= 0 && hp <= maxHp && maxHp > 0 && xp >= 0);
-  if (time >= 3 && run.phase === 'running') assert.ok(xp < xpCost(level), 'eligible XP must reach a draft');
+  if (time >= draftTime(level) && run.phase === 'running') assert.ok(xp < xpCost(level), 'eligible XP must reach a draft');
   assert.equal(level, 1 + facts.drafts + facts.autoFeeds);
   assert.equal(run.mutations.size, [7, 14, 24].filter(mark => level >= mark).length);
   near(run.consumed, facts.rawUnits / massUnits, 'raw mass collected');
@@ -346,6 +373,7 @@ function checkpoint(run, scene, facts) {
   for (const w of run.weapons) {
     const cap = Catalog.weapons[w.id].damage.length - 1;
     assert.ok(Number.isInteger(w.level) && w.level >= 1 && w.level <= cap && (!w.evolved || w.level === cap));
+    assert.ok(w.slot>=0 && w.slot<(Catalog.weapons[w.id].outer?3:6),w.id);
   }
   for (const [id, rank] of Object.entries(run.passives)) {
     assert.ok(Object.hasOwn(Catalog.passives, id) && Number.isInteger(rank) && rank >= 1 && rank <= 5);
@@ -443,6 +471,7 @@ function snapshot(run, scene) {
     run.weapons, run.passives, [...run.synergies], run.rerolls, run.choices, run.chain, run.collapse, run.breach,
     run.pathPoints, run.guardPath, run.awakened, run.pathDistance, run.stormAt, run.tideAt,
     [...run.mutations], run.trailDistance, run.echoAt, run.polarisAt, run.shellAt, run.relay, run.relays, run.starburst, run.starbursts,
+    run.mod, run.modCharge, run.modReady, run.catchAt, run.invulnerable, run.voyage.pinned,
     run.massRain, run.gravityTideUntil, run.nextEndlessBoss, run.nextEvent(), run.enemies, run.shots,
     run.hostile, run.motes, run.effects, run.zones, run.volatileFuses, run.bossWaves, run.fronts,
     scene.particles.items.slice(0, scene.particles.count)
@@ -493,6 +522,9 @@ function fly({ mode, core, seed, dt = .05, prepared = false, replay = false }) {
     kills = run.kills;
     const mass = run.mass, rain = run.massRain, tide = run.gravityTideActive;
     run.step(dt, ...aim);
+    // These runs audit the original encounter clocks and mass ledger. Take
+    // the safe passage. Sector and contract flights have their own tests.
+    if (run.phase==='course') assert.ok(run.chooseCourse(2));
     assert.equal(run.outerUnlocked, run.time >= unlock);
     facts.volley = Math.max(facts.volley, run.kills - kills);
     if (run.activeReady > activeDeadline) facts.casts++;
@@ -575,9 +607,66 @@ for (const mode of Object.keys(durations)) {
         flight.diagnostic(JSON.stringify(result.summary));
       });
     }
-    if (wide) t.diagnostic('Distinct cards picked in ' + mode + ' = ' + picked.size);
+    if (wide) {
+      t.diagnostic('Distinct cards picked in ' + mode + ' = ' + picked.size);
+      for (const id of Object.keys(Catalog.weapons)) assert.ok(picked.has('weapon/'+id), mode+' did not exercise '+id);
+    }
   });
 }
+
+test('a full Rift flight can take both routes, sign contracts, claim both relics and clear the final surge', () => {
+  const r = new Run('singularity', {}, seeded(42), 'rift');
+  const voyage = r.voyage, pick = seeded(557), chart = voyage.opening.slice();
+  const seen = [], waves = new Set();
+  let aim = [1, 0], killsAt30 = 0, killsAt150 = 0;
+  for (let i = 0; i < 3600 && r.phase === 'running'; i++) {
+    if (i % 4 === 0) aim = steer(r);
+    if (i % 10 === 0) r.triggerActive(...aim);
+    r.step(.05, ...aim);
+    r.impacts.clear();
+    r.sounds.length = 0;
+    if (i === 599) killsAt30 = r.kills;
+    if (i === 2999) killsAt150 = r.kills;
+    for (const e of r.enemies) if (e.guardian) waves.add(e.id);
+    while (r.phase === 'course' || r.phase === 'draft') {
+      if (r.phase === 'draft') {
+        checkDraft(r);
+        checkedPick(r, preferredCard(r, pick));
+        continue;
+      }
+      const { kind, options } = voyage.offer;
+      const time = r.time;
+      seen.push(kind);
+      if (kind === 'route' && voyage.stage === 1) assert.deepEqual(options, chart);
+      const deal = options.findIndex(id => id === 'tithe' || id === 'copies');
+      assert.ok(r.chooseCourse(kind === 'deal' ? (deal < 0 ? 2 : deal) : 0));
+      assert.equal(r.time, time);
+    }
+  }
+  assert.equal(r.phase, 'won');
+  assert.equal(r.time, 180);
+  assert.equal(new Set(voyage.trail).size, 2);
+  for (const kind of ['route', 'deal', 'relic']) assert.equal(seen.filter(x => x === kind).length, 2);
+  assert.equal(waves.size, 2);
+  assert.equal(voyage.slain, 2);
+  assert.equal(voyage.relics.size, 2);
+  assert.ok(voyage.contracts.size > 0);
+  assert.equal(voyage.fusions.length, 2);
+  assert.ok(voyage.unlocks(r).includes('ace'));
+  assert.ok(killsAt30 > 0 && killsAt150 > killsAt30 && r.kills - killsAt150 > killsAt30);
+});
+
+test('the pilot turns away from a hunter bolt even when it crosses the route to food', () => {
+  const run = new Run('whitehole', {}, () => .5, 'rift');
+  run.enemies.length = run.weapons.length = 0;
+  run.spawnCredit = -10000;
+  run.nextFleet = Infinity;
+  run.spawn('asteroid', run.x + 200, run.y);
+  run.hostileOrb(run.x + 140, run.y, Math.PI, 175, Math.round(run.maxHp * MAW.SPITTER.fanDamage), 'fan');
+  const heading = steer(run);
+  for (let i = 0; i < 33; i++) run.step(1/60, ...heading);
+  assert.equal(run.hp, run.maxHp);
+});
 
 test('the pilot can abandon a nearby asteroid to clear both incoming pincer lanes', () => {
   const run = new Run('wormhole', {}, () => .5, 'rift');
@@ -611,7 +700,7 @@ test('every last regular or emergency draft choice can lead to a playable maxed 
     run.level = 102;
     run.hp -= 47;
     for (const [id, def] of Object.entries(Catalog.weapons)) {
-      if (!run.hasOwned(id)) run.addWeapon(id);
+      if (!run.hasOwned(id) && !run.addWeapon(id)) continue;
       Object.assign(run.weapons.find(w => w.id === id), { level: def.damage.length - 1, evolved: true });
     }
     for (const id of Object.keys(Catalog.passives)) run.passives[id] = id === 'regen' ? 4 : 5;

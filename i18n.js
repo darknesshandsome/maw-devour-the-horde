@@ -8,14 +8,15 @@ const I18n = (() => {
     zh: {
       htmlLang: 'zh-CN',
       pageTitle: 'MAW 试玩版 · 引力生存',
-      pageDesc: '选择八种星核之一，在三分钟裂隙、十分钟星潮或无尽深渊中吞噬敌群、引爆引力坍缩、挑战首领。',
+      pageDesc: '从两颗星核出发，逐步解锁八个角色。挑战五个战役关卡，在三种自由航程中搭配专属技能、异变和武器融合。',
       canvasLabel: '黑洞生存游戏战场',
       canvasFallback: '请使用支持 Canvas 的浏览器游玩。',
       noscript: '此游戏需要启用 JavaScript。',
 
       subtitle: '引力生存',
-      motto: '吞噬敌群 · 引爆坍缩',
+      motto: '吞噬变形 · 融合火力',
       btnGuide: '玩法说明',
+      btnLog: '远航图鉴',
       btnArchive: '奇点档案',
       btnSettings: '设置',
       demoMark: '试玩版',
@@ -120,6 +121,8 @@ const I18n = (() => {
       guideRelay: '穿过金色星门 {n}/3 · {s}秒 · 重骰 +1 和超频',
       bannerRelayTitle: '星门接力完成',
       bannerRelaySub: '重骰 +1 · 武器超频 5 秒',
+      bannerRelayBonus: '重骰 +3 · 武器超频 5 秒',
+      rescue: '急救 +25%',
       guideAnomaly: '星域出现引力奇观 · 沿菱形箭头飞入获取强力增益 · {s}s',
       guideCollapse: '引力坍缩',
       guideStartTouch: '拖动屏幕移动 · 靠近金色碎岩卷入引力圈进食',
@@ -181,7 +184,7 @@ const I18n = (() => {
       bannerGravityTideEndTitle: '引力潮汐消退',
       bannerGravityTideEndSub: '引力半径和蒸发速率恢复正常',
 
-      draftTitle: '吸积强化',
+      draftTitle: '升级！',
       mutationTitle: '星核异变',
       mutationRound: '本局异变 {n}/3',
       mutationPath: '同系 5 点触发偏转，8 点觉醒',
@@ -305,13 +308,13 @@ const I18n = (() => {
       archiveNote: '每收集 100 点原始质量获得 1 DM，每生存一分钟获得 2 DM，每击破一名首领获得 5 DM，悬赏另计。',
 
       guideTitle: '玩法说明',
-      guideSub: '你是一颗新生黑洞。保护核心完整度，撑到航程结束，或在无尽深渊尽可能活下去。',
+      guideSub: '吞噬敌群，保护核心。战役中限时击败守卫。自由航行中撑过星潮，或在无尽深渊尽可能久地活下去。',
       btnBackPause: '返回暂停',
       btnBackMenu: '返回主界面',
       guideModes: '航程',
-      guideModeSurvival: '生存 {min} 分钟即可获胜，途中会遇到两名首领。',
-      guideModeRift: '生存 {min} 分钟即可获胜。双倍经验，两名首领会更快到来。',
-      guideModeEndless: '没有时限。首领会反复出现。10 分钟后应急进食增加 8 秒超频，只有这一张卡时自动领取。',
+      guideModeSurvival: '生存 {min} 分钟获胜。第 32 秒首次选路，两名固定首领之外另有星域守卫。',
+      guideModeRift: '生存 {min} 分钟获胜。双倍经验，第 14 秒首次选路。星域守卫和固定首领会更快到来。',
+      guideModeEndless: '没有时限。每五分钟出现新航线。10 分钟后应急进食增加 8 秒超频，只有这一张卡时自动领取。',
       guideControls: '操作',
       guideControlAction: '动作',
       guideControlKeyboard: '键盘 / 鼠标',
@@ -332,11 +335,11 @@ const I18n = (() => {
         {
           id: 'swallow', title: '质量与蒸发', accent: '#e29d48',
           body: '靠近金色碎岩和敌人，将它们卷进引力圈吞噬。吞噬和拾取金色微粒都会增加质量和经验。质量越高，核心越大、引力越强，但移动更慢。质量一直在蒸发，持续进食才能维持体型。',
-          tip: '碎岩可以直接吞。撞上敌舰会掉完整度。开局猎手会预判走位，粉色三线锁定后再变向。每发扇形弹扣约 18% 最大完整度，偏转可减半。'
+          tip: '碎岩可以直接吞。撞上敌舰会掉完整度。开局猎手会预判走位，粉色三线锁定后再变向。粉色星弹每发扣约 18% 最大完整度，偏转可减半。'
         },
         {
           id: 'disk', title: '吸积盘', accent: '#79c9dc',
-          body: '武器自动开火。8 级起，偶数级普通选卡优先给出等级最高的已装武器，直到首次进化。满级再选一次就能进化。首次进化送一发星爆，随下次主动技清场。之后每击破 160 艘敌舰重新蓄满。重骰预告的共鸣装备必出。',
+          body: '武器自动开火。8 级起，偶数级普通选卡优先给出等级最高的已装武器，直到首次进化。满级再选一次就能进化。首次进化送一发星爆，随下次主动技清场。之后每击破 160 艘敌舰重新蓄满，装备耀斑后只需 100 艘。重骰预告的共鸣装备必出。',
           tip: '同系卡攒到 3、5 点会点亮技能。7 级选异变定本局路线，下一手有同系武器。14、24 级仍可转向，首条集齐 8 点和同系异变的路线觉醒。暂停可看技能树。'
         },
         {
@@ -377,11 +380,11 @@ const I18n = (() => {
         collision: '敌舰撞击 · 沿敌群侧面移动，让引力先绞碎它们，别让敌舰贴上核心。',
         wraith: '幽影撞击 · 看到紫圈里的叹号就拉开距离，等幽影现形后再放技能。',
         dash: '冲锋撞击 · 看到冲锋路线锁定后，向侧面移动避开。',
-        meteor: '陨石 · 离开落点预警圈再回头收集微粒。',
+        meteor: '陨石 · 先离开带叹号的红圈，等陨石落地后再回头收集微粒。',
         pincer: '舰队夹击 · 横穿红线离开炮道，留意另一侧的第二道预警。',
         volatile: '爆裂体自爆 · 击破后立刻撤出爆炸圈，等爆炸结束再靠近。',
         orb: '敌弹 · 敌舰前方出现粉红光圈时横移。连吞触发坍缩，或点出潮汐 5 点清弹。',
-        fan: '猎手扇形弹 · 粉色三线锁定后变向，穿过弹道空隙。集齐 5 点和同系异变可让扇形弹伤害减半。',
+        fan: '猎手扇形弹 · 粉色三线锁定后变向，从粉色星弹之间穿过。集齐 5 点和同系异变可让扇形弹伤害减半。',
         nova: '新星冲击 · 提前对准青色缺口，让冲击波从身边掠过。',
         ring: '环形弹幕 · 先拉开距离，再从两列敌弹之间穿过。',
         mirror: '镜面反弹 · 弹体被反射后会飞向你刚才的位置，继续横移。',
@@ -417,75 +420,112 @@ const I18n = (() => {
       aboutVersion: 'MAW · Devour the Horde　v{v}',
       aboutLead: '这是一个还在开发中的试玩版，用来验证「吞噬成长、吸积盘构筑、引力坍缩」这套核心循环。现在的内容量、数值和界面都不是最终样子，后续版本会继续调整。',
       aboutScope: '试玩内容',
-      aboutScopeText: '{cores} 种星核 · {modes} 种航程 · {weapons} 种武器 · {passives} 种被动 · {synergies} 组共鸣 · {mutations} 种异变 · 2 名首领',
+      aboutScopeText: '{cores} 种星核 · 5 个战役关卡 · {modes} 种自由航程 · {mods} 项专属改装 · 24 条技能分支 · {talents} 项天赋 · {weapons} 种武器 · {passives} 种被动 · {synergies} 组共鸣 · {mutations} 种异变 · 5 片星域 · 7 名首领 · 5 种形态 · {fusions} 组融合',
       aboutSave: '存档',
       aboutSaveText: '战绩和永久升级只保存在当前浏览器，换设备或清除浏览器数据后不会保留。',
       aboutDesign: '设计与程序',
       aboutArt: '美术',
-      aboutArtText: '封面、首领、舰队、背景与星核立绘为 ImageGen 生成的图像；轨迹、弹道和粒子为实时绘制。',
+      aboutArtText: '标题画、像素头像和装备图标由程序绘制，字体为缝合像素字体（Fusion Pixel，SIL OFL 1.1）。封面、舰队、部分首领、星域和星核立绘使用 ImageGen 生成。',
       aboutAudio: '音乐与音效',
       aboutAudioText: '全部由 Web Audio 实时合成。',
       aboutFeedback: '去 itch.io 留言反馈',
       aboutSource: 'GitHub 仓库',
 
       modes: {
-        survival: { name: '标准生存', sub: '完整星潮 · 双首领' },
+        survival: { name: '标准生存', sub: '完整星潮 · 两次选路' },
         rift: { name: '裂隙速攻', sub: '双倍经验 · 快节奏' },
         endless: { name: '无尽深渊', sub: '无限增压 · 深渊' }
       },
-      enemies: { anchor: '锚舰', volatile: '爆裂体' },
+      hangarTitle: '舰队图鉴',
+      hangarCount: '{n} 个模型',
+      hangarFleet: '舰队',
+      hangarRotate: '旋转模型',
+      hangarSpin: '自动旋转',
+      hangarReset: '复位',
+      hangarHelp: '拖动模型调整视角，也可以用滑杆旋转。',
+      enemies: {
+        asteroid: '小行星', drifter: '漂流舰', swarmer: '蜂群机', splitter: '分裂舰', spitter: '炮击舰',
+        husk: '重甲舰', charger: '冲锋舰', wraith: '幽影', leech: '寄生舰', volatile: '爆裂体',
+        mirror: '镜面舰', anchor: '锚舰', courier: '运输舰', knight: '脉冲骑士', dwarf: '白矮星'
+      },
+      hangarTactics: {
+        asteroid: '直接吞入核心就能补充质量。沿着小行星串移动，接续连吞。',
+        drifter: '会直奔核心。沿敌群外侧绕行，让引力场先绞碎前排。',
+        swarmer: '成群摆动逼近。留出转弯的空间，别倒退到另一群蜂群机里。',
+        splitter: '被击破或吞下都会分裂出三架蜂群机。先给自己留一条退路。',
+        spitter: '会在远处开火。看到炮口的粉色光圈时，向侧面移动。',
+        husk: '抗牵引，撞到核心也不会被吞掉。沿侧翼绕开，持续用武器削弱它。',
+        charger: '冲锋前会锁定路线。等红色轨迹出现，再向侧面变向。',
+        wraith: '隐身时免疫伤害。看到紫色叹号先拉开距离，等它现形再放技能。',
+        leech: '贴住核心后持续抽取质量。趁它靠近时用脉冲或近身火力清掉。',
+        volatile: '击破后会自爆。红色虚线圈外才安全，同时引爆的区域会合并显示。直接吞下能获得额外质量。',
+        mirror: '有概率把弹体反射到你刚才的位置。沿弧线移动，别原路折返。',
+        anchor: '几乎不受牵引，能挡住去路。提前绕开，别等引力把它拉走。',
+        courier: '悬赏目标。切到它的航线前方，在它跃迁前击破，拿到额外暗物质。',
+        knight: '横移躲开锁定冲锋，趁它停下时输出。环形弹幕展开后，从相邻弹体间穿过。',
+        dwarf: '远离蓄力圆，避免被拉向中心。新星冲击扩散时，沿青色缺口穿过去。'
+      },
       cores: {
         singularity: {
-          name: '奇点', role: '均衡',
+          name: '奇点', role: '均衡', play: '贴近弱敌连吞，留潮汐把逃走的舰群拉回来。',
           detail: '初始质量 100，兼顾移速、引力与续航。',
           activeName: '奇点潮汐', activeDesc: '吸入附近敌人和微粒，绞碎伤害提升至 2.1 倍，持续 1.2 秒。'
         },
         pulsar: {
-          name: '脉冲星', role: '机动',
+          name: '脉冲星', role: '机动', play: '移动至少 70 再接镰，获得 0.18 秒无敌和吸取，拦下附近一发敌弹。每秒至多一次。',
           detail: '移速提高 25%，盘速提高 30%，引力半径缩小 20%。',
           activeName: '极轴双束', activeDesc: '沿虚线向两侧各发射 350 单位穿透光束，拦截沿途敌弹。短暂加速并无敌 0.65 秒。'
         },
         quasar: {
-          name: '类星体', role: '吞噬',
+          name: '类星体', role: '吞噬', play: '攒质量扩大日冕。质量达到 150 时，消耗 8 点自动抵消一半普通弹伤。',
           detail: '带着 150 质量出发，引力半径扩大 40%，移速降低 25%。',
           activeName: '耀变喷发', activeDesc: '消耗最多 14 点质量，引爆大范围震波，重创敌群并清除附近敌弹。'
         },
         wormhole: {
-          name: '虫洞', role: '折跃',
+          name: '虫洞', role: '折跃', play: '碎晶自动瞄准。折跃会立即装填，并吸取附近微粒 1.15 秒。',
           detail: '轻巧灵活，擅长瞬移脱险与穿插收割。',
-          activeName: '空间折跃', activeDesc: '向菱形落点折跃，最远 120 单位，短暂无敌。叉号表示方向受阻。'
+          activeName: '空间折跃', activeDesc: '折跃最远 120，沿途清弹。穿过敌舰造成两枚碎晶的伤害，无敌从 0.18 秒延长至 0.6 秒。叉号表示受阻。'
         },
         magnetar: {
-          name: '磁星', role: '磁吸',
+          name: '磁星', role: '磁吸', play: '绕着敌群外沿走，让闪电跳向后排，远程吸取微粒。',
           detail: '微粒拾取半径扩大 80%，用连锁闪电击破敌群，再从远处收取质量。',
           activeName: '磁暴过载', activeDesc: '雷击最多 8 个目标，打断附近射手蓄力，清除 155 范围内的敌弹，吸引全场微粒 3 秒。'
         },
         binary: {
-          name: '双子星', role: '双持',
+          name: '双子星', role: '双持', play: '月霜减速，日针对减速敌人伤害高 60%。超频打强敌。',
           detail: '两门武器在吸积盘两侧开火。初始质量 70，蒸发速率提高 20%。',
           activeName: '潮汐超频', activeDesc: '增加 2.6 秒超频时间，吸积盘转速和全武器射速达到 2.4 倍。'
         },
         whitehole: {
-          name: '白洞', role: '修复',
+          name: '白洞', role: '修复', play: '用脉冲减速，贴近连吞触发回血。被围时再用排斥。',
           detail: '每次引力坍缩恢复 12 点完整度。连续进食可维持防线。',
           activeName: '逆向排斥', activeDesc: '击退周围非首领敌群、清空范围内敌弹，并恢复 8 点完整度与短暂无敌。'
         },
         neutron: {
-          name: '中子星', role: '反震',
+          name: '中子星', role: '反震', play: '让盾面迎向最接近的舰群，挡下弹幕再近身反震。',
           detail: '额外获得 25 点完整度。受击反震对附近敌人造成 16 伤害，冷却 1.6 秒。',
           activeName: '铁壳星震', activeDesc: '星震重创并减速 210 范围内的敌群，清弹并吸引微粒。伤害随最大完整度提高。一次击毁 4 艘敌舰修复 6 点。'
         }
       },
       weapons: {
-        spark: { name: '火花喷流', evo: '螺旋炮', description: '沿盘面射出高速等离子弹。', evolved: '双股螺旋弹，每枚最多命中三个目标。' },
-        shard: { name: '碎晶风暴', evo: '碎片新星', description: '扇形散射的晶片会微微追踪目标。', evolved: '向整圈发射十二枚制导碎片。' },
-        lance: { name: '光子长矛', evo: '轨道光矛', description: '沿盘面切线释放穿透光束。', evolved: '高能光矛留下三秒灼烧轨迹。' },
+        spark: { name: '火花喷流', evo: '螺旋炮', description: '向外发射高速等离子弹，小幅修正准星。', evolved: '双股螺旋弹，每枚最多命中三个目标。' },
+        shard: { name: '碎晶风暴', evo: '碎片新星', description: '扇形射出追踪碎晶，射程 250。', evolved: '向整圈发射十二枚制导碎片。' },
+        lance: { name: '光子长矛', evo: '轨道光矛', description: '沿吸积盘切线微调瞄准，光束贯穿敌群。', evolved: '灼烧轨迹持续最多 3 秒。战场拥挤时提前结算余下伤害。' },
         arc: { name: '等离子电弧', evo: '风暴之冠', description: '闪电在相邻目标间连续跳跃。', evolved: '一道闪电最多串联十个目标。' },
         pulse: { name: '引力脉冲', evo: '视界震击', description: '释放震波，打击并减速周围敌群。', evolved: '大范围震波将幸存者拖向核心。' },
         nova: { name: '新星耀斑', evo: '超新星', description: '向四周释放一整圈灼热星弹。', evolved: '二十枚星弹命中后再次爆炸。' },
         comet: { name: '彗星轰击', evo: '流星群', description: '锁定目标位置，降下延迟范围轰击。', evolved: '一次召来三颗彗星。' },
-        tether: { name: '虚空系链', evo: '奇点锁链', description: '持续汲取并减速目标，优先锁定首领。', evolved: '同时连接三个目标。' },
-        mine: { name: '暗物质雷', evo: '连锁雷区', description: '在外环轨迹布设感应引爆暗雷。', evolved: '爆炸会引爆附近的暗雷。' }
+        tether: { name: '虚空系链', evo: '奇点锁链', description: '持续汲取并减速。优先锁定精英和首领，对它们造成双倍伤害。', evolved: '同时连接三个目标。' },
+        mine: { name: '暗物质雷', evo: '连锁雷区', description: '在外环轨迹布设感应引爆暗雷。', evolved: '爆炸半径增加 26，连锁引爆附近有敌舰的已就绪暗雷。' },
+        sickle: { name: '回旋光镰', evo: '双月轮', description: '飞向近敌再追随你折返，去回各可命中一次。', evolved: '同时掷出两道光镰，移动可改变回程路径。' },
+        corona: { name: '日冕熔炉', evo: '赤巨星', description: '灼烧近敌，核心质量越高，范围越大。', evolved: '灼烧后原地再爆一次，造成等量伤害。' },
+        aegis: { name: '星垒重盾', evo: '环城铁幕', description: '朝近敌挥盾，扫击前方扇区并拦下一枚普通敌弹。', evolved: '盾击范围扩至半圆，最多拦截三枚普通敌弹。' },
+        needle: { name: '日针', evo: '日贯长虹', description: '优先狙击精英与首领，贯穿目标身后的敌舰。', evolved: '第二道光线瞄准另一个目标，优先打击强敌。' },
+        rime: { name: '月霜', evo: '寒潮', description: '锁定附近敌舰，霜晶命中后减速一片敌人。', evolved: '霜爆扩大，同时发射三颗追踪霜晶。' },
+        prism: { name: '折光棱镜', evo: '三相光网', description: '在两艘敌舰间架起光桥，切过沿途目标。', evolved: '锁定三艘敌舰，闭合为三角光网。' },
+        sentry: { name: '巡星哨塔', evo: '蜂群灯塔', description: '在当前位置留下哨塔，连续点射附近敌舰。', evolved: '哨塔同时点射两个目标，持续六轮。' },
+        seed: { name: '引力星种', evo: '坍星之核', description: '在目标处种下星种，短暂聚拢敌群后引爆。', evolved: '爆裂后原地再生一枚星种，再次聚拢引爆。' },
+        wake: { name: '尾迹裂缝', evo: '折叠航迹', description: '向身后铺出伤害带，边撤退边切开追兵。', evolved: '同时在前后铺开裂缝，延长持续时间。' }
       },
       passives: {
         horizon: { name: '事件视界', description: '每级扩大 12% 引力半径。' },
@@ -505,9 +545,44 @@ const I18n = (() => {
         crystalWell: { name: '晶簇引力井', description: '每次引力脉冲向外迸射 6 枚追踪碎晶。' },
         scorchHorizon: { name: '焦土视界', description: '光子长矛射程延长 40%，并始终留下灼烧轨迹。' },
         superCollapse: { name: '坍缩耀斑', description: '每次引力坍缩额外喷射 12 枚灼热星弹。' },
-        gravityMine: { name: '磁牵雷网', description: '暗物质雷牵引附近敌舰，爆炸半径从 70 增至 95。' },
+        gravityMine: { name: '磁牵雷网', description: '暗雷牵引附近敌舰，爆炸半径增加 25，可与进化叠加。' },
         meteorMatrix: { name: '轨道轰炸矩阵', description: '彗星轰击冷却缩短 22%，每个落点额外掉落总计 10 点质量的微粒。' },
-        eventHorizonHarvest: { name: '视界收割', description: '引力脉冲和绞碎击破敌舰时掉落全额质量微粒。' }
+        eventHorizonHarvest: { name: '视界收割', description: '引力脉冲和绞碎击破敌舰时掉落全额质量微粒。' },
+        fireline: { name: '烈焰回路', description: '日冕在 300 质量时达到最大范围，通常需要 600。' },
+        lunar: { name: '新月轨道', description: '光镰射程从 210 提升至 280，去程和回程提速。' },
+        parapet: { name: '叠盾', description: '每次盾击多拦截两枚普通敌弹。' },
+        equinox: { name: '交食', description: '日针对减速目标额外造成 60% 伤害。' },
+        refraction: { name: '偏光', description: '光网多连接一艘敌舰，进化后构成四边形。' },
+        beacons: { name: '常明灯', description: '每座哨塔额外点射两轮。' },
+        singing: { name: '潮心', description: '星种聚拢范围扩大 50%，非首领敌舰更难逃离。' },
+        slip: { name: '剪影', description: '裂缝宽度翻倍，命中的敌舰减速。' },
+        siphonEdge: { name: '断流', description: '虚空系链对引力圈内的敌舰造成双倍伤害。' }
+      },
+      mods: {
+        cinder: { name: '爆燃', tag: '范围爆破', description: '火花首次命中时引爆小范围，追加 50% 伤害。' },
+        flank: { name: '侧焰', tag: '侧翼齐射', description: '每轮向两侧各射一枚火花，伤害为主弹的 70%。' },
+        feast: { name: '饱食', tag: '吞噬蓄力', description: '每吞噬 4 艘敌舰，下一轮额外放出 8 枚追踪碎片。' },
+        forked: { name: '错月', tag: '扇形追加', description: '每轮多掷一把光镰，扇形散开，单刃伤害降低 20%。' },
+        returning: { name: '回锋', tag: '折返爆发', description: '光镰折返时伤害翻倍，切割范围加宽。' },
+        runner: { name: '流光', tag: '移动蓄力', description: '每移动 120，下一轮向身后再掷一把光镰。' },
+        redshift: { name: '赤化', tag: '质量增幅', description: '每 100 质量提升 12% 日冕伤害，最高 60%。' },
+        eddy: { name: '内卷流', tag: '拉近减速', description: '日冕拉近并减速非首领敌舰。被拉动的敌舰 0.25 秒内无法撞伤你。' },
+        prominence: { name: '日珥', tag: '环形弹幕', description: '每次日冕喷出 6 枚穿透星弹，各造成一半伤害。' },
+        gateway: { name: '门后伏击', tag: '主动联动', description: '折跃后从起点和落点各射出 6 枚追踪碎晶。' },
+        barbs: { name: '穿棱', tag: '纵向贯穿', description: '碎晶风暴每枚碎晶可额外穿透两个目标。' },
+        splinters: { name: '裂变', tag: '命中分裂', description: '碎晶风暴首次命中后分裂出两枚半伤碎晶。' },
+        longjump: { name: '远跳', tag: '远距连锁', description: '电弧首击射程增至 225，多跳两次，跳跃距离增至 165。' },
+        ground: { name: '引雷', tag: '强敌优先', description: '电弧优先锁定 285 内的强敌，首击伤害翻倍。' },
+        battery: { name: '蓄电', tag: '微粒蓄力', description: '拾取 8 颗微粒后，下次电弧首击附带范围放电。' },
+        highnoon: { name: '正午', tag: '多重狙击', description: '日针额外瞄准一艘敌舰。' },
+        winter: { name: '长夜', tag: '范围减速', description: '月霜爆裂半径增加 35，减速额外持续 1 秒。' },
+        umbra: { name: '食相', tag: '减速引爆', description: '日针击中减速目标时追加一次爆裂，每轮最多一次。' },
+        breakwater: { name: '防波堤', tag: '清除敌弹', description: '每次引力脉冲清除圈内最多 3 枚普通敌弹。' },
+        mend: { name: '回春', tag: '群体命中', description: '脉冲同时命中 4 艘敌舰时修复 3 点，冷却 2.5 秒。' },
+        reverb: { name: '复震', tag: '延迟追击', description: '脉冲 0.4 秒后在原地追加 55% 伤害的震波。' },
+        ram: { name: '重甲', tag: '耐久增伤', description: '每次盾击附加最大完整度 12% 的伤害。' },
+        refract: { name: '镜盾', tag: '反射敌弹', description: '盾击每拦下一枚敌弹，就向强敌反射一枚追踪星弹。' },
+        wheel: { name: '周天', tag: '全向防御', description: '盾击覆盖整圈，伤害降低 15%。' }
       },
       mutations: {
         blades: { name: '双星刃', tag: '近身防守', description: '两枚刃星绕核心飞行，切开敌舰并拦截普通敌弹。', stat: '每次命中 30 伤害' },
@@ -532,14 +607,15 @@ const I18n = (() => {
     en: {
       htmlLang: 'en',
       pageTitle: 'MAW Demo — Gravity Survival',
-      pageDesc: 'Pilot one of eight stellar cores. Devour the horde, detonate gravity collapses, and survive Rift Blitz, Survival, or Endless Abyss.',
+      pageDesc: 'Start with two cores and unlock all eight. Take on five campaign stages or three free flights with signature skills, mutations and weapon fusions.',
       canvasLabel: 'Black hole survival battlefield',
       canvasFallback: 'Please use a browser with Canvas support.',
       noscript: 'JavaScript is required to run this game.',
 
-      subtitle: 'GRAVITY SURVIVAL',
-      motto: 'DEVOUR · COLLAPSE',
+      subtitle: 'DEVOUR THE HORDE',
+      motto: 'DEVOUR · EVOLVE',
       btnGuide: 'HOW TO PLAY',
+      btnLog: 'LOGBOOK',
       btnArchive: 'ARCHIVE',
       btnSettings: 'Settings',
       demoMark: 'DEMO',
@@ -590,7 +666,7 @@ const I18n = (() => {
       hintPause: 'PAUSE',
       hintMuteKey: 'M',
       hintMute: 'MUTE',
-      hintTouch: 'Drag to move · Tap a card to upgrade',
+      hintTouch: 'Drag to move · Tap to upgrade',
 
       hudHull: 'HULL',
       hudCritical: 'LOW INTEGRITY',
@@ -644,6 +720,8 @@ const I18n = (() => {
       guideRelay: 'Gold gate {n}/3 · {s}s · +1 reroll & Overdrive',
       bannerRelayTitle: 'GATE RELAY COMPLETE',
       bannerRelaySub: '+1 reroll · 5s of Overdrive',
+      bannerRelayBonus: '+3 rerolls · 5s of Overdrive',
+      rescue: 'Rescue +25%',
       guideAnomaly: 'Anomaly nearby · follow the diamond marker · {s}s',
       guideCollapse: 'COLLAPSE',
       guideStartTouch: 'Drag to steer. Pull golden rocks into your well to feed.',
@@ -705,7 +783,7 @@ const I18n = (() => {
       bannerGravityTideEndTitle: 'GRAVITY TIDE ENDED',
       bannerGravityTideEndSub: 'Pull radius and evaporation return to normal',
 
-      draftTitle: 'ACCRETION DRAFT',
+      draftTitle: 'LEVEL UP!',
       mutationTitle: 'CORE MUTATION',
       mutationRound: 'Run mutation {n}/3',
       mutationPath: 'Deflection at 5 matching points · Awaken at 8',
@@ -829,13 +907,13 @@ const I18n = (() => {
       archiveNote: 'Earn 1 DM per 100 base mass collected, 2 DM per minute survived, and 5 DM per boss killed, plus bounties.',
 
       guideTitle: 'HOW TO PLAY',
-      guideSub: 'You are a newborn black hole. Keep your core intact until the flight ends, or survive as long as you can in Endless.',
+      guideSub: 'Devour enemies and protect your core. Beat the guardian before time runs out in the campaign, or outlast the waves in free flight.',
       btnBackPause: 'BACK TO PAUSE',
       btnBackMenu: 'MAIN MENU',
       guideModes: 'Flight modes',
-      guideModeSurvival: 'Survive {min} minutes to win. Two bosses arrive along the way.',
-      guideModeRift: 'Survive {min} minutes to win. Earn double XP and face two bosses sooner.',
-      guideModeEndless: 'No time limit. Bosses return. After 10 minutes, Emergency Feed adds 8s of Overdrive and is taken automatically when it is the only card.',
+      guideModeSurvival: 'Survive {min} minutes to win. Choose a course at 32s. Sector guardians join the two regular bosses.',
+      guideModeRift: 'Survive {min} minutes to win. Get double XP and a first fork at 14s. All bosses arrive sooner.',
+      guideModeEndless: 'A new fork every five minutes, with no time limit. After 10 minutes, Emergency Feed adds 8s of Overdrive and is taken automatically when it is the only card.',
       guideControls: 'Controls',
       guideControlAction: 'Action',
       guideControlKeyboard: 'Keyboard / mouse',
@@ -856,11 +934,11 @@ const I18n = (() => {
         {
           id: 'swallow', title: 'Mass and evaporation', accent: '#e29d48',
           body: 'Steer near golden rocks and enemies to pull them in. Swallowing targets and picking up gold motes both earn mass and XP. More mass gives you a bigger core and a wider pull, at the cost of speed. Keep feeding to offset constant evaporation.',
-          tip: 'Rocks are safe. Enemy contact damages hull. Early hunters lead your movement. Turn once the three pink lines lock. A fan shot costs about 18% of max hull, halved by Deflection.'
+          tip: 'Rocks are safe. Enemy contact damages hull. Early hunters lead your movement. Turn once the three pink lines lock. Each pink star costs about 18% of max hull, halved by Deflection.'
         },
         {
           id: 'disk', title: 'The accretion disk', accent: '#79c9dc',
-          body: 'Weapons fire automatically. From level 8, regular even-level drafts favor your highest-level weapon until one evolves. Pick a maxed weapon again to evolve it. Your first evolution adds Starburst to your next skill. Recharge it with 160 ship kills. Rerolls include the previewed resonance item.',
+          body: 'Weapons fire automatically. From level 8, regular even-level drafts favor your highest-level weapon until one evolves. Pick a maxed weapon again to evolve it. Your first evolution adds Starburst to your next skill. Recharge it with 160 ship kills, or 100 with Flare. Rerolls include the previewed resonance item.',
           tip: 'Unlock skills at 3 and 5 points. Your level 7 mutation sets your path and guarantees a matching weapon offer. You can pivot at 14 and 24. The first path with 8 points and a matching mutation awakens. Pause to see the tree.'
         },
         {
@@ -901,11 +979,11 @@ const I18n = (() => {
         collision: 'Ship collision · Skirt the pack and let gravity shred ships before they touch your core.',
         wraith: 'Wraith · Back away from the purple circle with an exclamation mark. Cast your skill once the ship reappears.',
         dash: 'Charge · Sidestep once the charge path locks in.',
-        meteor: 'Meteor · Leave the marked impact zone before circling back for motes.',
+        meteor: 'Meteor · Leave the red circle marked with an exclamation point. Circle back for motes after impact.',
         pincer: 'Fleet pincer · Cross out of the red lane and watch for the second lane on the opposite flank.',
         volatile: 'Volatile blast · Leave the blast circle after the kill. Move back in once it detonates.',
         orb: 'Enemy shot · Strafe when a pink ring appears in front of a ship. Chain devours or invest 5 points in Tide to clear shots.',
-        fan: 'Hunter fan · Turn once the three pink lines lock and thread the gaps. Pair 5 points with a matching mutation to halve fan damage.',
+        fan: 'Hunter fan · Turn once the three pink lines lock and weave between the pink stars. Pair 5 points with a matching mutation to halve fan damage.',
         nova: 'Nova wave · Line up with a cyan gap before the wave reaches you.',
         ring: 'Ring barrage · Back away to widen the gaps, then slip between two rows of bullets.',
         mirror: 'Reflected shot · Keep strafing. Reflected shots aim at the spot you just left.',
@@ -941,75 +1019,112 @@ const I18n = (() => {
       aboutVersion: 'MAW · Devour the Horde, v{v}',
       aboutLead: 'This is a work-in-progress demo. It exists to test the core loop: feed to grow, build the disk, chain swallows into a collapse. The amount of content, the balance and the interface are not final and will keep changing.',
       aboutScope: 'IN THE DEMO',
-      aboutScopeText: '{cores} cores · {modes} modes · {weapons} weapons · {passives} passives · {synergies} resonances · {mutations} mutations · 2 bosses',
+      aboutScopeText: '{cores} cores · 5 campaign stages · {modes} free flight modes · {mods} retrofits · 24 skill branches · {talents} talents · {weapons} weapons · {passives} passives · {synergies} resonances · {mutations} mutations · 5 sectors · 7 bosses · 5 forms · {fusions} fusions',
       aboutSave: 'SAVES',
       aboutSaveText: 'Records and permanent upgrades are stored in this browser only. They do not follow you to another device and are lost if you clear browser data.',
       aboutDesign: 'DESIGN & CODE',
       aboutArt: 'ART',
-      aboutArtText: 'Key art, bosses, fleet, backdrop and core portraits are images generated with ImageGen. Trails, shots and particles are drawn live.',
+      aboutArtText: 'Original pixel title art, portraits and equipment icons are drawn in code. The typeface is Fusion Pixel (SIL OFL 1.1). Key art, fleet art, some bosses, sectors and core illustrations use ImageGen.',
       aboutAudio: 'MUSIC & SOUND',
       aboutAudioText: 'All synthesized live with Web Audio.',
       aboutFeedback: 'Leave feedback on itch.io',
       aboutSource: 'GitHub repository',
 
       modes: {
-        survival: { name: 'SURVIVAL', sub: '10m · 2 Bosses' },
+        survival: { name: 'SURVIVAL', sub: '10m · 2 Forks' },
         rift: { name: 'RIFT BLITZ', sub: '2× XP · Fast' },
         endless: { name: 'ENDLESS', sub: 'No Limit' }
       },
-      enemies: { anchor: 'Anchor', volatile: 'Volatile' },
+      hangarTitle: 'Fleet guide',
+      hangarCount: '{n} models',
+      hangarFleet: 'Fleet',
+      hangarRotate: 'Rotate model',
+      hangarSpin: 'Auto-rotate',
+      hangarReset: 'Reset',
+      hangarHelp: 'Drag the model to change the view or turn it with the slider.',
+      enemies: {
+        asteroid: 'Asteroid', drifter: 'Drifter', swarmer: 'Swarmer', splitter: 'Splitter', spitter: 'Spitter',
+        husk: 'Husk', charger: 'Charger', wraith: 'Wraith', leech: 'Leech', volatile: 'Volatile',
+        mirror: 'Mirror', anchor: 'Anchor', courier: 'Courier', knight: 'Pulse Knight', dwarf: 'White Dwarf'
+      },
+      hangarTactics: {
+        asteroid: 'Swallow these rocks for mass. Follow a line of asteroids to keep a chain alive.',
+        drifter: 'Heads straight for your core. Skirt the pack and let gravity shred the front rank.',
+        swarmer: 'Weaves in with the pack. Leave room to turn before another swarm cuts you off.',
+        splitter: 'Releases three Swarmers when destroyed or swallowed. Leave yourself an exit.',
+        spitter: 'Fires from a distance. Strafe when you see the pink ring around its muzzle.',
+        husk: 'Resists gravity and survives contact with your core. Circle around it and let your weapons wear it down.',
+        charger: 'Locks in its path before it dashes. Wait for the red lane, then sidestep.',
+        wraith: 'Immune while phased. Back away from the purple exclamation mark and cast when the ship reappears.',
+        leech: 'Latches onto your core and drains mass. Clear it with a pulse or close-range fire as it approaches.',
+        volatile: 'Explodes when destroyed. Stay outside the dashed red boundary. Simultaneous blasts share an outline. Swallow it directly for extra mass.',
+        mirror: 'Can reflect a shot toward your last position. Keep moving in an arc instead of doubling back.',
+        anchor: 'Barely moves under gravity. Plan a route around it before it blocks your escape.',
+        courier: 'A bounty target. Cut across its route and destroy it before it jumps away for bonus dark matter.',
+        knight: 'Sidestep its charge and strike as it stops. Slip between adjacent shots when its ring spreads out.',
+        dwarf: 'Leave the charging circle before you get pulled in. Cross the expanding nova through a cyan gap.'
+      },
       cores: {
         singularity: {
-          name: 'Singularity', role: 'BALANCED',
+          name: 'Singularity', role: 'BALANCED', play: 'Feed on weak ships. Save Tidal Surge to pull a scattered wave back in.',
           detail: 'Starts with 100 mass. Balanced thrust, gravity well, and sustain.',
           activeName: 'Tidal Surge', activeDesc: 'Pulls in nearby foes and motes. Shred deals 2.1× damage for 1.2s.'
         },
         pulsar: {
-          name: 'Pulsar', role: 'AGILE',
+          name: 'Pulsar', role: 'AGILE', play: 'Catch a blade 70+ units from launch to block one shot and gain 0.18s of immunity and mote pull. Once per second.',
           detail: '+25% thrust, +30% disk RPM, and -20% gravity pull radius.',
           activeName: 'Polar Jets', activeDesc: 'Pierce and intercept shots for 350 units along both guides. Gain a speed burst and 0.65s of immunity.'
         },
         quasar: {
-          name: 'Quasar', role: 'DEVOURER',
+          name: 'Quasar', role: 'DEVOURER', play: 'Bank mass to widen the corona. At 150+ mass, spend 8 to halve each regular bullet hit.',
           detail: 'Starts at 150 mass with +40% pull radius, -25% thrust, +10% evaporation.',
           activeName: 'Blazar Nova', activeDesc: 'Spends up to 14 mass to blast nearby foes and clear enemy orbs.'
         },
         wormhole: {
-          name: 'Wormhole', role: 'BLINK',
+          name: 'Wormhole', role: 'BLINK', play: 'Shards aim at nearby foes. Blink to reload and draw in nearby motes for 1.15s.',
           detail: 'Nimble chassis built for instant phase-blinks and flanking runs.',
-          activeName: 'Phase Blink', activeDesc: 'Blink to the diamond up to 120 units away with brief invulnerability. X means blocked.'
+          activeName: 'Phase Blink', activeDesc: 'Blink up to 120 units and clear shots in your path. Crossing ships deals two shards’ damage and extends immunity from 0.18s to 0.6s. X means blocked.'
         },
         magnetar: {
-          name: 'Magnetar', role: 'MAGNET',
+          name: 'Magnetar', role: 'MAGNET', play: 'Skirt the swarm so arcs jump into its back line. Collect drops from afar.',
           detail: '+80% mote pickup range. Shred packs with chain lightning, then vacuum drops.',
           activeName: 'Flux Overload', activeDesc: 'Zap up to 8 targets, interrupt nearby gunners and clear shots within 155 units. Attract all motes for 3s.'
         },
         binary: {
-          name: 'Binary', role: 'TWIN-DISK',
+          name: 'Binary', role: 'TWIN-DISK', play: 'Moonfrost slows. Sun Needle hits slowed foes 60% harder. Overclock on elites.',
           detail: 'Dual starter weapons on opposing mounts. Starts at 70 mass, +20% evaporation.',
           activeName: 'Tidal Overdrive', activeDesc: 'Adds 2.6s of Overdrive at 2.4× orbit and fire speed.'
         },
         whitehole: {
-          name: 'White Hole', role: 'REPAIR',
+          name: 'White Hole', role: 'REPAIR', play: 'Slow a wave and feed to heal on collapse. Repel only when cornered.',
           detail: 'Restores 12 hull integrity on every Gravity Collapse. Feed to endure.',
           activeName: 'Repulsion Wave', activeDesc: 'Knocks back foes, clears enemy orbs, repairs 8 hull, and grants brief immunity.'
         },
         neutron: {
-          name: 'Neutron Star', role: 'BULWARK',
+          name: 'Neutron Star', role: 'BULWARK', play: 'Keep the nearest wave in front of the shield. Block shots and brawl.',
           detail: '+25 max hull. Retaliates with a 16-damage shockwave when hit (1.6s CD).',
           activeName: 'Crust Quake', activeDesc: 'Crush, slow and clear shots within 210 units. Pull in motes. Damage scales with max hull. Destroy 4 or more ships with the quake to repair 6 hull.'
         }
       },
       weapons: {
-        spark: { name: 'Spark Jet', evo: 'Helix Cannon', description: 'Fires rapid plasma bolts along the disk.', evolved: 'Twin helix bolts hit up to three targets each.' },
-        shard: { name: 'Shard Storm', evo: 'Shrapnel Nova', description: 'Fanned crystalline shards that gently home.', evolved: 'Fires 12 homing shards in a full ring.' },
-        lance: { name: 'Photon Lance', evo: 'Orbital Lance', description: 'Piercing tangential beam along the disk.', evolved: 'Leaves a 3s searing burn line.' },
+        spark: { name: 'Spark Jet', evo: 'Helix Cannon', description: 'Fires outward with slight aim correction.', evolved: 'Twin helix bolts hit up to three targets each.' },
+        shard: { name: 'Shard Storm', evo: 'Shrapnel Nova', description: 'Fan out seeking shards with 250 range.', evolved: 'Fires 12 homing shards in a full ring.' },
+        lance: { name: 'Photon Lance', evo: 'Orbital Lance', description: 'A piercing beam adjusts its aim near the disk tangent.', evolved: 'Burns for up to 3s. On a crowded field, trails deal remaining damage early.' },
         arc: { name: 'Plasma Arc', evo: 'Storm Crown', description: 'Chain lightning leaping between foes.', evolved: 'Arcs across up to 10 targets.' },
         pulse: { name: 'Graviton Pulse', evo: 'Horizon Quake', description: 'Shockwave damaging and slowing foes.', evolved: 'Huge pulse drags survivors inward.' },
         nova: { name: 'Nova Flare', evo: 'Supernova', description: 'Radiates a ring of searing star bolts.', evolved: '20 bolts that detonate on impact.' },
         comet: { name: 'Comet', evo: 'Meteor Shower', description: 'Locks a hostile for delayed AoE impact.', evolved: 'Calls down 3 comets per volley.' },
-        tether: { name: 'Void Tether', evo: 'Singularity Chains', description: 'Drains and slows targets, prioritizing bosses.', evolved: 'Links up to 3 targets simultaneously.' },
-        mine: { name: 'Dark Mines', evo: 'Chain Minefield', description: 'Deploys proximity mines along the outer ring.', evolved: 'Detonations trigger nearby mines.' }
+        tether: { name: 'Void Tether', evo: 'Singularity Chains', description: 'Drains and slows. Prioritizes elites and bosses and deals double damage to them.', evolved: 'Links up to 3 targets simultaneously.' },
+        mine: { name: 'Dark Mines', evo: 'Chain Minefield', description: 'Deploys proximity mines along the outer ring.', evolved: 'Gain 26 blast radius. Chain to nearby armed mines with ships in range.' },
+        sickle: { name: 'Sun Sickle', evo: 'Twin Crescents', description: 'Cuts toward a nearby foe and returns to you. Hits once each way.', evolved: 'Throw two crescents. Move to sweep a new line on their return.' },
+        corona: { name: 'Corona', evo: 'Red Giant', description: 'Scorch nearby enemies. More mass expands the flame.', evolved: 'The corona erupts again at its origin for full damage.' },
+        aegis: { name: 'Bastion', evo: 'Citadel', description: 'Sweep a cone toward the nearest foe and block one common shot.', evolved: 'Sweep a half circle and block up to three common shots.' },
+        needle: { name: 'Sun Needle', evo: 'Dawnline', description: 'Pierce a line through a priority target. Favors elites and bosses.', evolved: 'A second ray targets another enemy, favoring elites and bosses.' },
+        rime: { name: 'Moonfrost', evo: 'Cold Front', description: 'Seek a nearby enemy and chill a cluster on impact.', evolved: 'Launch three seeking crystals with wider frost bursts.' },
+        prism: { name: 'Prism', evo: 'Triad', description: 'Link two enemies with a beam that cuts through ships between them.', evolved: 'Close a triangle of light between up to three targets.' },
+        sentry: { name: 'Starpost', evo: 'Swarm Beacon', description: 'Leave a sentry that fires several times at passing enemies.', evolved: 'Each sentry strikes two ships at a time for six volleys.' },
+        seed: { name: 'Gravity Seed', evo: 'Implosion', description: 'Plant a seed on a target. It pulls nearby ships in, then bursts.', evolved: 'A second seed grows in the same spot, pulls again and bursts.' },
+        wake: { name: 'Slipstream', evo: 'Folded Wake', description: 'Lay a damaging trail behind you to cut through pursuers.', evolved: 'Leave longer-lasting rifts ahead of you and behind.' }
       },
       passives: {
         horizon: { name: 'Event Horizon', description: '+12% gravity pull radius per rank.' },
@@ -1029,9 +1144,44 @@ const I18n = (() => {
         crystalWell: { name: 'Crystal Well', description: 'Every Graviton Pulse unleashes 6 homing crystal shards.' },
         scorchHorizon: { name: 'Scorch Horizon', description: 'Photon Lance gains +40% range and always leaves burn trails.' },
         superCollapse: { name: 'Super Collapse', description: 'Gravity Collapse fires 12 scorching Nova bolts outward.' },
-        gravityMine: { name: 'Gravity Minefield', description: 'Dark Mines pull nearby foes inward. Blast radius grows from 70 to 95.' },
+        gravityMine: { name: 'Gravity Minefield', description: 'Mines pull ships inward. Gain 25 blast radius, stacking with evolution.' },
         meteorMatrix: { name: 'Orbital Matrix', description: 'Comet cooldown falls by 22%. Each impact drops 10 mass in motes.' },
-        eventHorizonHarvest: { name: 'Event Horizon Harvest', description: 'Graviton Pulse and shred kills leave full-value mass motes.' }
+        eventHorizonHarvest: { name: 'Event Horizon Harvest', description: 'Graviton Pulse and shred kills leave full-value mass motes.' },
+        fireline: { name: 'Heat Loop', description: 'Corona reaches its widest radius at 300 mass instead of 600.' },
+        lunar: { name: 'Moonrise', description: 'Sickles reach 280 instead of 210 and travel faster both ways.' },
+        parapet: { name: 'Shield Wall', description: 'Block up to two extra shots with every sweep.' },
+        equinox: { name: 'Equinox', description: 'Sun Needle deals 60% more damage to slowed enemies.' },
+        refraction: { name: 'Refraction', description: 'Link one additional target. The evolved prism forms a quadrilateral.' },
+        beacons: { name: 'Everlight', description: 'Sentries fire two extra volleys.' },
+        singing: { name: 'Riptide', description: 'Widen the pull of each seed by 50% and drag ships in faster.' },
+        slip: { name: 'Silhouette', description: 'Double the width of each wake and slow enemies caught inside.' },
+        siphonEdge: { name: 'Severance', description: 'Void Tether deals double damage inside your gravity field.' }
+      },
+      mods: {
+        cinder: { name: 'Afterfire', tag: 'Splash', description: 'The first hit of each spark bursts for 50% damage in a small area.' },
+        flank: { name: 'Side Jets', tag: 'Flanks', description: 'Add a spark on each flank for 70% of the main shot.' },
+        feast: { name: 'Full Belly', tag: 'Devour', description: 'Devour four ships to add eight seeking shards to your next volley.' },
+        forked: { name: 'Split Moon', tag: 'Spread', description: 'Add one crescent to each fan. Each blade deals 20% less damage.' },
+        returning: { name: 'Backcut', tag: 'Return hit', description: 'Returning crescents cut a wider path and deal double damage.' },
+        runner: { name: 'Light Run', tag: 'Travel', description: 'Travel 120 to add a backward crescent to your next volley.' },
+        redshift: { name: 'Redshift', tag: 'Mass scaling', description: 'Gain 12% corona damage per 100 mass, up to 60%.' },
+        eddy: { name: 'Inward Tide', tag: 'Pull & slow', description: 'Pull and slow ordinary ships. Pulled ships cannot deal contact damage for 0.25s.' },
+        prominence: { name: 'Prominence', tag: 'Ring volley', description: 'Every corona releases six piercing bolts for half damage.' },
+        gateway: { name: 'Exit Ambush', tag: 'Blink volley', description: 'A blink launches six seeking shards at each end.' },
+        barbs: { name: 'Throughline', tag: 'Pierce', description: 'Shard Storm pierces two additional targets per shard.' },
+        splinters: { name: 'Splinter', tag: 'Split on hit', description: 'Each Shard Storm projectile splits into two half-damage shards on its first hit.' },
+        longjump: { name: 'Long Jump', tag: 'Chain', description: 'The first arc reaches 225 units. Add two jumps and extend each jump to 165 units.' },
+        ground: { name: 'Lightning Rod', tag: 'Priority', description: 'Start arcs on tough targets within 285. Double first-hit damage.' },
+        battery: { name: 'Capacitor', tag: 'Collect', description: 'Collect eight motes to add a shockwave to the first hit of your next arc.' },
+        highnoon: { name: 'High Noon', tag: 'Multi-hit', description: 'Sun Needle targets one additional enemy.' },
+        winter: { name: 'Long Night', tag: 'Chill', description: 'Add 35 to frost burst radius. Chill lasts one second longer.' },
+        umbra: { name: 'Eclipse', tag: 'Shatter', description: 'A ray hitting a slowed enemy bursts once per volley.' },
+        breakwater: { name: 'Breakwater', tag: 'Clear shots', description: 'Each Graviton Pulse clears up to three common shots in range.' },
+        mend: { name: 'Bloom', tag: 'Sustain', description: 'Hit four ships in a pulse to heal 3 hull. Cooldown 2.5s.' },
+        reverb: { name: 'Reverb', tag: 'Aftershock', description: 'A second wave hits the original area after 0.4s for 55% damage.' },
+        ram: { name: 'Heavy Plate', tag: 'Hull scaling', description: 'Shield sweeps add damage equal to 12% of maximum hull.' },
+        refract: { name: 'Mirror Guard', tag: 'Reflect', description: 'Each blocked shot fires a seeker at a priority enemy.' },
+        wheel: { name: 'Full Orbit', tag: 'Full circle', description: 'Sweep a full circle for 15% less damage.' }
       },
       mutations: {
         blades: { name: 'Twin Blades', tag: 'Close defense', description: 'Two blades orbit the core, slicing through enemies and intercepting ordinary bullets.', stat: '30 damage per hit' },
@@ -1078,6 +1228,7 @@ const I18n = (() => {
     weapon: id => pack().weapons[id] || DICT.zh.weapons[id],
     passive: id => pack().passives[id] || DICT.zh.passives[id],
     synergy: id => pack().synergies[id] || DICT.zh.synergies[id],
+    mod: id => pack().mods[id],
     mutation: id => pack().mutations[id] || DICT.zh.mutations[id],
     emergency: id => pack().emergency[id] || DICT.zh.emergency[id],
     archive: id => pack().archive[id] || DICT.zh.archive[id]

@@ -4,74 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070809">
-  <meta name="description" content="选择八种星核之一，在三分钟裂隙、十分钟星潮或无尽深渊中吞噬敌群、引爆引力坍缩、挑战首领。">
+  <meta name="description" content="从两颗星核出发，逐步解锁八个角色。挑战五个战役关卡，在三种自由航程中搭配专属技能、异变和武器融合。">
   <title>MAW 试玩版 · 引力生存</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23070809'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e29d48' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23ece6da'/%3E%3C/svg%3E">
-  <link rel="preload" as="image" href="./assets/event-horizon.webp">
-  <link rel="preload" as="image" href="./assets/stellar-cores.webp">
-  <link rel="stylesheet" href="./style.css?v=0.9.0">
-  <script defer src="./catalog.js?v=0.9.0"></script>
-  <script defer src="./i18n.js?v=0.9.0"></script>
-  <script defer src="./disk.js?v=0.9.0"></script>
-  <script defer src="./engine.js?v=0.9.0"></script>
-  <script defer src="./music.js?v=0.9.0"></script>
-  <script defer src="./gravity-gl.js?v=0.9.0"></script>
-  <script defer src="./scene.js?v=0.9.0"></script>
-  <script defer src="./ui.js?v=0.9.0"></script>
-  <script defer src="./progress.js?v=0.9.0"></script>
-  <script defer src="./app.js?v=0.9.0"></script>
+  <link rel="preload" as="image" href="./assets/observatory.png">
+  <link rel="preload" as="image" href="./assets/maw-crest.png">
+  <link rel="preload" as="font" href="./assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="./assets/shipyard.png" fetchpriority="low">
+  <link rel="stylesheet" href="./style.css?v=1.0.0">
+  <script defer src="./catalog.js?v=1.0.0"></script>
+  <script defer src="./i18n.js?v=1.0.0"></script>
+  <script defer src="./disk.js?v=1.0.0"></script>
+  <script defer src="./frontier.js?v=1.0.0"></script>
+  <script defer src="./orbit.js?v=1.0.0"></script>
+  <script defer src="./guardians.js?v=1.0.0"></script>
+  <script defer src="./voyage.js?v=1.0.0"></script>
+  <script defer src="./career.js?v=1.0.0"></script>
+  <script defer src="./signatures.js?v=1.0.0"></script>
+  <script defer src="./engine.js?v=1.0.0"></script>
+  <script defer src="./music.js?v=1.0.0"></script>
+  <script defer src="./models.js?v=1.0.0"></script>
+  <script defer src="./stellar.js?v=1.0.0"></script>
+  <script defer src="./gravity-gl.js?v=1.0.0"></script>
+  <script defer src="./frontier-scene.js?v=1.0.0"></script>
+  <script defer src="./scene.js?v=1.0.0"></script>
+  <script defer src="./ui.js?v=1.0.0"></script>
+  <script defer src="./hulls.js?v=1.0.0"></script>
+  <script defer src="./hangar.js?v=1.0.0"></script>
+  <script defer src="./progress.js?v=1.0.0"></script>
+  <script defer src="./nav.js?v=1.0.0"></script>
+  <script defer src="./port.js?v=1.0.0"></script>
+  <script defer src="./app.js?v=1.0.0"></script>
 </head>
 <body data-view="menu">
   <canvas id="cosmos" aria-hidden="true" hidden></canvas>
   <canvas id="field" aria-label="黑洞生存游戏战场">请使用支持 Canvas 的浏览器游玩。</canvas>
 
-  <div id="menu-shell" data-core="singularity">
+  <div id="menu-shell" data-page="home" data-core="singularity">
     <div class="menu-backdrop" aria-hidden="true">
-      <div class="bg-layer bg-horizon"></div>
-      <div class="bg-layer bg-space"></div>
       <canvas id="menu-canvas"></canvas>
       <div class="bg-scrim"></div>
     </div>
 
-    <div id="core-stage" aria-hidden="true">
-      <div id="stage-star"></div>
-      <svg class="orbit-dial" viewBox="-300 -300 600 600" fill="none" stroke="currentColor">
-        <circle r="253" opacity=".34" stroke-dasharray="149 9 68 171.4" transform="rotate(-86)"/>
-        <circle r="265" opacity=".52" stroke-width="6" stroke-dasharray="1 7.672"/>
-        <circle r="265" opacity=".85" stroke-width="14" stroke-dasharray="1.8 102.27"/>
-        <circle r="278" opacity=".4" stroke-dasharray="122 314.68" transform="rotate(32)"/>
-        <g fill="currentColor" stroke="none">
-          <path d="M0-287l5 7-5 7-5-7zM0 287l5-7-5-7-5 7zM-287 0l7-5 7 5-7 5zM287 0l-7-5-7 5 7 5z"/>
-          <path d="M-207-207l2 7 7 2-7 2-2 7-2-7-7-2 7-2zm414 396 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
-        </g>
-        <g class="orbit-index">
-          <path d="M-83-265a278 278 0 0 1 166 0" stroke-width="3"/>
-          <path d="M0-265l7 12-7 12-7-12z" fill="currentColor" stroke="none"/>
-        </g>
-      </svg>
-    </div>
-
     <nav class="menu-corner-tools" id="menu-tools">
       <button type="button" class="tool-btn" id="guide-open">
-        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M6 9h2m-2 4h2m8-4h2m-2 4h2"/></svg>
+        <i data-icon="guide" aria-hidden="true"></i>
         <span data-i18n="btnGuide">玩法说明</span>
         <i class="guide-dot" id="guide-dot" hidden aria-hidden="true"></i>
       </button>
+      <button type="button" class="tool-btn" id="logbook-open">
+        <i data-icon="logbook" aria-hidden="true"></i>
+        <span data-i18n="btnLog">远航图鉴</span>
+      </button>
       <button type="button" class="tool-btn" id="archive-open">
-        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+        <i data-icon="archive" aria-hidden="true"></i>
         <span data-i18n="btnArchive">奇点档案</span>
         <b class="tool-badge" id="archive-badge" hidden></b>
       </button>
       <button type="button" class="tool-btn" id="settings-open">
-        <svg class="tool-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+        <i data-icon="settings" aria-hidden="true"></i>
         <span data-i18n="btnSettings">设置</span>
       </button>
       <button type="button" class="tool-btn icon-only-sm music-toggle" aria-pressed="true" aria-label="切换背景音乐">
-        <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+        <i data-icon="music" aria-hidden="true"></i>
         <span data-i18n="btnMusic">音乐</span>
       </button>
       <button type="button" class="tool-btn icon-only-sm sound-toggle" aria-pressed="true" aria-label="切换战斗音效">
-        <i class="audio-icon" aria-hidden="true"></i>
+        <i data-icon="sound" aria-hidden="true"></i>
         <span data-i18n="btnSfx">音效</span>
       </button>
       <div class="lang-switch" id="lang-switch" role="group" aria-label="切换语言">
@@ -82,35 +81,12 @@
 
     <main id="menu">
       <header class="title-block">
-        <div class="title-row">
-          <h1 class="wordmark" aria-label="MAW">
-            <svg viewBox="6 10 360 86" role="img" aria-hidden="true">
-              <defs>
-                <linearGradient id="maw-metal" x2=".22" y2="1">
-                  <stop stop-color="#fffdf2"/>
-                  <stop offset=".62" stop-color="#f7f5ec"/>
-                  <stop offset="1" stop-color="#a8b3c1"/>
-                </linearGradient>
-                <clipPath id="maw-above"><path d="M0 0h380v37.7L0 69.4z"/></clipPath>
-                <clipPath id="maw-below"><path d="M0 72.6 380 40.9V110H0z"/></clipPath>
-                <g id="maw-glyphs">
-                  <path d="M6 94V12h21l27 46 27-46h21v82H81V47L59 85h-10L27 47v47H6z"/>
-                  <path d="M122 94l37-82h25l37 82h-23l-7.5-18h-39L144 94h-22zm38-36h23l-11.5-27L160 58z"/>
-                  <path d="M231 12h22l14 52 18-52h20l18 52 14-52h22l-26 82h-22l-16-48-16 48h-22L231 12z"/>
-                </g>
-              </defs>
-              <g fill="url(#maw-metal)" clip-path="url(#maw-above)"><use href="#maw-glyphs" x="5" y="-.4"/></g>
-              <path class="brand-streak" d="M6 70.6 309 44.2 110 63.4z"/>
-              <use fill="url(#maw-metal)" href="#maw-glyphs" clip-path="url(#maw-below)"/>
-            </svg>
-          </h1>
-          <span class="demo-mark" data-i18n="demoMark">试玩版</span>
-        </div>
-        <p class="title-subline">
-          <span class="sub-main" data-i18n="subtitle">引力生存</span>
-          <span class="sub-motto" data-i18n="motto">吞噬敌群 · 引爆坍缩</span>
-        </p>
+        <h1 class="wordmark" aria-label="MAW"></h1>
+        <p class="title-subline" data-i18n="subtitle">引力生存</p>
       </header>
+
+      <header id="port-bar"></header>
+      <div id="port-panel"></div>
 
       <section class="hangar-block" aria-labelledby="core-heading">
         <h2 id="core-heading" class="sr-only" data-i18n="sectionCores">星核编组</h2>
@@ -127,14 +103,16 @@
           <p id="core-detail"></p>
           <div class="dossier-metrics" id="core-metrics"></div>
           <div class="dossier-active" id="core-active"></div>
+          <div id="core-quest"></div>
         </div>
       </section>
 
       <div class="launch-row">
+        <button type="button" id="launch-chart" aria-haspopup="dialog"></button>
         <div id="flight-options" class="flight-options" role="group" aria-label="选择航程"></div>
         <div class="launch-actions">
           <button class="launch" id="start" type="button">
-            <svg class="launch-mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M2 1l17 11L2 23l4-11zm13 1h5l11 10-11 10h-5l10-10z"/></svg>
+            <i data-icon="play" aria-hidden="true"></i>
             <span class="launch-label" data-i18n="launch">开始吞噬</span>
             <span class="launch-key" aria-hidden="true">Enter</span>
           </button>
@@ -215,12 +193,13 @@
       <div class="combat-tools">
         <div class="combat-buttons">
           <button type="button" class="sq-btn music-toggle" aria-pressed="true" aria-label="切换背景音乐">
-            <svg class="ui-icon music-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.8l8-1.8v9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="14.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="13.8" cy="12.7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+            <i data-icon="music" aria-hidden="true"></i>
           </button>
-          <button type="button" class="sq-btn sound-toggle" aria-pressed="true" aria-label="切换战斗音效"><i class="audio-icon" aria-hidden="true"></i></button>
+          <button type="button" class="sq-btn sound-toggle" aria-pressed="true" aria-label="切换战斗音效"><i data-icon="sound" aria-hidden="true"></i></button>
           <button type="button" class="sq-btn" id="pause" aria-label="暂停"><i class="pause-icon" aria-hidden="true"></i></button>
         </div>
         <div class="kills-readout">
+          <i data-icon="skull" aria-hidden="true"></i>
           <span data-i18n="hudKills">击破</span>
           <b id="kills-value">0</b>
         </div>
@@ -248,24 +227,33 @@
       </div>
     </div>
 
-    <div class="hud-notices">
-      <div id="guide" class="guide"></div>
-      <div id="onboarding-toast" class="hint-toast" hidden>
-        <span id="onboarding-text" role="status"></span>
-        <button type="button" id="onboarding-dismiss" class="hint-dismiss"><i aria-hidden="true"></i></button>
+    <div class="hud-bottom">
+      <div class="hud-notices">
+        <div id="chart-flash" role="status" hidden></div>
+        <div id="guide" class="guide"></div>
+        <div id="onboarding-toast" class="hint-toast" hidden>
+          <span id="onboarding-text" role="status"></span>
+          <button type="button" id="onboarding-dismiss" class="hint-dismiss"><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <section id="loadout" class="loadout" aria-label="吸积盘装备"></section>
+
+      <div class="hud-dock">
+        <span id="quest-readout" hidden></span>
+        <span id="chart-readout"></span>
+        <div class="action-pair" id="flight-actions">
+          <button type="button" id="blink-action" hidden>
+            <span class="blink-cd" id="blink-cd" aria-hidden="true"></span>
+            <span id="blink-mark" aria-hidden="true"></span>
+            <span class="blink-text"><span id="blink-label"></span><small id="burst-state" hidden></small></span>
+            <span class="blink-key" data-i18n="hintActiveKey">空格</span>
+            <b class="blink-state" id="blink-state"></b>
+          </button>
+        </div>
+        <section id="passives" class="passive-strip" aria-label="被动强化"></section>
       </div>
     </div>
-
-    <section id="loadout" class="loadout" aria-label="吸积盘装备"></section>
-    <section id="passives" class="passive-strip" aria-label="被动强化"></section>
-
-    <button type="button" id="blink-action" hidden>
-      <span class="blink-cd" id="blink-cd" aria-hidden="true"></span>
-      <span id="blink-mark" aria-hidden="true"></span>
-      <span class="blink-text"><span id="blink-label"></span><small id="burst-state" hidden></small></span>
-      <span class="blink-key" data-i18n="hintActiveKey">空格</span>
-      <b class="blink-state" id="blink-state"></b>
-    </button>
   </div>
 
   <dialog id="dialog" aria-labelledby="dialog-title" tabindex="-1">

@@ -20,7 +20,7 @@ function equip(run, id) {
 
 test('three mutation drafts replace normal picks, exclude owned traits and spend a reroll only on fresh options', () => {
   const run = flight();
-  run.time = 8;
+  run.time = 12;
   run.rerolls = 3;
   assert.equal(Object.keys(Catalog.mutations).length, 6);
   for (const level of [7, 14, 24]) {
@@ -67,9 +67,9 @@ test('Take All spends three earned picks on the visible hand and resolves all re
   assert.equal(run.takeAll(), false);
 });
 
-test('Take All needs three real cards and enough XP, and never consumes a mutation round', () => {
+test('Take All needs three real cards and enough XP, and never consumes a retrofit or mutation round', () => {
   const run = flight();
-  run.time = 4; run.xp = xpNeeded(1) + xpNeeded(2) + xpNeeded(3) - .01;
+  run.time = 12; run.xp = xpNeeded(1) + xpNeeded(2) + xpNeeded(3) - .01;
   run.checkDraft();
   const carry = run.xp;
   assert.equal(run.takeAll(), false);
@@ -77,7 +77,7 @@ test('Take All needs three real cards and enough XP, and never consumes a mutati
   run.xp += 1;
   run.choices.pop();
   assert.equal(run.takeAll(), false);
-  for (const level of Catalog.mutationLevels) {
+  for (const level of [Catalog.modLevel,...Catalog.mutationLevels]) {
     for (let i = 0; i < 3; i++) {
       run.level = level - i; run.xp = 5000; run.choices = run.makeDraft();
       assert.equal(run.takeAll(), false);
@@ -86,11 +86,16 @@ test('Take All needs three real cards and enough XP, and never consumes a mutati
     run.level = level - 3;
     run.choices = run.makeDraft();
     run.xp = xpNeeded(level-3) + xpNeeded(level-2) + xpNeeded(level-1);
-    assert.ok(run.takeAll());
+    if (level===7) {
+      // Level four cannot spend the choice reserved for the pilot's retrofit.
+      assert.equal(run.takeAll(),false);
+      run.level=6; run.xp=xpNeeded(6); run.choices=run.makeDraft();
+      assert.ok(run.choose(0));
+    } else assert.ok(run.takeAll());
     assert.equal(run.phase, 'draft');
     assert.equal(run.level, level);
     assert.equal(run.xp, 0);
-    assert.ok(run.choices.every(c => c.kind === 'mutation'));
+    assert.ok(run.choices.every(c => c.kind === (level===5 ? 'mod' : 'mutation')));
     assert.ok(run.choose(1));
     assert.equal(run.phase, 'running');
     run.phase = 'draft';
@@ -482,9 +487,16 @@ test('the opening announces both locked lanes before interceptors fire, then sen
     assert.ok(Math.hypot(a.x-b.x, a.y-b.y) > 120);
     for (const e of chase.enemies) {
       assert.equal(e.type, 'charger');
-      assert.ok(Math.hypot(e.x-chase.x, e.y-chase.y) >= 230);
+      assert.ok(Math.hypot(e.x-chase.x, e.y-chase.y) >= 480);
       assert.equal(e.dash, 0);
-      chase.updateEnemy(e, e.abilityTimer, chase.stats());
+      const delay=e.abilityTimer;
+      chase.updateEnemy(e,.05,chase.stats());
+      assert.equal(e.abilityTimer,delay);
+      for (let i=0; i<120 && !e.windup; i++) {
+        assert.equal(e.dash,0);
+        chase.updateEnemy(e,.05,chase.stats());
+      }
+      assert.ok(Math.hypot(e.x-chase.x,e.y-chase.y)<330);
       assert.equal(e.windup, .65);
     }
   }

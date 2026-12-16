@@ -122,7 +122,7 @@ const MAWProgress = (() => {
   }
 
   function bestLevel(save) {
-    return Math.max(...[save,save.riftRecord,save.endlessRecord,...Object.values(save.overrunRecords || {})]
+    return Math.max(save.career?.level || 0,...[save,save.riftRecord,save.endlessRecord,...Object.values(save.overrunRecords || {})]
       .map(record => record?.bestLevel || 0));
   }
 

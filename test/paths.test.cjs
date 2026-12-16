@@ -70,7 +70,7 @@ test('the level seven hand sets this run’s path after the pick and keeps the s
       assert.equal(run.training,0);
       assert.deepEqual(run.pathPoints,{storm:0,tide:0,drift:0});
       run.pathPoints[path]=3;
-      run.level=6; run.xp=76; run.checkDraft();
+      run.time=12; run.level=6; run.xp=76; run.checkDraft();
       const first=run.choices.map(c=>c.id);
       assert.deepEqual(first.map(id=>Catalog.pathOf[id]),['storm','tide','drift']);
       assert.ok(run.rerollDraft());
@@ -92,7 +92,7 @@ test('the level seven hand sets this run’s path after the pick and keeps the s
 test('path offers coexist with Focus and survive a reroll or a Take All until a real hand is taken', () => {
   const run=flight('singularity',{training:{tide:2,drift:3}});
   run.addWeapon('spark');
-  run.level=6; run.xp=76; run.checkDraft();
+  run.time=12; run.level=6; run.xp=76; run.checkDraft();
   assert.ok(run.choose(1));
   assert.equal(run.pathPoints.tide,2);
   const { xpNeeded }=require('../engine.js');

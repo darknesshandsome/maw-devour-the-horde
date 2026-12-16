@@ -88,7 +88,7 @@ test('weapon kills drop half value, which becomes XP only on pickup',() => {
 });
 
 test('drafts freeze simulation, offer unique choices and carry excess XP',() => {
-  const g=quietRun(); g.time=3; g.feed(42); step(g,1);
+  const g=quietRun(); g.time=12; g.feed(42); step(g,1);
   assert.equal(g.phase,'draft'); assert.equal(g.level,2); assert.equal(g.xp,42-xpNeeded(1));
   assert.equal(new Set(g.choices.map(c=>c.kind+c.id)).size,3);
   const time=g.time, mass=g.mass; step(g,120,1,0);
@@ -117,7 +117,7 @@ test('both bosses spawn once, outer ring opens, the boundary shrinks and surviva
   assert.ok(g.enemies.some(e=>e.type==='dwarf')); assert.equal(g.reward(),20);
 });
 
-test('all nine weapons deal damage in base and evolved forms',() => {
+test('all eighteen weapons deal damage in base and evolved forms',() => {
   for (const id of Object.keys(catalog.weapons)) for (const evolved of [false,true]) {
     const g=quietRun(); g.addWeapon(id); const w=g.weapons[0]; w.evolved=evolved; w.cooldown=0;
     const s=g.stats(), r=s.core+(catalog.weapons[id].outer ? 37 : 12);
@@ -399,20 +399,21 @@ test('an opening rift swallow gives full XP and leaves three seconds to move bef
   assert.equal(g.phase,'draft'); assert.equal(g.xp,8);
 });
 
-test('all three openings put light ships on screen and leave the first feeding lane clear',() => {
+test('all three openings bring in light ships from the perimeter and leave the first feeding lane clear',() => {
   for (const mode of Object.keys(catalog.modes)) {
     const g=new Run('singularity',{},()=>.42,mode);
     const enemies=g.enemies.filter(e=>e.damage>0);
     const distance=e=>Math.hypot(e.x-g.x,e.y-g.y);
-    const center=enemies.filter(e=>Math.abs(e.x-g.x-14)<212 && Math.abs(e.y-g.y)<192);
-    assert.ok(center.length>=25 && enemies.filter(e=>distance(e)<180).length>=15,mode);
-    assert.ok(enemies.every(e=>distance(e)>=140));
+    assert.ok(enemies.length>=45,mode);
+    assert.ok(enemies.every(e=>distance(e)>=480));
     assert.ok(!enemies.some(e=>distance(e)<185 && e.x>g.x && Math.abs(e.y-g.y)<35));
     assert.ok(g.enemies.some(e=>e.type==='asteroid' && distance(e)<65));
     const scouts=enemies.filter(e=>e.mass===1);
     assert.ok(scouts.length>=30 && scouts.every(e=>e.damage<=3));
     step(g,45);
     assert.equal(g.hp,g.maxHp);
+    step(g,63);
+    assert.ok(scouts.filter(e=>distance(e)<345).length>=15,mode);
   }
 });
 
@@ -480,7 +481,7 @@ test('late fleets refill the area around the player after a clear and respect lo
   for (let i=0;i<90;i++) g.spawn('husk',100,100);
   const distant=g.enemies.length;
   for (let i=0;i<12;i++) { g.fleets(9,1/60); g.time++; }
-  const local=()=>g.enemies.filter(e=>(e.x-g.x)**2+(e.y-g.y)**2<425**2);
+  const local=()=>g.enemies.filter(e=>g.committed(e,(e.x-g.x)**2+(e.y-g.y)**2,425));
   assert.ok(local().length>=catalog.nearbyTargets[9]); assert.ok(g.enemies.length>distant+100);
   const full=g.enemies.length; g.fleets(9,1/60); assert.equal(g.enemies.length,full);
   g.enemies.splice(distant); g.time++; g.fleets(9,1/60); assert.ok(local().length>=20);
@@ -725,7 +726,10 @@ test('contact followed by a hostile orb and a Volatile blast accepts one hit for
 test('a full mote pool keeps fresh salvage at its drop site without teleporting existing loot', () => {
   const g=quietRun();
   for (let i=0; i<260; i++) g.drop(g.x+700,g.y,2);
+  for (const m of g.motes) { m.driftX=180; m.driftY=-60; }
   g.drop(g.x,g.y,500);
+  const fresh = g.motes.find(m=>m.value===500);
+  assert.deepEqual([fresh.driftX,fresh.driftY],[0,0]);
   g.drop(g.x-300,g.y,60);
   assert.equal(g.motes.length,260);
   assert.equal(g.motes.reduce((sum,m) => sum+m.value,0),1080);
@@ -735,6 +739,35 @@ test('a full mote pool keeps fresh salvage at its drop site without teleporting 
   g.pickups(1/60,g.stats());
   assert.equal(g.consumed,560);
   assert.equal(g.motes.reduce((sum,m) => sum+m.value,0),520);
+});
+
+test('a full pickup pool matches a fresh closest-pair scan through bursts, ties, movement and refill',()=>{
+  const g=quietRun();
+  // Pin a closest pair to either side of the 16-pair cache boundary.
+  for(let i=0;i<260;i++)g.drop(g.x+320+(i%32)*7,g.y+Math.floor(i/32)*8,1+i%3);
+  for(const i of [16,32,160,257])g.motes[i].x=g.motes[i-1].x;
+  function burst(offset) {
+    for (let k=0;k<135;k++){
+      const m=g.motes;
+      let d=Infinity, first;
+      for (let i=0;i<m.length-1;i++) {
+        const d2=(m[i].x-m[i+1].x)**2+(m[i].y-m[i+1].y)**2;
+        if (d2<d) { d=d2; first=i; }
+      }
+      const slot=first+Number(m[first].value>m[first+1].value);
+      const neighbor=slot===first?slot+1:first, total=m[slot].value+m[neighbor].value;
+      const x=g.x+160+(k%32)*9,y=g.y+(k*23%88)+offset;
+      g.drop(x,y,4);
+      assert.deepEqual([m[slot].x,m[slot].y,m[slot].value,m[neighbor].value],[x,y,4,total]);
+    }
+  }
+  burst(0);
+  g.pickups(1/60,g.stats());
+  burst(110);
+  g.motes.splice(23,2);
+  g.spawnMassRain({direction:1,side:1,batch:0});
+  assert.equal(g.motes.length,260);
+  burst(220);
 });
 
 test('a lone small mote stays collectible when a dense cluster can supply the slot', () => {

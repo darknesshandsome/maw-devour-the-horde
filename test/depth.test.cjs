@@ -75,10 +75,15 @@ test('singularity active pulls rocks in, protects player from pulled foes, flash
   assert.ok(Math.hypot(husk.x - g.x, husk.y - g.y) >= g.stats().core + husk.r + 18);
   // Harmless asteroid should pull right into core
   assert.ok(Math.hypot(rock.x - g.x, rock.y - g.y) < 5);
-  // Stepping through the entire 1.2s shred boost should not self-hurt the player
+  // Contact with a ship we pulled cannot hurt us for the duration of the boost.
   step(g, 40);
-  assert.equal(g.hp, g.maxHp, 'singularity active must never cause self contact damage');
-  assert.ok(g.activeBuff().some(b => b.id === 'shredBoost'), 'shredBoost buff should show in activeBuff()');
+  assert.equal(g.hp,g.maxHp);
+  assert.ok(g.activeBuff().some(b => b.id === 'shredBoost'));
+  step(g, 31);
+  assert.equal(g.hp,g.maxHp);
+  assert.ok(g.invulnerable<=0);
+  g.hurt(8,0,0,null,'orb');
+  assert.equal(g.hp,g.maxHp-8,'unrelated hazards are still live');
 });
 
 test('pulsar active fires full twin beams even with (0,0) input, deduplicates side targets, and grants speed boost', () => {
@@ -364,11 +369,15 @@ test('endless abyss runs 20 full minutes (1200s / 72000 frames) with scaling, re
     if (frame % 480 === 240) g.triggerActive(mx, my);
     // Unlock outer ring weapons right after minute 6
     if (frame === 361 * 60) {
-      g.addWeapon('comet'); g.addWeapon('mine');
+      for (const id of ['comet','mine']) if (!g.hasOwned(id)) g.addWeapon(id);
       g.syncSynergies(true);
     }
     const prevZones = g.zones.length;
     g.step(1 / 60, mx, my);
+    while (g.phase==='course') {
+      const offer=g.voyage.offer;
+      assert.ok(g.chooseCourse(offer.kind==='deal' ? 2 : 0));
+    }
 
     if (g.anomaly && g.anomaly !== lastAnomalyObj) { lastAnomalyObj = g.anomaly; anomaliesSeen++; }
     if (g.breach && g.breach !== lastBreachObj) {
@@ -439,6 +448,7 @@ test('fuzz matrix: all 8 cores x 3 modes survive realistic drafts, rerolls, syne
         }
         if (f % 180 === 90 && g.triggerActive(mx, my)) totalActives++;
         g.step(1 / 60, mx, my);
+        while (g.phase==='course') assert.ok(g.chooseCourse(rng()<.2 ? 2 : 0));
         if (f % 3600 === 0) assertFiniteRun(g, `${coreId}/${modeId}@${f}`);
       }
 

@@ -1112,31 +1112,39 @@ const AudioKit = (() => {
       const jitter = () => 0.94 + Math.random() * 0.12;
 
       if (id === 'hit') {
-        if (!allow('hit', 0.05)) return;
         const heavy = (meta.dmg || 0) >= 24;
+        // Let a hard contact cut through a light hit, but leave its decay clear.
+        if (heavy ? !allow('heavy', .074) : now - (this.lastSfx.heavy ?? -1) < .052 || !allow('hit', .059)) return;
         const output = this.hitPan || this.weaponBus;
-        if (this.hitPan) this.hitPan.pan.setTargetAtTime(meta.pan || 0, now, .004);
-        this.tone((heavy ? 185 : 240) * jitter(), 62, heavy ? 0.075 : 0.048, heavy ? 0.14 : 0.08, 'triangle', 0, output);
-        this.noiseBurst(heavy ? 0.042 : 0.025, heavy ? 0.12 : 0.065, 'bandpass', heavy ? 1600 : 2800, 1.8, 0, output);
+        if (this.hitPan) this.hitPan.pan.setTargetAtTime(clamp(meta.pan || 0, -.78, .78), now, .004);
+        const armor = meta.armored;
+        this.tone((heavy ? 180 : 248) * jitter(), 62, heavy ? .079 : .046, heavy ? .14 : .077, 'triangle', 0, output);
+        this.noiseBurst(heavy ? .039 : .022, heavy ? .11 : .062, 'bandpass', armor ? 2350 : heavy ? 1440 : 2900, 1.8, 0, output);
+        if (armor) this.tone(1270 * jitter(), 860, .078, .046, 'sine', .006, output);
         if (heavy) {
-          this.tone(112, 43, .14, .19, 'sine', .009, this.weaponBus);
-          this.noiseBurst(.055, .075, 'highpass', 3400, .8, .016, output);
+          this.tone(115, 43, .139, .17, 'sine', .008, this.weaponBus);
+          this.noiseBurst(.052, .068, 'highpass', 3450, .8, .016, output);
         }
         return;
       }
 
       if (id === 'kill') {
-        if (!allow('kill', 0.06)) return;
         const elite = Boolean(meta.elite);
-        this.tone((elite ? 150 : 210) * jitter(), 46, elite ? 0.2 : 0.095, elite ? 0.24 : 0.13, 'sine');
-        this.noiseBurst(elite ? 0.16 : 0.065, elite ? 0.2 : 0.11, 'bandpass', elite ? 980 : 1900, 1.1);
-        if (elite) this.tone(440, 880, 0.2, 0.09, 'triangle', 0.02);
+        if (!allow(elite ? 'eliteKill' : 'kill', elite ? .16 : .075)) return;
+        const count = clamp(Math.floor(meta.count) || 1, 1, 6);
+        this.tone((elite ? 150 : 210) * jitter(), 46, elite ? .2 : .095, elite ? .24 : .12, 'sine');
+        this.noiseBurst(elite ? .16 : .062, elite ? .18 : .098, 'bandpass', elite ? 980 : 1900, 1.1);
+        if (elite) this.tone(440, 880, .2, .09, 'triangle', .02);
+        else if (count >= 3) {
+          this.tone(107, 39, .145, .125, 'sine', .017, this.weaponBus);
+          this.tone(293.66, EAT_SCALE[count], .116, .064, 'triangle', .026, this.weaponBus);
+        }
         return;
       }
 
       if (id === 'eat') {
         if (!allow('eat', 0.065)) return;
-        const step = Math.min(EAT_SCALE.length - 1, meta.chain || 0);
+        const step = clamp(Math.floor(meta.chain) || 0, 0, EAT_SCALE.length - 1);
         const note = EAT_SCALE[step];
         this.tone(note * 1.15, note * 0.72, 0.11, 0.16, 'sine');
         this.tone(note * 2, note * 1.5, 0.075, 0.065, 'triangle');
@@ -1310,13 +1318,53 @@ const AudioKit = (() => {
       const tone = (from, to, length, volume, type) => this.tone(from, to, length, volume, type, 0, this.weaponBus);
       const noise = (length, volume, type, freq, q) => this.noiseBurst(length, volume, type, freq, q, 0, this.weaponBus);
       switch (id) {
+        case 'sickle':
+          tone(420*j,990,.11,.058,'triangle');
+          noise(.12,.063,'bandpass',2640,1.8);
+          break;
+        case 'corona':
+          tone(133*j,39,.23,.18,'sine');
+          noise(.18,.095,'lowpass',1030,1.5);
+          break;
+        case 'aegis':
+          tone(92*j,40,.15,.15,'triangle');
+          tone(580*j,310,.074,.05,'sine');
+          noise(.068,.095,'bandpass',1200,1.2);
+          break;
+        case 'needle':
+          tone(1060*j,245,.092,.055,'sawtooth');
+          tone(525*j,131,.125,.064,'triangle');
+          break;
+        case 'rime':
+          tone(1620*j,1110,.095,.045,'sine');
+          tone(910*j,440,.123,.052,'triangle');
+          noise(.048,.038,'highpass',4550,1.6);
+          break;
+        case 'prism':
+          tone(600*j,900,.16,.052,'sine');
+          tone(898*j,1340,.13,.032,'triangle');
+          break;
+        case 'sentry':
+          tone(405*j,608,.068,.058,'triangle');
+          this.tone(610*j,806,.064,.043,'sine',.062,this.weaponBus);
+          break;
+        case 'seed':
+          tone(105*j,268,.22,.11,'triangle');
+          noise(.17,.07,'bandpass',740,1.8);
+          break;
+        case 'wake':
+          tone(358*j,82,.17,.073,'triangle');
+          noise(.12,.062,'bandpass',1560,1.6);
+          break;
         case 'spark':
-          tone(360 * j, 96, 0.065, 0.095, 'sawtooth');
-          noise(0.028, 0.06, 'bandpass', 2400, 1.5);
+          tone(420 * j, 106, .052, .083, 'sawtooth');
+          tone(174, 66, .092, .085, 'triangle');
+          noise(.022, .055, 'bandpass', 2650, 1.5);
           break;
         case 'shard':
-          tone(1280 * j, 520, 0.06, 0.085, 'triangle');
-          noise(0.024, 0.05, 'highpass', 4200, 1.2);
+          tone(1280 * j, 520, .056, .071, 'triangle');
+          tone(1910 * j, 1120, .093, .031, 'sine');
+          noise(.023, .045, 'highpass', 4200, 1.2);
           break;
         case 'lance':
           tone(760 * j, 130, 0.18, 0.11, 'sawtooth');
@@ -1324,8 +1372,9 @@ const AudioKit = (() => {
           noise(0.08, 0.09, 'bandpass', 1800, 1.2);
           break;
         case 'arc':
-          tone(980 * j, 190, 0.08, 0.085, 'square');
-          noise(0.055, 0.095, 'highpass', 3200, 1.6);
+          tone(980 * j, 190, .067, .062, 'square');
+          noise(.051, .087, 'highpass', 3200, 1.6);
+          this.noiseBurst(.029, .05, 'bandpass', 1850, 2.1, .041, this.weaponBus);
           break;
         case 'pulse':
           tone(132 * j, 34, 0.28, 0.26, 'sine');
