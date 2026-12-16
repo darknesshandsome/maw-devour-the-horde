@@ -1,8 +1,12 @@
 # 美术生成提示词 / Art generation prompts
 
-游戏里的七张美术素材由 ImageGen 生成。这里保存了提示词和图集的制作说明。
+游戏里的八张美术素材由 ImageGen 生成。这里保存了提示词和图集的制作说明。
 
-ImageGen generated the seven art assets. This archive includes the original prompts and production notes for the sprite sheets.
+ImageGen generated eight illustrations and atlases for MAW. This archive contains their prompts and production notes.
+
+新版标题画、角色头像、关卡缩略图和界面图标使用[像素绘制脚本](../tools/title-art.cjs)。下方的「事件视界」保留为封面。
+
+The [pixel art script](../tools/title-art.cjs) draws the current title screen, character portraits, stage previews and interface icons. Event Horizon remains the cover illustration.
 
 **事件视界 / Event Horizon**
 
@@ -49,3 +53,9 @@ ImageGen generated the seven art assets. This archive includes the original prom
 > Bottom third DRIFT: a single blazing sharp obsidian comet with a brilliant golden-orange nose at the exact center of this lower band, racing diagonally from bottom left toward upper right through a field of streaking copper meteors. Long twin ribbons of orange-gold flame trail left, multiple narrow diagonal star trails and hot embers give a strong impression of soaring speed. Fiery amber, warm honey, deep burgundy shadows.
 >
 > ZERO lettering, zero words, no icons, no symbols, no UI, no labels, no text, no watermarks, no characters. Keep the entire canvas square, three horizontal strips stacked vertically, exactly three equally sized full-bleed strips.
+
+**星域图集 / Sector atlas** · [sectors.webp](../assets/sectors.webp)
+
+制作说明。整张图按两列三行排布，每格宽高比为 2∶1。上排是琥珀色的陨石矿区和蓝色的锈海舰坟，中排是紫色的双星潮汐和红色的赤焰巢穴，下排是青绿色的镜光裂谷和金色日蚀下的黑市。图中不含文字或界面元素，游戏按区域裁切，在选路牌和战场背景中复用。
+
+Production notes. The atlas contains six borderless 2∶1 panoramas in two columns and three rows. The top row pairs an amber asteroid mine with a blue ship graveyard. The middle row shows violet twin gravity wells and a crimson nest. The bottom row pairs a teal prism rift with a market under a golden eclipse. The game crops the same text-free artwork for route cards and sector skies.

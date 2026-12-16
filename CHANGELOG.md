@@ -4,6 +4,86 @@
 
 版本号从 0.4.0 开始使用，更早的条目按提交日期整理。
 
+## 1.0.0 · 边境远航试玩版 · 2026-12-16
+
+**第一局怎么玩**　从「开始游戏 → 战役 → 陨石矿区」出发。吞下 3 块富矿，避开落石，等第 44 秒机械巨蛇出现。金色准星亮起时用主动技打断它，在 80 秒内击败它。想试配装可以选三分钟的裂隙速攻，想打满一套融合可以选标准生存或无尽深渊。
+
+**换一种打法**　脉冲星在第 3、6 级升级回旋光镰，第 5 级选「回锋」，第 7 级选掠星，第 8 级拿尾迹裂缝。两件武器合计 4 级就能激活「折返长廊」。沿着敌群边缘撤退，再横移接镰，让刀光扫过追兵。[八种起手与角色挑战](./README.md#八种可选星核) · [航线和配方](./README.md#五条航线与融合配方)
+
+**旧存档**　请在原浏览器和原站点继续游玩。升级时保留已选角色、暗物质、升级和纪录，按已有战绩补解锁。新挑战以单局为准。itch.io、GitHub Pages 和离线文件各自保存进度，暂不支持跨站同步。
+
+### 武器平衡与联动修复
+
+- 脉冲星的双镰能命中正前方的小目标。高速撤退时，光镰有足够时间追上星核。离出手点至少 70 个单位接镰还能挡下附近 1 发敌弹，吸引微粒并无敌 0.18 秒，每秒至多一次。「流光」的额外光镰朝身后飞出。「回锋」的回程切割半径从 8 提高到 14。
+- 虫洞折跃沿途清弹，穿过敌舰造成两枚当前等级碎晶的伤害，落地后吸引附近微粒 1.15 秒。碎晶风暴射程从 200 提至 250，射速和转向速度提高。「裂变」只按命中后剩余的时间计算子弹飞行距离。
+- 火花喷流与光子长矛会在原射向附近微调瞄准。螺旋炮双弹保持对称，单发伤害从 30 提至 44，射程从 220 提至 270。光子长矛射速提高，灼烧和万花镜跟随实际命中位置。
+- 场上同时存在超过 48 个持续效果时，最早的灼烧轨迹会提前对轨迹上的敌舰结算余下伤害，给新效果腾出空间。地雷、敌方预警和待触发的融合不会被挤掉。
+- 连锁雷区的布防时间从 0.5 秒缩短到 0.28 秒，触发半径从 40 增至 52，爆炸半径增加 26。连锁只引爆附近已就绪且能炸到敌舰的暗雷。虚空系链对精英和首领造成双倍伤害，可与「断流」叠加。
+- 类星体的「内卷流」会在接触前停止牵引，被拉动的敌舰在 0.25 秒内无法造成碰撞伤害。磁星「远跳」的首击距离从 180 提高到 225。双子星的「食相」每轮最多触发一次。「禁忌复制」仅对侧开火时也遵守冷却。白洞的「复震」命中原区域，保留「视界收割」的全额掉落。「回春」无法抵消致命伤。
+- 修复战场拥挤时「超新星爆发」少落彗星的问题。坠日的日冕在引爆后完整等待 0.4 秒。坍缩耀斑的星弹现在与其他弹体共用 256 枚上限。
+
+### 起手武器与局内改装
+
+- 八名角色各有自己的[起手装备](./docs/frontier-cores.png)。脉冲星横移接回光镰获得短暂无敌，类星体用质量扩大日冕并抵挡普通弹伤。虫洞的碎晶自动瞄准，折跃后立即装填，穿过敌舰能延长无敌时间。双子星靠月霜减速、日针增伤，中子星靠星垒重盾迎击敌弹。
+- 第 3 和第 6 级优先提供起手武器升级。第 5 级从本角色的三项改装中选一项，共 24 项。改装只在本局生效，不占武器槽。战斗栏显示饱食、流光和蓄电的进度。
+- 第 7 级选主系，第 8 级可提前选择巡星哨塔、引力星种或尾迹裂缝中的对应武器。预览主系时可点武器进入「技能树 → 武器图谱」，查看进化条件、共鸣和融合搭档。
+- 武器扩充到 18 种，各有独立进化。内环 12 选 6，外环 6 选 3。新增 9 组共鸣和熔光壁垒、折返长廊、坠日、群星聚焦、霜卫哨所 5 组融合。
+- 暂停和选卡时可在「形态与融合」追踪一组配方。重骰按钮会预告能补上的材料或升级。满槽时航线发放的新武器会转为一次重骰，避免越过装备上限。
+
+### 主菜单、战役与成长
+
+- 首页可以开始游戏、解锁角色、预览技能树、升级天赋或调整设置。新档从奇点、脉冲星起步。旧档保留已选角色、已解锁角色、星章、天赋和原有纪录。
+- 六项角色挑战改为单局完成。白洞考验一次坍缩击破 8 艘敌舰，虫洞要求无伤完成一组中继。中子星要求拆掉 4 座船坞后以至少 80% 完整度击败母舰。磁星要求在二阶段打断守卫，6 秒内击败它。双子星要求同时装备 2 组融合并进化 1 件武器。类星体要求同局击败死亡契约首领和常规星域守卫。
+- 在角色页可追踪一项挑战，战斗显示进度，暂停可看攻略，结算记录单局最佳，列出未达成的条件和重试提示。未追踪的挑战也能完成。追踪类星体后，首个黑市必定提供死亡契约。
+- 新增五个限时守关关卡，依次限时 80、95、110、125、145 秒。每关最多 3 枚星章，首通分别额外获得 15、25、35、50、75 DM。通关、半血通关和特殊目标可以分次完成。最快通关与自由航行纪录分开保存。
+- 技能树新增试配。7 级定主系，14 级同系专精减冷却或跨系双修，24 级选万钧、碎星潮或踏星。每位角色可搭配 24 种路线。选卡显示对应效果，战斗中能看终式进度。复制战报时附上本局技能组合、终式触发次数和佩戴的星印。
+- 天赋页新增[星印精通](./README.md#星印精通)。八位角色各有三项试炼，解锁后可以跨角色佩戴一枚。7 级选定主系后生效，从试炼页可直接选角色出战，暂停看进度，结算可直接佩戴。旧存档保留已有解锁与升级。
+- 密集战斗中合并绘制拖尾、精英爆裂和自爆余波，减少微粒满池时的查找开销。缩短大范围击破时的停顿，为核心标出受击轮廓。自爆密集时淡化远处边线，保留近身警戒圈和每个爆点的倒计时。
+- 修复用主动技击败最后一名守卫后立即暂停、退出可能丢失通关奖励的问题。
+- 勘探、生存、突袭三条天赋线共有 9 层、18 项效果。每层二选一，局外可以免费更换或全额退点。[战役目标与数值](./README.md#战役与天赋)
+- 战斗中可以看到关卡第三枚星章的进度。陨石矿区要求吞噬 3 块富矿，镜光裂谷要求完整躲过 4 轮十字光阵。
+- 标题画面换成像素观星台。角色页会显示下一名可解锁角色的进度。选关时能预览五个星域、首领和星章条件，横屏开局按钮位于关卡列表下方。选中技能节点即可查看效果。
+- 普通升级改为横排，选卡、装备栏和结算共用 37 枚装备与补给图标。方向键可以浏览菜单和选项，按 Enter 确认，原有数字键、R 重骰和 T 全拿保留。
+- 结算先显示本局奖励、「再次吞噬」和战役选关按钮。向下滚动可查看详细统计、个人纪录和装备。
+
+### 新的航程选择
+
+- 在「自由航行」预览首段的两片星域。手机上，预览移到航程和开局按钮下方。标准生存和无尽深渊在 00:32 首次选路，裂隙速攻在 00:14 首次选路。进入星域会获得装备，接下来四手普通选卡优先补全配方。按 3 可绕行。
+- 开发期间试用的 Shift 引力弹弓、抓取投掷、触屏按钮和相关任务已移除。靠近目标仍能自动吞噬。守卫蓄招时，靠近到金色准星亮起，按空格或点主动技即可打断最近的一名，造成 1.1 秒硬直。引力罗盘改为每次释放主动技追加 4 枚追踪碎晶。
+- 测试版中对应的两枚徽章改为「先发制人」和「穿针引线」。旧存档保留已点亮的徽章位。
+- 吞噬标记猎物能培养五种形态，3、15、45 份样本分别解锁三阶能力。十组融合都要求持有两件配方武器且合计达到 4 级。暂停和选卡时可以切换形态、替换融合。
+- 新增陨石矿区、锈海舰坟、双星潮汐、赤焰巢穴和镜光裂谷。五位星域首领各有两个阶段，需留意机械巨蛇的 20 节尾甲、母舰的四座船坞、双生黑洞连线、吞噬者争食和镜像星核的复制攻击。
+- 黑市提供五种契约，可以拒签。自由航行中击败星域守卫后可以挑选本局遗物，死亡契约提供传说遗物。六种遗物包含一次复生、永久护卫和第三个融合槽。结算记录本局航线、中继、坍缩战绩、打断与新发现。远航图鉴共 45 项，含 9 个成就。
+
+### 节奏和操作
+
+- 开局最近的陨石仍有 12 点质量，后续引导碎岩每块 5 点。前三秒积攒经验，前六次升级最早分别在第 3、4.7、6.4、8.1、9.8、11.5 秒出现，多余经验全部保留。全拿会花掉两级额外经验，须能装下全部装备，不能跳过专属改装或异变。
+- 开局编队、巡逻队和常规增援从远处进场，抵近后减速。补充兵力时会计算正在赶来的编队。分裂舰和船坞释放的子机如果出生在近处，半秒内不会造成碰撞伤害。
+- 拦截舰预判航向，重舰从侧翼逼近，远程舰在射程内横移。猎手的扇形弹和冲锋在预警出现时锁定方向，可以靠变向躲开。猎手的重弹改为粉色四角星，开启「减少动态效果」也能和普通圆弹区分。
+- 永恒饥饿使绞碎伤害翻倍，停用自愈并每秒损失 1.8% 最大完整度。吞噬回复 4%。躲开十字光阵的两道光束获得一层镜盾，优先于护甲抵挡一次攻击，不会叠加。
+- 调整窄屏选卡、改装与横屏选路布局。改装显示缺件、武器等级和将被替换的融合。
+- 自动画质降至最低档后，若仍持续掉帧，会临时降低 WebGL 层的分辨率。战场预警和界面保持清晰，帧率稳定后恢复。
+
+### 试玩修复
+
+- 结算后回到菜单就能查看新发现。其他窗口收到存档更新时，已打开的远航图鉴也会同步。
+- 结算提示标出击败你的守卫、部件或星域陷阱，超时单独提供通关提示。窄屏下的角色追踪任务可自动换行。
+- 选新航线或绕行后，上一片星域的落石和十字光阵会消失。仍在追击的首领会继续蓄招。
+- 主动技恰好把首领打到半血时，转阶段会保留打断造成的硬直。首领被击败后，它的蓄招预警立即消失。奇点潮汐吸入的普通敌舰在技能持续期间不会撞伤玩家。
+- 一次击败多位首领时，后续奖励会排除刚领取的遗物。同类遗物已集齐时，自动跳过空的奖励页。
+- 航线提前获得的外环武器也能成为「专精」推荐。首次进化前，偶数级普通选卡会优先推荐已装备的最高等级武器。
+- 即使还没解锁形态，战斗栏和航程回顾也会显示已装备的融合。复制战报时会一并带上航线、中继、坍缩战绩、打断、形态、融合、契约和遗物。
+
+### 舰队图鉴与战斗表现
+
+- 在主菜单或暂停画面的「玩法说明」里打开「舰队图鉴」，拖动查看 20 种战场目标和 18 种武器，阅读应对方法和进化说明。图鉴提供旋转滑杆，自动旋转默认关闭。
+- 八种星核各有动态表面或光流。舰体采用新模型和随星核位置变化的光照，首领装甲会随蓄力和受损程度变化。Canvas 2D 保留独立的星核立绘和新版舰体。
+- 键盘轻点和摇杆快划都能移动一步。按住方向再按反向键时优先转向，松开后恢复原方向。高刷新率下移动更连贯，折跃会截断旧拖尾。
+- 轻点方向后立即施放折跃或脉冲星光束，技能会沿刚才的方向释放。技能已经排队时再按空格，仍然可以轻点方向闪避。
+- 开火、命中和击破分别表现为炮口反冲、定向火花和装甲碎片。重击、命中装甲和连续击破有不同的音效，连锁电弧的延迟击破与画面对齐。
+- 同时引爆的爆裂体共用危险区外轮廓，错时预警仍各自显示。减弱密集命中的闪白，错开伤害数字，把敌弹和关键警示保留在最上层。
+- 敌方陨石用带叹号的红圈标出真实伤害范围，内圈倒计时提示落地时间。自己的彗星轰击改用菱形准星。
+
 ## 0.9.0 · 星图试玩版 · 2026-12-13
 
 ### 局内选路与专长
@@ -214,6 +294,86 @@
 ## English changelog
 
 Version numbering started with 0.4.0. Earlier entries are listed by commit date.
+
+### 1.0.0 · Frontier Voyage Demo · 2026-12-16
+
+**First flight**　Choose **Start → Campaign → Amber Belt**. Swallow three rich ore rocks and dodge the falling debris. The Gear Serpent arrives 44 seconds in. Cast on the gold reticle to interrupt it and finish the fight before the 80-second deadline. Try a quick build in Rift Blitz or develop a full set of fusions in Survival or Endless.
+
+**Try a new build**　Fly Pulsar. Upgrade Sun Sickle at levels 3 and 6 and take Backcut at 5. Pick Drift at 7 and Slipstream at 8. With four levels between them, the two weapons unlock Return Lane. Retreat along the edge of the swarm, then sidestep to catch the sickles as they cut through the ships on your tail. [Starting gear and unlocks](./README.md#the-eight-stellar-cores) · [Routes and recipes](./README.md#five-sectors-and-fusion-recipes)
+
+**Returning players**　Use the same browser and site to keep your selected core, dark matter, upgrades and records. The game checks past results for eligible unlocks. New challenges must be completed in a single run. The itch.io game, GitHub Pages and offline files store progress separately. Cross-site sync is unavailable.
+
+#### Weapon balance and skill interactions
+
+- Pulsar’s twin sickles hit small targets straight ahead and have more time to catch a retreating pilot. Catch one at least 70 units from launch to block a nearby shot, draw in motes and gain 0.18s of immunity, once per second. Light Run throws its extra sickle behind you. Backcut widens the return hit radius from 8 to 14.
+- Wormhole clears shots along the blink path, deals the damage of two current-level shards to each ship crossed and attracts nearby motes for 1.15s on arrival. Shard Storm fires faster, turns faster and reaches 250 units, up from 200. Splinters travel only for the time left after impact.
+- Spark Jet and Photon Lance make small aim corrections. Helix Cannon keeps its strands symmetric, raises damage per bolt from 30 to 44 and extends range from 220 to 270. Photon Lance fires faster. Burn trails and Kaleidoscope follow the actual beam.
+- When more than 48 area effects overlap in time, the oldest burn trails deal their remaining damage to ships on the line and fade early. Mines, hostile warnings and pending fusion strikes stay intact.
+- Chain Minefield arms in 0.28s, down from 0.5s. Trigger radius rises from 40 to 52 and blast radius grows by 26. Chains only detonate nearby armed mines with ships in range. Void Tether deals double damage to elites and bosses and stacks with Severance.
+- Inward Tide stops short of contact. Pulled ships cannot deal contact damage for 0.25s. Magnetar’s Long Jump increases the first hit’s reach from 180 to 225. Eclipse triggers at most once per volley. Forbidden Twin respects the cooldown even when only the opposite mount fires. Reverb hits the original area and retains full Event Horizon Harvest drops. Bloom can no longer undo a lethal hit.
+- Supernova Rain now lands all three comets on a crowded field. Sunfall waits a full 0.4s after the seed explodes. Super Collapse bolts share the 256-projectile limit.
+
+#### Starting gear and in-flight retrofits
+
+- All eight pilots start with distinct gear. Pulsar can sidestep to catch a returning sickle for brief immunity. Quasar banks mass for a larger corona and spends it to absorb half a regular bullet hit. Wormhole aims its shard fan, reloads on blink and gains longer immunity for crossing a ship. Binary chills foes for a stronger beam. Neutron Star sweeps incoming shots with Bastion. [Compare all eight loadouts](./docs/frontier-cores.png)
+- Levels 3 and 6 favor starter upgrades. At level 5, choose one of three retrofits unique to your pilot, 24 in all. They last one flight and take no weapon slots. The HUD tracks Full Belly, Light Run and Capacitor.
+- Bind a path at level 7 for an early Starpost, Gravity Seed or Slipstream offer at 8. Select the weapon in the path preview to open **Skill trees → Arsenal** for evolutions, resonances and fusion partners.
+- All 18 weapons have evolutions. Choose six of 12 inner weapons and three of six outer weapons. Nine new resonances join five new fusions including Solar Rampart, Return Lane, Sunfall, Convergence and Frostwatch.
+- Pin a pair in **Forms & fusions** during a draft or pause. The reroll button shows the next eligible part or upgrade. Route rewards grant a reroll if a new weapon cannot fit its ring.
+
+#### Home, campaign and progression
+
+- Start a run, unlock characters, preview skill trees, spend stars or open settings from the home screen. New saves start with Singularity and Pulsar. Existing saves keep the equipped core, unlocked roster, stars, ranks and records.
+- Each of the six unlock challenges now takes a single run. Destroy eight ships with one collapse for White Hole or clear a relay without damage for Wormhole. Break all four docks and finish the carrier at 80% hull or higher for Neutron Star. Interrupt a phase-two guardian and defeat it within six seconds for Magnetar. Equip two fusions and evolve a weapon for Binary. Defeat a Death Pact boss and a regular sector guardian for Quasar.
+- Track one challenge in Characters. Follow progress in flight, pause for tips and check the results screen for your best attempt, missed requirements and advice for the next run. Untracked challenges count too. Tracking Quasar guarantees a Death Pact offer at the first market.
+- Five campaign stages have time limits of 80, 95, 110, 125 and 145 seconds. Earn up to three stars per stage and first-clear bonuses of 15, 25, 35, 50 and 75 DM. Earn the hull and challenge stars on separate victories. Each stage tracks its fastest clear independently of free flight.
+- Try combinations in Skill trees. Bind a primary at 7, specialize for cooldown reduction or pair two skills at 14, then add Thunderfall, Star tide or Star step at 24. Each core has 24 route sequences. Drafts preview each effect and the HUD tracks your finisher. Copied reports include your skill combination, finisher activations and equipped seal.
+- [Mastery seals](./README.md#mastery-seals) add three trials per character. Share one earned seal with any core. It activates after your level 7 pick. Choose a pilot from the trials screen. Check progress in pause and equip from results. Previous unlocks and upgrades carry over.
+- Ship trails, elite explosions and blast afterglows now draw in batches. Merging drops takes less work when the mote pool is full. Large clears pause for less time and a rim highlights your hitbox. In dense minefields, distant outlines fade while nearby warnings and every countdown remain visible.
+- Fixed a case where pausing and quitting immediately after the active skill defeated the last guardian could cost you the victory rewards.
+- Survey, Survival and Assault now offer 18 talents in nine pairs. Choose one per pair. Switch or refund for free between runs. [Campaign goals and talent values](./README.md#campaign-and-talents)
+- Follow the third star in flight. Devour three rich ore rocks in Amber Belt or dodge four complete beam grids in Prism Rift.
+- The title screen now looks out from a pixel art observatory. The roster shows progress toward your next unlock. Preview each stage, guardian and star goal before launching. In landscape on phones, Launch sits below the stage list. Select a skill to see its effects.
+- Regular upgrades appear in rows. The draft, equipment bar and recap share 37 item icons. Use the arrow keys and Enter to navigate menus and pick an upgrade, or keep using the number keys, R to reroll and T to take all.
+- Results now show rewards, Run Again and the campaign stage selector above the detailed stats. Scroll down to review your records and equipment.
+
+#### Decisions in flight
+
+- Preview your first two sectors in Free flight. On phones, the preview sits below the mode and launch buttons. Choose a course at 00:32 in Survival and Endless, or 00:14 in Rift Blitz. Each route grants gear and biases the next four regular drafts toward a fusion. Press 3 to bypass.
+- Removed the experimental Shift slingshot, grabs, throws, touch button and associated tasks from the playtest. Nearby targets still feed the core automatically. Use your active skill on the gold reticle to interrupt the nearest casting guardian and stagger it for 1.1 seconds. Gravitic Compass sends four homing shards on every cast.
+- First Strike and Thread the Needle replace the two related playtest badges. Previously earned slots stay lit.
+- Devour marked prey to develop five forms at 3, 15 and 45 samples. Each of the ten fusions needs both weapons at a combined level of four. Switch forms or refit fusions during a draft or pause.
+- The Amber Belt, Fleet Graveyard, Binary Drift, Crimson Nest and Prism Rift each have a two-phase guardian. Strip the Serpent's 20 plates, break four carrier docks, escape the twin beam, deny the Ravager a meal or dodge copies of your own weapons.
+- Accept or decline five possible black-market contracts. Free flight guardians offer run-specific relics, including legendary rewards from Death Pact. The six relics include a one-time revival, permanent escorts and a third fusion slot. Results track routes, relays, collapse kills, interrupts and discoveries. The logbook holds 45 entries including nine badges.
+
+#### Pacing and controls
+
+- The first rock still grants 12 mass. Each following rock in the opening trail yields five. The first six picks become available at 3, 4.7, 6.4, 8.1, 9.8 and 11.5 seconds. All excess XP carries over. Take All spends two extra levels, requires room for every item and cannot skip a retrofit or mutation.
+- Wings, patrols and reinforcements approach from a distance, then brake. Incoming formations count toward local limits. Ships launched at close range from splitters or carrier docks have a half-second contact grace period.
+- Interceptors predict your course, heavy ships flank and ranged ships strafe. Hunters lock their fans and charges when the warnings appear. Change direction to dodge. Pink, four-pointed shots stand out from ordinary round projectiles even with motion trails disabled.
+- Insatiable doubles shred, disables regeneration and drains 1.8% of max hull each second. Each devour repairs 4%. Dodge both beams of the crossing grid to bank one Prism Ward. It blocks a hit before Shell and does not stack.
+- Small screens get a tighter draft, a refit panel that scrolls into view and more room to bypass a sector in landscape. Refits list missing weapons, current levels and which fusion will be replaced.
+- If frames still stall at the lowest automatic detail level, only the WebGL layer temporarily renders at a lower resolution. Warnings and the HUD stay sharp. Full resolution returns when the frame rate recovers.
+
+#### Playtest fixes
+
+- New discoveries appear in the logbook as soon as you return to the menu. An open logbook in another tab also updates when it receives the save.
+- The results screen names the guardian, part or sector hazard behind the final hit. Timeouts show a stage tip. Tracked objectives wrap on narrow character screens.
+- Choosing a route or bypassing a sector clears falling debris and beam grids from the previous sector. Guardians still in pursuit keep their attacks.
+- An interrupt that takes a guardian to half health keeps it staggered through the phase change. Defeated guardians immediately lose their markers. Regular ships pulled by Tidal Surge cannot deal contact damage until the skill expires.
+- If one volley defeats several guardians, the next reward excludes any relic you just took. Collecting every relic in a tier skips empty reward screens.
+- Outer-ring weapons earned early from sectors now qualify for Focus. Until your first evolution, regular even-level drafts favor your highest-level equipped weapon.
+- Equipped fusions now appear on the HUD and in the flight log even before you unlock a form. Copied summaries include your route, relays, collapse kills, interrupts, form, fusions, contracts and relics.
+
+#### Fleet guide and combat feedback
+
+- Open **How to Play → Fleet guide** from the menu or pause screen to inspect 20 battlefield targets and 18 weapons. Drag to change the view or use the rotation slider. Each entry includes tactics or evolution details. Auto-rotation is off by default.
+- Each of the eight stellar cores has its own animated surface or light pattern. New ship models catch light from the core. Boss armor reacts to windup and damage. Canvas 2D keeps the illustrated cores and uses the new ships.
+- Quick key taps and stick flicks register for one step. When opposite keys overlap, the last key pressed wins until released. Fine movement and turns are smoother on high-refresh displays. Blinks cut the old trail.
+- Tap a direction just before casting to aim a blink or Pulsar beam. Pressing Space again while a skill is queued still lets you tap to dodge.
+- Mounts recoil from the launch point, impacts throw directional sparks, and broken armor separates into pieces. Heavy hits, armored targets and multi-kills have distinct sounds. Delayed arc kills play their sound when the bolt lands.
+- Simultaneous Volatile explosions share a danger outline. Staggered blasts keep their own warnings. Softer flashes and fewer overlapping numbers keep incoming fire and important warnings visible.
+- A red circle with an exclamation point marks the damage radius of incoming meteors. An inner arc counts down to impact. Your own comets use a diamond reticle.
 
 ### 0.9.0 · Constellation demo · December 13, 2026
 
